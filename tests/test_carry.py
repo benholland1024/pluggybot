@@ -525,7 +525,7 @@ def test_a_lift_that_never_ends_is_ended_and_carries_nothing(monkeypatch):
   m.reach = _Out(grippers, ("left",), log, at, lifts={"left": None})
   stopped = []
 
-  def never(side, way, force, distance_m, speed=None, give=True, verb=False):
+  def never(side, way, force, distance_m, speed=None, give=True, verb=False, near_to=None):
     log.append(("lift", side, at()))
     m.reach.phase[side] = "carry"
     return True
@@ -552,7 +552,7 @@ class _Lifting(hmis.HumanoidMission):
 
   def __init__(self, report: dict, held: bool, ends: bool = True):  # noqa: D107 -- the routine's members alone
     self.falls, self.data, self.ended, self.end = 0, types.SimpleNamespace(time=0.0), False, dict(report)
-    self.ends, self.stopped = ends, []
+    self.ends, self.stopped, self.lifts_near = ends, [], []
     mission = self
 
     class Gripper:
@@ -565,11 +565,12 @@ class _Lifting(hmis.HumanoidMission):
         self.report = {"left": None, "right": None}
         self.grippers = {"left": Gripper(), "right": Gripper()}
         self.raised = {"left": False, "right": False}
+        self.posture = np.zeros(3)
 
       def out(self, side) -> bool:
         return self.phase[side] == "hold"
 
-      def pull(self, side, way, force, distance_m, speed=None, give=True, verb=False) -> bool:
+      def pull(self, side, way, force, distance_m, speed=None, give=True, verb=False, near_to=None) -> bool:
         self.phase[side], self.report[side] = "carry", None
         return True
 

@@ -1430,6 +1430,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: (`_came_away`'s last clause): a flight's row says them, no robot reads
     #: them.
     self.lifts_kept: list[dict] = []
+    #: ...and each lift that left a posture its hand reached from as too far
+    #: (`Reach._far_said`), newest last, `up` and `kept` filled in as it ends.
+    self.lifts_near: list[dict] = []
     #: When its dock last put its plug in, sim s by its own clock (#703's
     #: option 2, `HumanoidBody.plugged_s`), or None where it does not know.
     self.plugged_t: float | None = None
@@ -1660,11 +1663,13 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     """A fresh reach's draw-in (#798, `Reach._draw_in`): its way kept off
     another robot ONE look sees as it is judged (#678: `look_round`,
     `keep_out` -- alone, no look at all), and each told to `draw_ins`, as each wait for a
-    trunk held down is to `trunk_waits` and each move ended on its toes to `toe_stops`."""
+    trunk held down is to `trunk_waits`, each move ended on its toes to `toe_stops`
+    and each lift that left a posture as too far to `lifts_near`."""
     self.reach.others_look = lambda: self.keep_out(self.look_round())
     self.reach.on_draw = self.draw_ins.append
     self.reach.on_trunk_held = self.trunk_waits.append
     self.reach.on_toe_stop = self.toe_stops.append
+    self.reach.on_too_far = lambda said: self.lifts_near.append({**said, "up": None, "kept": False})
 
   def _stood_up(self) -> None:
     """Stood again: the legs back to the standing policy at the stand, the
@@ -2012,10 +2017,16 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     before) pulled straight up, holding its line and turn, all at once, and
     waited on. Returns `carry` less every hand whose lift did not go its
     distance (`_came_away`) -- held fast, its grip lost, or a fall -- which a
-    walk lets go."""
+    walk lets go. ⚠ THE BODY STANDS NO LOWER, BOWS NO DEEPER AND TURNS NO
+    FURTHER FROM SQUARE than the posture asked as the lift began, past
+    `reach.LIFT_NEAR` (SimNotes, "The lift that bowed the body"): read once,
+    before any hand's pull takes one; a lift that left one so is marked
+    (`lifts_near`)."""
     lifting = [s for s in carry if self.reach.out(s)]
+    began, marked = tuple(float(v) for v in self.reach.posture), len(self.lifts_near)
     for s in lifting:
-      self.reach.pull(s, (0.0, 0.0, 1.0), CARRY_LIFT_N, CARRY_LIFT_M, give=False)
+      self.reach.pull(s, (0.0, 0.0, 1.0), CARRY_LIFT_N, CARRY_LIFT_M, give=False,
+                      near_to=began)
     falls, t0 = self.falls, float(self.data.time)
     while any(self.reach.phase[s] == "carry" for s in lifting) and self.falls == falls:
       if float(self.data.time) - t0 >= CARRY_LIFT_S:
@@ -2027,7 +2038,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       yield from self._booked_routine(STILL)
     if self.falls != falls:
       return {}
-    return {s: q for s, q in carry.items() if s not in lifting or self._came_away(s)}
+    kept = {s: q for s, q in carry.items() if s not in lifting or self._came_away(s)}
+    for m in self.lifts_near[marked:]:
+      m["up"], m["kept"] = (self.reach.report[m["hand"]] or {}).get("went"), m["hand"] in kept
+    return kept
 
   def _came_away(self, side: str) -> bool:
     """Whether `side`'s lift (`_lift_routine`) went its distance: its pull

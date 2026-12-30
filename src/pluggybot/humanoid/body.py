@@ -1439,6 +1439,10 @@ class HumanoidBody(Body):
     return [dict(k) for k in self.mission.lifts_kept]
 
   @property
+  def lifts_near(self) -> list[dict]:
+    return [dict(k) for k in self.mission.lifts_near]
+
+  @property
   def floor_share(self) -> dict | None:
     share = self.mission.floor_share
     return None if share is None else share.mark()

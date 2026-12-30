@@ -19224,6 +19224,55 @@ the product, and the hand let it fall; all five tries were lost.
 - **Not flown:** a thing raised and then caught, under a shelf's board, whose
   lift also finds no way up; and a lever pulled 2-4 cm up from below.
 
+## The lift that bowed the body (issue #837, lanes A and B, A120-A123 and B123)
+
+**What is true now:** the 2 cm lift before a walk (`HumanoidMission._lift_routine`),
+on both robots (LIDAR and cameras), takes no posture that stands lower, bows deeper
+or turns further from square than the one its body was asked as the lift began, by
+more than 0.16 m, 0.15 rad (8.6 deg) or 15 deg, each past its own tolerance
+(`reach.LIFT_NEAR`, `_too_far`; `Reach.pull`'s `near_to`). Out the other side of
+square is further from it. One that is none of the three it takes however far off.
+Where none it may take reaches, the hand goes up as far as its arm does, and
+`_came_away` judges it as before. A procedure's own pull is not bounded so.
+
+None of the bounds on a procedure's pull judges the loop's own. At the pass, a
+fork in the left hand and 7 mm of the 2 cm to go, the pull's command, which runs
+ahead of the hand, stood 3 cm up, past the arm's reach. The pull asked a posture
+14 cm lower, bowed 46 deg and turned 120 deg at the waist, the hand came down on
+the counter, and the body went over backward 1.2 s later.
+
+- **Flown** on the camera robot, this rule put into the tree of 523a0bd9, from 10 s
+  before the lift. The pass from the hall, draw 5, one extra sensor read at one of
+  eight instants: 0 of 8 fell, where 7 of 8 had without the bound. In those seven it
+  left out a bow of 46 deg, and each hand still went up 2.2 cm or more and was kept;
+  the eighth, in which it left out nothing, is the flight without it. The pass from
+  the pass, draw 32700, which fell at 321.6 s: it left out the bow of 46 deg that
+  flight had taken, at the same instant; the hand went up 0.9 cm, was kept (a pull
+  had raised the fork before), and the robot stood to the job's end. That is one
+  flight, undisturbed: disturbed as above, none of eight fell there without the bound
+  either.
+- **Where nothing is left out, the lift is the one it was.** Each posture is still
+  tried in its old place, once; the first too far that reaches is noted and passed
+  over, and only from there on are the others too far skipped. A whole flight with
+  a bound that left out more and one with none (the pass from the garden, draw
+  50315) give the same row but for the commit and the wall time.
+- **Never bounded the other way.** The carry postures' bows of 0.3, 0.55 and 0.8
+  rad stand 0.25 apart, so with the same bound both ways a lift begun at 0.55 or
+  0.8 had none straighter near: on a bare floor three such lifts, whose body had
+  stood up, let go what they held. With this bound the three are the lifts without
+  one, to the bit.
+- **It is measured from the posture asked,** not the one the body has got to: one
+  still on its way into a deep bow as its lift begins is not held back from it. Of
+  308 lifts four began on the way to a posture, none to a bow.
+- **Why these numbers:** in the 98 flights of those 308 lifts, five took another
+  posture, each within them, and none fell.
+- **The mark:** a flight's row names each lift that left a posture out
+  (`liftsNear`), written as it happens, so one that ends in a fall is in it. A row
+  with none is the flight flown without the bound. No robot reads it.
+- **The job is not saved by it:** every flight that stood lost the fork later.
+- **Not measured:** how often a hand is now let go that a posture left out would
+  have brought up.
+
 ## A way home judged with the waist turning home (issue #837, lane C, C123 and C124)
 
 **What went wrong.** Clearing the table, the robot sets the second plate on the
