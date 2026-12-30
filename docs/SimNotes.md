@@ -14254,30 +14254,40 @@ OUTWARD, the fingers would have to point to the robot's left to meet its face sq
   way; stood to 0.23 m left, met at 10.9 and squared. From where the robot stood, a hand turned to the slant, or
   straight, came down on the frame's top.
 - **The rule** (`near`, at the frame alone): read slanted outward past 0.1 (the sine of its facing, 5.7 deg), it is stood
-  to with it 2.5 cm further left, 0.235 m, not 0.21, ONLY WHERE `near` WOULD TAKE IT FROM WHERE THE ROBOT STANDS.
-- **Why only there.** Its first form stepped 2.5 cm further right whatever the step was. On 400 development flights (both
-  robots, both shelves, 523a0bd9 with and without it) it acted in 73:
+  to with it 2.5 cm further left, 0.235 m, not 0.21, EVERYWHERE BUT WHERE `near` STEPS RIGHT BY ITSELF. So where `near`
+  would take it from where the robot stands (read 0.1754 to 0.2004 m left), it steps right first; and where `near` would
+  step left (past 0.2446 m), it steps 2.5 cm less, and takes one up to 0.2696 m left as it stands: a step that went too
+  far right is not walked back to 0.21 m and then out again.
+- **Why not where it steps right.** Its first form stepped 2.5 cm further right whatever the step was. On 400
+  development flights (both robots, both shelves, 523a0bd9 with and without it) it acted in 73:
 
   | the program without it, at that look | flights | won | lost | the frame came down without it, with it |
   |---|---|---|---|---|
-  | takes the frame from where the robot stands | 49 | 13 | 1 | 12, 2 |
+  | takes the frame from where the robot stands | 48 | 12 | 1 | 11, 2 |
   | steps right by itself | 24 | 2 | 5 | 0, 1 |
+  | steps left | 1 | 1 | 0 | 1, 0 |
 
   A step right ends far enough aside by itself. The five lost are the LIDAR robot's at the shop's shelf: steps asked 6.5
   to 9.7 cm went 12.5 to 14.6 and left the tag 0.28 to 0.30 m left; two of 5 cm back to it went 2.4 to 4.9 each, and four
-  of the five never read it again.
+  of the five never read it again. The step left is `far.station.50000`'s by LIDAR, its frame read 0.264 m left. The
+  first form took about 25 slanted frames from past 0.2446 m, and all but 2 of those jobs passed; without it the program
+  stepped left at the frame in 17 of the 400 flights, 5 or 6 of them slanted.
+- **The slant's line, 5.7 deg, lies below the 9.2 from which the jaws lose the frame**: 28 of the first row's 48 flights
+  lie between the two and won one job net, the other 20 won ten; a reading after the fact, so nothing was moved.
 - **Why the look missed: the picture's left edge, not the slant.** With the frame nearer than about 0.374 m ahead its tag
   lies under the standing picture, so the look bows for it, and a bow draws the picture's sides in ("A tag beside `spot`'s
   picture, and its bows"). `shelf.checkout.50002` flown again, the tag placed in the sim's own camera: 0.294 m left, its
   far corner lay at 1.03 of the picture's half width standing and at 1.21 bowed. From that near, a frame past 0.245 m left
-  was read in 1 look of 35, from further off in 32 of 34; the looks that missed and those that read met the same slant
-  (medians 9.0 and 8.3 deg). At the shop's shelf the LIDAR robot comes to 0.372 m from the frame, the camera robot to
-  0.404: the LIDAR robot alone lost jobs by it.
+  was read in 1 look of 45, from further off in 43 of 46; the looks that missed and those that read met the same slant
+  (medians 8.1 and 8.0 deg). Counted: every look after a step in a flight's first `near` at the frame, in the 400
+  flights with the first form and the 400 without it, one that both share once, the frame placed by where the step
+  truly ended. At the shop's shelf the LIDAR robot comes to 0.372 m from the frame, the camera robot to 0.404: the LIDAR
+  robot alone lost jobs by it.
 - **What it is worth, off those rows** (a flight is the old program's up to the look the rule acts at, and the first
   form's after it): 357 jobs of 400, for 345 without it and 354 in its first form; the frame down in 13, for 23 and 14.
   ⚠ Worked out, not flown. Six of the keys were flown and ended so: two the first form lost pass, the old program's flights
-  to the bit; two it won pass, its flights to the bit; `shelf.kitchen.50314`, which neither row could tell, passes; and
-  `shelf.garden.50207` is lost.
+  to the bit; two it won pass, its flights to the bit; `shelf.kitchen.50314`, which neither row could tell (its frame
+  taken 0.246 m left, where the old program steps left), passes; and `shelf.garden.50207` is lost.
 - **Its room**: 2,999 characters. Three terms are spelt shorter, and `near`'s own test before its step is gone: it was
   true wherever it was reached, as long as every search asks more than the 3.5 cm `near` accepts
   (`tests/test_hands_check.py` reads every call of the three programs).

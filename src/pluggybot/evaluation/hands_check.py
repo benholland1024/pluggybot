@@ -572,7 +572,9 @@ TABLE_STANCES = '''def lay_place():
 #: stood 0.27-0.80 m left, where a search right lost it (⚠ the job's text, which
 #: the check flies too, seeks its candle a step back, `solutions.STOCK_UNREAD`);
 #: ⚠ HAND `near` NO SEARCH OF 3.5 CM OR LESS (its `o`, or the `b` a job's text
-#: puts there): it steps whenever it has not returned; ⚠ at a label it steps no
+#: puts there): it steps whenever it has not returned; ⚠ `one`'s `i` IS 0 (THE
+#: FRAME) OR 1 (THE CANDLE), NEVER ANOTHER: by it `lab>81*i` is any frame or an
+#: upper candle, `i*lab<82` any frame or a lower one; ⚠ at a label it steps no
 #: step back, and ahead only past 5 cm, half of it (carried, back steps of 3-5
 #: cm read 'too short' and fell; one ahead of 4 cm went 8); at the cart 0.6 of a
 #: step ahead (one went 1.4 times its ask and lost the candle under the
@@ -589,11 +591,13 @@ TABLE_STANCES = '''def lay_place():
 #: turned outward, and one read nearer than 0.20 m left 0.1 rad inward (round
 #: 5): turned to an outward face the arm's reach was refused, or its descent
 #: came down on the frame's top and the close knocked it over; ⚠ one slanted
-#: outward past 5.7 deg is stood to with it 2.5 cm further left, ONLY WHERE
-#: `near` WOULD TAKE IT FROM WHERE THE ROBOT STANDS (#837; SimNotes, "The
-#: shelf's slanted frame"): that 0.1 rad comes on top of its slant, and jaws
-#: closed on it past 14.9 deg turn it on until it falls; where `near` steps
-#: right by itself (`d<-0.0346`), 2.5 cm more put its tag past the picture's
+#: outward past 5.7 deg is stood to with it 2.5 cm further left, EVERYWHERE BUT
+#: WHERE `near` STEPS RIGHT BY ITSELF (#837; SimNotes, "The shelf's slanted
+#: frame"): where `near` would take it from where the robot stands, that 0.1
+#: rad comes on top of its slant, and jaws closed on it past 14.9 deg turn it
+#: on until it falls; where `near` would step left, it steps 2.5 cm less, and
+#: takes one up to 0.27 m left as it stands; where `near` steps right by itself
+#: (`d<-0.0346`), 2.5 cm more of a long step put its tag past the picture's
 #: left edge; ⚠ on the upper board the robot stands 3.5 cm further left of its
 #: label, the hand's aim off the label unchanged (round 6): aimed past about
 #: 0.26 m left there, the set-down's square grip planned only half a turn round,
