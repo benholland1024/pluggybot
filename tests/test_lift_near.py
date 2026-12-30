@@ -232,6 +232,7 @@ class _Walk(hmis.HumanoidMission):
   def __init__(self, went: dict, told: dict, falls: bool = False):  # noqa: D107 -- the routine's members alone
     self.falls, self.data, self.lifts_near, self.lifts_kept = 0, types.SimpleNamespace(time=0.0), [], []
     self.draw_ins, self.trunk_waits, self.toe_stops, self.tips = [], [], [], falls
+    self.press_stops = []
     self.went, self.near = went, []
     mission = self
 

@@ -451,6 +451,14 @@ def toes_stopped(stops) -> dict:
                           for s in stops]} if stops else {}
 
 
+def presses_stopped(stops) -> dict:
+  """What a row says of `Body.press_stops`: `pressStops`, each posture ended as
+  [sim s, side, "up" or "down", the push that way, N, the arm's phase] -- and
+  nothing at all where there was none."""
+  return {"pressStops": [[s["t"], s["side"], s["way"], s["n"], s["phase"]]
+                         for s in stops]} if stops else {}
+
+
 def own_word(said) -> dict:
   """What a skill said of itself, off what its routine returned: `ok` and
   `why` as a dict's keys or an object's attributes (the probe's `Probed`),

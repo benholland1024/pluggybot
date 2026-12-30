@@ -827,7 +827,8 @@ class Body(abc.ABC):
     from a step nearer), no deeper than leaves its head clear of what stands
     in front of it (#717). Returns once still there: None where it turned as
     asked, else how it was held -- the turn `asked` and the one taken
-    (`bow`, rad), and how far in front of its head that thing stands (`m`)."""
+    (`bow`, rad), how far in front of its head that thing stands (`m`), and
+    `pressed` where an arm it carried into something ended it."""
 
   @abc.abstractmethod
   def depth_cloud(self, width: int, height: int, min_z: float, frames: int = 1,
@@ -1157,6 +1158,12 @@ class Body(abc.ABC):
   #: was out past, m, out: how far out the hand was, m}. Evidence for the
   #: instruments' rows alone (`attempts.toes_stopped`).
   toe_stops: list
+  #: Every posture the body ended where it had got to because its trunk carried
+  #: an arm that keeps no hand at work into something
+  #: (`humanoid.reach.TRUNK_PRESS_N`), in the order they came: each {t, side,
+  #: way: "up" or "down", n: the push along it, N, phase: the arm's}. Evidence
+  #: for the instruments' rows alone (`attempts.presses_stopped`).
+  press_stops: list
   #: How long a fall may last before it is the `stuck` death, s: a body that
   #: rights itself, its get-up's MEASURED budget, timed from the get-up's
   #: start; one that cannot, `TOPPLE_HOLD_S` past `TOPPLE_TILT_RAD`.
@@ -1287,6 +1294,8 @@ class StubBody(Body):
   trunk_waits = ()
   #: (nor a hand to stop)
   toe_stops = ()
+  #: (nor an arm to press)
+  press_stops = ()
   stuck_after_s = 2.0
   held_pitch = 0.0
   head_camera = None

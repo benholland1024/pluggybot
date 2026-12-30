@@ -682,9 +682,11 @@ def _spot(life, args: dict) -> Routine:
     top = (f"tag {int(tag)} is not in your colour camera's picture from where you "
            "stand, or too near or too far to read: it shows nothing higher than "
            f"{SPOT_TOP_DEG:.0f} degrees below level")
-    if held:
+    if held and ("m" in held or held.get("unseen")):
       # ...and a bow its head's room held (#717): what kept it, and how far --
-      # in place of the sides, which beside it would not fit
+      # in place of the sides, which beside it would not fit. ⚠ One only an
+      # arm's press ended (`pressed`) is told as one taken as asked: a truer
+      # sentence is a draft for Ben
       return {"ok": False, "tag": int(tag), "reason": f"{top}; {_bow_said(held)}"}
     # ...the top alone (`brief`) where the sides would move anything else
     # History's line says (`lifecycle.procedure_outcome`)
@@ -714,7 +716,7 @@ def _bow_said(held: dict) -> str:
   m = max(0.0, float(held["m"]))
   # ...with no LIDAR, what its depth camera saw there (#837): a DRAFT for Ben
   sees = "your depth camera saw" if held.get("by") == "camera" else "your LIDAR reads"
-  if held["bow"] <= 0.0:
+  if held["bow"] <= 0.0 and not held.get("pressed"):
     return (f"{sees} something {m:.2f} m in front of your head, too near for you to "
             "bow at all")
   return (f"{sees} something {m:.2f} m in front of your head, so you bowed only "
