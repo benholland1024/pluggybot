@@ -18899,7 +18899,7 @@ same 16 seeds had no fall and no foot moved; it acted in 15.
 
 ## The trunk stops for a pressed arm
 
-Clearing the table from the hall (`solve.py --feature clear --start hall`, draw
+Clearing the table from the hall (`solve.py --feature clear --from hall`, draw
 50513, the camera robot with its depth told short) the robot crouched 16 cm for
 a look, its right hand waiting at its pre-grasp. Its left arm, hanging at rest,
 came down on the table's edge. The arm was drawn in for the push (#798); the
@@ -18931,10 +18931,11 @@ are #798's. None of the nine copies falls with it.
   still reads 20 N (`Reach._pressed_on`). The trim closes the last centimetres
   between the posture asked and the trunk, so after a stop it went on lifting. In
   a scene made up for it, the robot bowed with its hand held under a board whose
-  edge its chest met too, the push rose from 112 to 203 N in 4 s; the arm's next
-  move, a withdrawal or a step back, then tipped the robot over backward in 6 of
-  10 runs. With the trim still it stood in all 20. The trim runs again by itself
-  the moment the arm reads less, or as another posture is asked.
+  edge its chest met too, the push rose from 112 to 203 N in 4 s and the robot
+  went over backward in 14 of 20 runs: 12 in the arm's next move, a withdrawal
+  or a step back, two on the way home itself. With the trim still it stood in all
+  20 of the same draws. The trim runs again by itself the moment the arm reads
+  less, or as another posture is asked.
 - ⚠ The stand a walk asks is ended by none: a posture ended reads as settled, and
   the walker would take a bowed body. There an arm held under something can
   still be lifted into it.
@@ -18947,7 +18948,7 @@ are #798's. None of the nine copies falls with it.
 
 ## A hand that arrives pressing
 
-Clearing the table from the garden (`solve.py --feature clear --start garden`,
+Clearing the table from the garden (`solve.py --feature clear --from garden`,
 draw 50515, the LIDAR robot) a jaw of the left hand came down on the standing
 place card at 37-41 N as its reach arrived. The hand went on pressing through
 the look and the pull after it, and the robot went over backward: 9 of 9 copies
