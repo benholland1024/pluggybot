@@ -898,6 +898,8 @@ class HumanoidBody(Body):
   draw_ins = property(lambda self: self.mission.draw_ins)
   sensors = property(lambda self: self.mission.sensors)
   d435 = property(lambda self: self.mission.d435)
+  trunk_waits = property(lambda self: self.mission.trunk_waits)
+  toe_stops = property(lambda self: self.mission.toe_stops)
 
   @property
   def _station(self) -> RackPose | None:
@@ -1507,9 +1509,10 @@ class HumanoidBody(Body):
       self.reach.keep_out = []
     if self.mission.falls == falls:
       yield from self.mission.to_stand_routine(getup=False)
-    for _ in range(int(round(STAND_BACK_S / self._m.opt.timestep))):
-      if self.mission.falls != falls or (self.stand.settled and self.reach._posture_held()):
-        break
+    left = int(round(STAND_BACK_S / self._m.opt.timestep))
+    while left > 0 and self.mission.falls == falls and not (
+        self.stand.settled and self.reach._posture_held()):
+      left -= not self.reach.trunk_held          # (`reach.TRUNK_HELD_S`)
       yield STILL
     if self.mission.falls != falls:
       return "fell"
@@ -1661,8 +1664,10 @@ class HumanoidBody(Body):
     self.reach.hold_posture(height, bow)
     waited = 0.0
     while not self.reach._posture_held() and waited < GAZE_WAIT_S:
+      before = self.reach._held_down
       yield from self.hold_routine(GRIP_READ_S)
-      waited += GRIP_READ_S
+      # ...less what its ramps stood still for a held trunk (`reach.TRUNK_HELD_S`)
+      waited += GRIP_READ_S - max(0.0, self.reach._held_down - before)
     return held
 
   def bow_room(self, down: float) -> tuple[float, float]:

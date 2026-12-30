@@ -99,7 +99,9 @@ practice's check, `checkout`, is a row of `challenges.json` and no kind.
 - **The checkout is in the served house**: its activity, `shop_checkout`,
   in the header's `activities` and in every frame's, with one flag, `lines`
   (the register's lines for the sale: every code its scanner read since an
-  offer set the items out); three static bodies, `checkout_scanner`,
+  offer set the items out; a robot's own reading, `register.lines`, counts
+  from the job's take once it is taken, so the two part where a code was
+  read before it); three static bodies, `checkout_scanner`,
   `checkout_tag87` and `checkout_tag88`; and three put away until an offer
   sets them out, as the place's dishware is, `checkout_mat`,
   `checkout_candle` and `checkout_frame` -- in both served scenes
