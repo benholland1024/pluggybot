@@ -1529,6 +1529,14 @@ depth camera's holds about 4.
   in OPEN SIGHT: within `BUILDING_REACH_M` (8 m), nothing solid on its own map
   on the straight line between. Nothing is dropped. And an open edge its walk
   has reached is PASSED: no look round there, the next pick made from it.
+- **An edge that led on to nothing new is looked round from after all**, before
+  the robot goes back over its own floor. The first find flown in the house with
+  the rule (tag 40 from the hall) passed two edges in the living room, had no
+  room unseen and no way on left, and walked 35 s back to the kitchen: 272 s to
+  the tree before's 238. The signs that then told it where the one it sought
+  hangs were read in its first turn, where it had stood. On paper it acts in 6
+  searches of 520, all in the house: one found that was not, four 17 to 23 s
+  later (the paper reads no sign but the one sought, so not that gain).
 - **The halves need each other.** With the points alone waiting the robot went
   to the open edges of the same two rooms (a real flight 34 s slower than the
   tree before). With the edges waiting too but looked round from, each edge
@@ -1561,7 +1569,8 @@ depth camera's holds about 4.
 
 **What is true now:** with no LIDAR, a find in a building its own map walls goes
 to the rooms no look round has seen into, then to the open edges out of its
-looks' sight, passing each it reaches, then over the rest of its floor there.
+looks' sight, passing each it reaches, then over the rest of its floor there,
+looking round first from the edge it stands at.
 A robot with a LIDAR searches as #796 says, and a lost station's search, which
 names no building, looks round at every stop. `tests/test_places.py` pins it.
 

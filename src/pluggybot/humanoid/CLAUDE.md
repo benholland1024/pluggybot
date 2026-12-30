@@ -1154,9 +1154,10 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   AN OPEN EDGE ITS WALK REACHED IS PASSED, no look round there (`find_routine`'s
   `passed`): looked round from, a corridor's next edge is in sight of that look
   and waits too (on paper the shop in 0 searches of 16; passed, 16). One its
-  walk did not reach is looked round from, as every other stop is, and a search
-  that passed one never "gave up". ⚠ None of it with a LIDAR, nor in a lost
-  station's search, which looks round at every stop.
+  walk did not reach, or that led on to nothing new (no room unseen, no way
+  on), is looked round from, as every other stop is, and a search that passed
+  one never "gave up". ⚠ None of it with a LIDAR, nor in a lost station's
+  search, which looks round at every stop.
 - ⚠ A `find` WHOSE WALKS TOOK IT NOWHERE NEW TO LOOK FROM "gave up", in its
   last walk's words, never "not found" (#439: "looked from every place near
   there" in 23 s beside a resting robot); its walks are the log's `trace`.

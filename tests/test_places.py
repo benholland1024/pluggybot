@@ -1600,11 +1600,13 @@ def test_with_no_lidar_an_open_edge_a_look_round_had_in_open_sight_is_no_way_on(
   assert pick([corner], *rule) == end, "it waits: nothing is dropped"
 
 
-def _stubbed_find(world, monkeypatch, frontier, *, lidar=False, pick=None, short=None, walls=()):
+def _stubbed_find(world, monkeypatch, frontier, *, lidar=False, pick=None, short=None, walls=(),
+                  known=_nowhere):
   """A find round (20, 0), where it stands, on a body whose walks and looks are stubbed: every
   walk arrives but one to a point `short` names, which ends where `short` says. Its map holds
-  the cells `frontier` and the `walls` ((x0, x1, y0, y1), m), every place is inside the building
-  and every one an open edge (with a LIDAR, none); `pick` stands in for `next_viewpoint`.
+  the cells `frontier`, the `walls` ((x0, x1, y0, y1), m) and what is `known` floor, every place
+  is inside the building and every one an open edge (with a LIDAR, none); `pick` stands in for
+  `next_viewpoint`.
   Returns where its walks went, where it looked round and its record."""
   near = (20.0, 0.0)
   body = _humanoid(world, *near, 0.0)
@@ -1631,7 +1633,7 @@ def _stubbed_find(world, monkeypatch, frontier, *, lidar=False, pick=None, short
     m.drive_to_routine, m._look_around_routine = drive, look
     m.look_for_places = lambda: []
     m.pose_xy = lambda: at[0]
-    m._search_map = lambda looked, near: (wall, None, np.array(frontier), None, _nowhere)
+    m._search_map = lambda looked, near: (wall, None, np.array(frontier), None, known)
     m._building = lambda near: (_anywhere, None if lidar else _anywhere)
     if pick is not None:
       monkeypatch.setattr(lp, "next_viewpoint", pick)
@@ -1672,6 +1674,26 @@ def test_a_find_looks_round_at_every_stop_but_an_open_edge_it_reached(world, mon
   assert rec["arounds"] == len(looked) and rec["viewpoints"] == 3
 
 
+@pytest.mark.parametrize("then, looks_there", (
+  ((38.0, 0.0), False),          # a room not seen: 18 m from its one look round
+  ((38.025, 0.025), False),      # ...and another way on
+  ((20.0, 3.9), True),           # its own floor, in open sight of that look
+  (None, True)))                 # ...and nothing left at all
+def test_a_way_on_that_led_to_nothing_new_is_looked_round_from(world, monkeypatch, then,
+                                                               looks_there):
+  """#837: an open edge is passed for what it leads on to. A home flight passed two in the
+  living room, had nothing new left, and walked 35 s back to the kitchen before it looked
+  round again: the signs that placed the one it sought were read turning where it had stood."""
+  near, edge, way = (20.0, 0.0), (29.025, 0.025), (38.025, 0.025)
+  went, looked, rec = _stubbed_find(
+    world, monkeypatch, [edge, way], known=lambda x, y: (x, y) in (edge, way),
+    pick=lambda near, here, looked, tried, *a: next(
+      (p for p in (edge, then) if p is not None and p not in tried), None))
+  assert went == [near, edge, *([then] if then else [])]
+  assert looked[:2] == ([near, edge] if looks_there else [near, then])
+  assert rec["why"] == "not found" and rec["arounds"] == len(looked)
+
+
 def test_a_corridors_edges_are_walked_one_after_the_other(world, monkeypatch):
   """#837's two halves need each other (`_looked_at`): the corridor behind the room's wall goes
   on past its first open edge, the next in open sight of the first and of no look round. With a
@@ -1681,19 +1703,19 @@ def test_a_corridors_edges_are_walked_one_after_the_other(world, monkeypatch):
   went, looked, _ = _stubbed_find(world, monkeypatch, [room, second, first],
                                   walls=((16.0, 24.0, -2.5, -2.4),))
   assert went == [(20.0, 0.0), first, second, room]
-  assert looked == [(20.0, 0.0), room]
+  assert looked == [(20.0, 0.0), second, room]
 
 
 def test_a_find_that_passed_a_way_on_never_gave_up(world, monkeypatch):
   """#439's "gave up" is a search no walk of which took it anywhere new: one that reached an open
-  edge and passed it, making no look round there (#837), and then had nowhere left to go did
-  get somewhere. One whose walk to the edge ended where it had looked did not."""
-  edge = (29.025, 0.025)
-  for short, why in ((None, "not found"), ({edge: (20.0, 0.0)}, "gave up")):
-    picks = iter((edge,))
+  edge and passed it, making no look round there (#837), did get somewhere, whatever its last
+  walk did. One whose walk to the edge too ended where it had looked did not."""
+  edge, room, back = (29.025, 0.025), (38.0, 0.0), (20.5, 0.0)
+  for short, why in (({room: back}, "not found"), ({edge: back, room: back}, "gave up")):
+    picks = iter((edge, room))
     went, looked, rec = _stubbed_find(world, monkeypatch, [edge], short=short,
                                       pick=lambda *a, p=picks: next(p, None))
-    assert went == [(20.0, 0.0), edge] and looked == [(20.0, 0.0)], short
+    assert went == [(20.0, 0.0), edge, room] and looked == [(20.0, 0.0)], short
     assert rec["why"] == why, short
 
 

@@ -1072,6 +1072,14 @@ class HumanoidPlaces:
         known, open_edge = self._looked_at(looked, known, inside, open_edge)
       vp = next_viewpoint(centre, here, looked, tried, wall, frontier, seen_over,
                           walk, known, inside, open_edge)
+      indoors = vp is not None and open_edge is not None and inside(*vp)
+      way_on = (indoors and open_edge(*vp)
+                and any(math.dist(vp, f) < 1e-3 for f in frontier))
+      if here == passed and not (way_on or (indoors and not known(*vp))):
+        # ...a way on that led to nothing new, no room unseen and no way on, is
+        # looked round from after all, before its own floor is gone over
+        passed = None
+        continue
       if vp is None:
         # ⚠ NOT FOUND MEANS LOOKED (#439): the other robot resting in front
         # of the dock with nowhere to step, every walk gave up where it
@@ -1087,8 +1095,6 @@ class HumanoidPlaces:
         began = len(looked)
       tried.append(vp)
       rec["viewpoints"] += 1
-      way_on = (open_edge is not None and inside(*vp) and open_edge(*vp)
-                and any(math.dist(vp, f) < 1e-3 for f in frontier))
       arrived = yield from self.drive_to_routine(vp[0], vp[1], stop=halt,
                                                  timeout=min(left(), VIEWPOINT_PATIENCE_S))
       walked("viewpoint", *vp)
@@ -1096,8 +1102,9 @@ class HumanoidPlaces:
         cut = mark
         break
       # ⚠ A WAY ON IT HAS REACHED IS PASSED, NOT LOOKED ROUND FROM (#837,
-      # `_looked_at`): the next pick is made from there. It took the search
-      # somewhere, so this one never "gave up" (`began`).
+      # `_looked_at`): the next pick is made from there, and only one that is
+      # nothing new has it look round first. It took the search somewhere, so
+      # this one never "gave up" (`began`).
       passed = self.pose_xy() if way_on and arrived else None
       if passed is not None:
         began = -1
