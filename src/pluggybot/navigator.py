@@ -868,6 +868,13 @@ class Navigator:
   _doubt_run = 0
   _doubt_from: float | None = None
   _doubt_bound: int | None = None
+  #: A SECOND PLAN (`_second_way`) is taken over today's where it is cheaper by
+  #: this, in the planner's own cost (a metre of mapped floor is 1). Measured
+  #: (#837; SimNotes, "The door its own map shuts"): over the 784 plans of a
+  #: chain's half hour it saved 28.7 at the door its map had shut and 11.1 at
+  #: most anywhere else, that one through a gap in a real wall, there for one
+  #: plan.
+  SECOND_SAVES = 15.0
 
   def _plan_to(self, wx: float, wy: float) -> list[tuple[float, float]] | None:
     """A plan to the goal round every other robot -- or, where only the
@@ -956,15 +963,17 @@ class Navigator:
     it has (issue #381): the lattice route of `mapping/optimistic.py`, the
     other robots' discs taken out of it as they are out of A*'s, the
     stand-in for a goal inside a wall's inflation, and no plan at all for
-    a goal the walls it has seen shut it off from -- unless a doubting plan
-    finds one (`_doubted_costs`). `_floor` is the map's floor before the
-    discs, as `_plan_round` keeps it."""
+    a goal the walls it has seen shut it off from -- unless a second plan
+    (`_second_way`, which may also be the cheaper of the two) or, failing
+    that, a doubting one (`_doubted_costs`) finds one. `_floor` is the map's
+    floor before the discs, as `_plan_round` keeps it."""
     planning = self._planning_grid()
     cost = optimistic.map_costs(planning, self.INFLATION_CELLS, self.UNKNOWN_COST)
     self._floor = np.isfinite(cost)
     self._stand_in = self._kept_by = None
     law, cells, stand_in = self._lattice_route(cost, self._floor, wx, wy, bodies)
-    if cells is None:
+    second = self._second_way(planning, law, cells, wx, wy, bodies)
+    if cells is None and second is None:
       # ...and once more, where the walls shut it off, doubting those its
       # body says a stale belief laid (`_doubted_costs`): ONE such plan, and
       # no more than `DOUBT_RUN_MAX` in a row
@@ -982,8 +991,10 @@ class Navigator:
         self._doubt_bound = self._doubt_run
         return None
       self._lean_on(cells, law)
-    else:
+    elif cells is not None:
       self._doubt_run, self._doubt_from, self._doubt_bound = 0, None, None
+    if second is not None:
+      cells, stand_in = second
     b = optimistic.BLOCK
     g, side = self.grid, self.grid.resolution * b
     pts = [(g.x_min + (cx + 0.5) * side, g.y_min + (cy + 0.5) * side)
@@ -1019,6 +1030,34 @@ class Navigator:
         return lattice, None, False
     cells, stand_in = optimistic.route(graph, lattice, start, (gx // b, gy // b))
     return lattice, cells, stand_in
+
+  def _second_way(self, planning: np.ndarray, law: np.ndarray,
+                  cells: list[tuple[int, int]] | None, wx: float, wy: float,
+                  bodies: list[KeepClear] | None) -> tuple[list[tuple[int, int]], bool] | None:
+    """The plan beside today's, `cells` over the lattice `law` (#837), over
+    its body's second costs (`_second_costs`): (its cells, whether the last is
+    a stand-in) where today's finds no way or this one is cheaper by
+    `SECOND_SAVES`, else None and today's stands. Never made where today's
+    costs under `SECOND_SAVES` over the straight line to the goal: no way
+    could then save that. It keeps nothing from plan to plan: a lone cell that
+    is a real wall is hit again as the robot nears it, and shuts the way."""
+    side = self.grid.resolution * optimistic.BLOCK
+    most = math.inf if cells is None else optimistic.way_cost(law, cells, side) - self.SECOND_SAVES
+    if most < math.hypot(wx - self.pose[0], wy - self.pose[1]):
+      return None
+    cost = self._second_costs(planning)
+    if cost is None:
+      return None
+    lattice, cells, stand_in = self._lattice_route(cost, np.isfinite(cost), wx, wy, bodies)
+    if cells is None or optimistic.way_cost(lattice, cells, side) > most:
+      return None
+    return cells, stand_in
+
+  def _second_costs(self, planning: np.ndarray) -> np.ndarray | None:
+    """The costs `_second_way` plans over (`optimistic.second_costs`); None
+    for a body that makes no second plan -- the LIDAR's map, matched scan by
+    scan, never."""
+    return None
 
   def _doubted_costs(self, planning: np.ndarray) -> np.ndarray | None:
     """The costs a plan the walls shut off is made over once more, its

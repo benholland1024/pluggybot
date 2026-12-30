@@ -13,9 +13,12 @@ import pytest
 
 from pluggybot.body import body_for
 from pluggybot.humanoid import model as hm
-from pluggybot.humanoid.mission import FAR_FLOOR_M2, FRESH_M, LOW_MAX_Z, LOW_MIN_Z, TURN_M, wall_floor
+from pluggybot.humanoid.mission import (
+  FAR_FLOOR_M2, FRESH_M, LOW_MAX_Z, LOW_MIN_Z, LOW_OCC, TURN_M, wall_floor,
+)
 from pluggybot.mapping import optimistic
 from pluggybot.mapping.frontier import FREE_THRESH, OCC_THRESH
+from pluggybot.mapping.occupancy_grid import L_OCC
 from pluggybot.perception.depth import NOISE_K, SHEET_K, DepthFrame
 
 
@@ -155,14 +158,28 @@ def _paint(m, y0: float, y1: float, walk: float, x: float = 2.0) -> None:
 
 
 def _pinched(m) -> None:
-  """The wall across the whole map: an OLD copy of it laid 0.25 m off along
-  itself, which pinches the door shut, and a FRESH one where it stands
-  beside the door -- the far wall seen only long ago."""
+  """The wall across the whole map: an OLD copy of it laid 0.35 m off along
+  itself, which pinches the door shut to a second plan too (`_second_way`),
+  and a FRESH one where it stands beside the door -- the far wall seen only
+  long ago."""
   m.walked_m = 10.0
-  _paint(m, -3.0, DOOR[0] + 0.25, 0.0)
-  _paint(m, DOOR[1] + 0.25, 7.0, 0.0)
+  _paint(m, -3.0, DOOR[0] + 0.35, 0.0)
+  _paint(m, DOOR[1] + 0.35, 7.0, 0.0)
   _paint(m, 0.0, DOOR[0], 10.0)
   _paint(m, DOOR[1], 3.0, 10.0)
+
+
+def _law(m, gx: float, gy: float):
+  """Today's plan to (gx, gy), every wall law: (the lattice, its cells, what
+  it costs), the last two None where there is none."""
+  cost = optimistic.map_costs(m._planning_grid(), m.INFLATION_CELLS, m.UNKNOWN_COST)
+  return _priced(m, cost, gx, gy)
+
+
+def _priced(m, cost, gx: float, gy: float):
+  lattice, cells, _ = m._lattice_route(cost, np.isfinite(cost), gx, gy, None)
+  side = optimistic.BLOCK * m.grid.resolution
+  return lattice, cells, None if cells is None else optimistic.way_cost(lattice, cells, side)
 
 
 def _crossing(way) -> float:
@@ -175,14 +192,16 @@ def _crossing(way) -> float:
 
 def test_a_door_an_old_copy_of_its_jamb_shuts_is_opened_by_a_doubting_plan_and_no_wall_beside_it(mi):
   """THE RULE (#837): the walls as law find no way -- the old copy narrows
-  the door to 0.75 m, under the inflation's 0.70 and the lattice's three
-  cells -- and the doubting plan takes the way that crosses the least old
-  wall: through the door, never through the old wall on the straight line,
-  which costs its whole thickness. The walk's record says it leaned."""
+  the door to 0.65 m, under the inflation's 0.70, and under a second plan's
+  0.60 and the lattice's three cells -- and the doubting plan takes the way
+  that crosses the least old wall: through the door, never through the old
+  wall on the straight line, which costs its whole thickness. The walk's
+  record says it leaned."""
   m = mi
   _pinched(m)
-  law = optimistic.map_costs(m._planning_grid(), m.INFLATION_CELLS, m.UNKNOWN_COST)
-  assert m._lattice_route(law, np.isfinite(law), 4.0, -1.0, None)[1] is None
+  planning = m._planning_grid()
+  law, cells, _ = _law(m, 4.0, -1.0)
+  assert cells is None and m._second_way(planning, law, cells, 4.0, -1.0, None) is None
   m._old_way = None
   way = m._plan_optimistic(4.0, -1.0)
   assert way is not None
@@ -310,6 +329,191 @@ def test_with_the_lidar_no_doubting_run_is_counted(mi, monkeypatch):
   m._doubt_run, m._doubt_bound = 0, None
   assert _doubts(m, 6) == [None] * 6
   assert m._doubt_run == 0 and m._doubt_bound is None
+
+
+# ---- a door its own map shuts is walked by a SECOND plan (`_second_way`) ----
+
+def _door_in_a_wall(m, y0: float, y1: float, end: float = 7.0) -> None:
+  """A wall along x = 2.0 from the map's edge up to `end` but for a door from
+  `y0` to `y1`, all of it hit often and lately: no plan doubts a cell of it."""
+  m.walked_m = 10.0
+  _paint(m, -3.0, y0, 10.0)
+  _paint(m, y1, end, 10.0)
+
+
+def _stray(m, x: float, y: float) -> tuple[int, int]:
+  """One stray hit just laid at (x, y): the cell, as the grid is indexed."""
+  cx, cy = m.grid.world_to_cell(x, y)
+  m.grid.grid[cy, cx], m.wall_walk[cy, cx] = L_OCC, m.walked_m
+  return cy, cx
+
+
+def _second(m, gx: float, gy: float):
+  """The second plan's (lattice, cells, cost), whatever today's costs."""
+  return _priced(m, m._second_costs(m._planning_grid()), gx, gy)
+
+
+def _waypoints(m, cells) -> list[tuple[float, float]]:
+  """The way a plan answers for its lattice cells: every other one, and the last."""
+  side = optimistic.BLOCK * m.grid.resolution
+  pts = [(m.grid.x_min + (cx + 0.5) * side, m.grid.y_min + (cy + 0.5) * side) for cx, cy in cells]
+  return pts[2::2] + ([] if pts[2::2][-1:] == pts[-1:] else [pts[-1]])
+
+
+def test_a_door_one_stray_hit_shut_is_walked_through_and_anything_more_is_a_wall(mi):
+  """THE RULE (#837): one hit in the middle of a 1.0 m door shuts it to
+  today's plan, with no old wall to doubt; the second plan takes that lone
+  cell as evidence and goes through the door, never through the wall. Hit
+  twice, with a wall in any of the eight cells round it, or in the depth
+  camera's layer, it is a wall and there is no way."""
+  m = mi
+  _door_in_a_wall(m, *DOOR)
+  iy, ix = _stray(m, 2.0, 1.5)
+  assert _law(m, 4.0, 1.5)[1] is None and not m._old_walls().any()
+  assert DOOR[0] < _crossing(m._plan_optimistic(4.0, 1.5)) < DOOR[1]
+  m.grid.grid[iy, ix] = 2 * L_OCC
+  assert m._plan_optimistic(4.0, 1.5) is None, "hit twice"
+  m.grid.grid[iy, ix] = L_OCC
+  for dy, dx in ((-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)):
+    m.grid.grid[iy + dy, ix + dx] = L_OCC
+    assert m._plan_optimistic(4.0, 1.5) is None, f"a wall beside it at {dx, dy}"
+    m.grid.grid[iy + dy, ix + dx] = 0.0
+  assert m._plan_optimistic(4.0, 1.5) is not None
+  m.low[iy, ix] = LOW_OCC + 0.1
+  assert m._plan_optimistic(4.0, 1.5) is None, "the layer's"
+
+
+def test_a_lone_cell_is_no_way_to_save_the_toll_and_no_lone_cell_changes_no_price(mi):
+  """A lone cell may be a wall after all, so a way over one is dear: the door
+  saves over 15 against the way round, and with a stray hit in the middle of
+  it, too narrow to pass beside, it does not. With no lone cell and no wall
+  the floor costs what it costs today."""
+  m = mi
+  _door_in_a_wall(m, 0.0, 0.75, end=5.5)
+  assert 0.0 < _crossing(m._plan_optimistic(4.0, -1.0)) < 0.75
+  _stray(m, 2.0, 0.37)
+  assert m._lone_walls().sum() == 1
+  assert m._plan_optimistic(4.0, -1.0) == _waypoints(m, _law(m, 4.0, -1.0)[1])
+  none = np.zeros_like(m.grid.grid)
+  assert (optimistic.second_costs(none, none > 0, 7, 2.0) == optimistic.map_costs(none, 7, 2.0)).all()
+
+
+def test_a_way_costs_what_its_search_read(mi):
+  """`way_cost`, which the two plans are weighed by, is the search's own
+  distance to the way's end, corners and all."""
+  m = mi
+  _door_in_a_wall(m, 0.0, 1.0, end=5.5)
+  _stray(m, 2.0, 0.5)
+  for lattice, cells, cost in (_law(m, 4.0, 0.0), _second(m, 4.0, 0.0)):
+    graph = optimistic.lattice_for(lattice.shape, optimistic.BLOCK * m.grid.resolution)
+    graph.weigh(lattice)
+    (sx, sy), (ex, ey) = cells[0], cells[-1]
+    dist, _ = graph.search(sy * lattice.shape[1] + sx)
+    assert cost == pytest.approx(dist[ey * lattice.shape[1] + ex], abs=1e-9)
+
+
+def test_a_door_a_cell_too_narrow_is_walked_through_and_with_room_a_way_keeps_its_distance(mi):
+  """The other half: jambs hit often that leave 0.75 m, shut to today's plan
+  by its keep-off's last cell, let the second plan through the middle; at
+  0.65 m they do not. Everywhere else, round the end of a wall and past a lone
+  cell with all the room there is, its way keeps today's distance."""
+  m = mi
+  _door_in_a_wall(m, 1.0, 1.75)
+  assert _law(m, 4.0, 1.4)[1] is None and not m._lone_walls().any()
+  assert 1.0 < _crossing(m._plan_optimistic(4.0, 1.4)) < 1.75
+  _paint(m, -3.0, 0.6, 10.0, x=1.0)                    # both on the straight way
+  _stray(m, 3.0, 1.4)
+  law, cells = _law(m, 4.0, 1.4)[0], _second(m, 4.0, 1.4)[1]
+  shut = [m.grid.x_min + 0.1 * (cx + 0.5) for cx, cy in cells if np.isinf(law[cy, cx])]
+  assert shut and all(abs(x - 2.0) < 0.4 for x in shut), "nearer than today's away from the door"
+  _paint(m, 1.65, 1.8, 10.0)
+  assert m._plan_optimistic(4.0, 1.4) is None
+
+
+def test_the_way_through_a_shut_door_is_taken_over_one_round_it_where_it_saves_the_toll(mi, monkeypatch):
+  """A wall open at its far end and a door one stray hit shut: today's plan
+  goes round. The second is taken where it saves `SECOND_SAVES` (15) or more
+  of the planner's cost, here for the goals far from that end, and where it
+  saves less the plan is today's to the cell."""
+  m = mi
+  _door_in_a_wall(m, 0.0, 1.0, end=5.5)
+  _stray(m, 2.0, 0.5)
+  saves = {}
+  for gy in np.arange(-2.0, 3.0, 0.2):
+    _, cells, cost = _law(m, 4.0, gy)
+    _, door, less = _second(m, 4.0, gy)
+    way, saves[gy] = m._plan_optimistic(4.0, gy), cost - less
+    assert way == _waypoints(m, door if saves[gy] >= 15.0 else cells), (gy, saves[gy])
+  assert min(abs(s - 15.0) for s in saves.values() if s >= 15.0) < 1.0
+  assert min(abs(s - 15.0) for s in saves.values() if s < 15.0) < 1.0
+  gy, saved = next(iter(saves.items()))
+  for toll, through in ((saved - 1e-6, True), (saved + 1e-6, False)):
+    monkeypatch.setattr(m, "SECOND_SAVES", toll)
+    assert (0.0 < _crossing(m._plan_optimistic(4.0, gy)) < 1.0) == through
+
+
+def test_no_second_plan_is_made_where_today_s_costs_little_over_the_straight_line(mi, monkeypatch):
+  """No way is shorter than the straight line, so where today's plan costs
+  under 15 more than it none could save 15, and none is made: over open floor,
+  or where a stray hit bends the way a little. Round a wall it is."""
+  m = mi
+  made, real = [], optimistic.second_costs
+  monkeypatch.setattr(optimistic, "second_costs", lambda *a: made.append(a) or real(*a))
+  _stray(m, 2.0, 0.0)
+  assert m._plan_optimistic(4.0, 0.0) is not None and not made
+  _door_in_a_wall(m, 0.0, 1.0, end=5.5)
+  _stray(m, 2.0, 0.5)
+  assert _law(m, 4.0, 0.0)[2] - 4.0 > 15.0
+  assert m._plan_optimistic(4.0, 0.0) is not None and len(made) == 1
+
+
+def test_with_the_lidar_no_second_plan_is_made(mi, monkeypatch):
+  """Under `lidar` the plan is today's to the cell, round the wall or none,
+  and no second one is priced: its map is matched scan by scan."""
+  m = mi
+  monkeypatch.setattr(m, "sensors", "lidar")
+  monkeypatch.setattr(optimistic, "second_costs", None)
+  _door_in_a_wall(m, 0.0, 1.0, end=5.5)
+  _stray(m, 2.0, 0.5)
+  assert m._plan_optimistic(4.0, 0.0) == _waypoints(m, _law(m, 4.0, 0.0)[1])
+  _paint(m, 5.5, 7.0, 10.0)
+  assert m._plan_optimistic(4.0, 0.0) is None
+
+
+def test_a_second_plan_is_no_doubting_plan_and_ends_where_it_says(mi):
+  """What else a plan leaves behind it: the doubting run (`_doubt_run`) goes
+  on as it stood, for only a way with every wall law ends one, and the walk's
+  `oldWall` counts nothing; a goal a cell too near a wall for today's plan,
+  which ends at a stand-in for it, is reached itself by the second."""
+  m = mi
+  _door_in_a_wall(m, *DOOR)
+  _stray(m, 2.0, 1.5)
+  m._doubt_run, m._doubt_from, m._old_way = 3, 9.0, None
+  assert m._plan_optimistic(4.0, 1.5) is not None
+  assert (m._doubt_run, m._doubt_from, m._old_way) == (3, 9.0, None)
+  m.grid.grid[...] = 0.0
+  _door_in_a_wall(m, 0.0, 1.0, end=5.5)
+  _stray(m, 2.0, 0.5)
+  cx, cy = m.grid.world_to_cell(4.0, -1.0)
+  goal = m.grid.cell_to_world(cx // 2 * 2, cy // 2 * 2)
+  m.grid.grid[cy // 2 * 2 - m.INFLATION_CELLS, cx // 2 * 2] = 4.0
+  assert m._lattice_route(optimistic.map_costs(m._planning_grid(), 7, 2.0),
+                          np.ones_like(m.low, dtype=bool), *goal, None)[2], "today's stands in"
+  way = m._plan_optimistic(*goal)
+  assert 0.0 < _crossing(way) < 1.0 and m._doubt_run == 0
+  assert m._stand_in is None and math.dist(way[-1], goal) < 0.05
+
+
+def test_another_robot_in_the_doorway_shuts_it_to_the_second_plan_too(mi, monkeypatch):
+  """The other robot's disc is law to both: standing in the door it leaves no
+  way, and a plan told to go round nobody (`_plan_near`, one further off than
+  `PAST_M`) goes through."""
+  m = mi
+  _door_in_a_wall(m, *DOOR)
+  _stray(m, 2.0, 1.5)
+  monkeypatch.setattr(m, "others", [lambda: (2.0, 1.5)])
+  assert m._plan_optimistic(4.0, 1.5) is None
+  assert DOOR[0] < _crossing(m._plan_optimistic(4.0, 1.5, [])) < DOOR[1]
 
 
 def test_the_walls_walks_ride_a_save():
