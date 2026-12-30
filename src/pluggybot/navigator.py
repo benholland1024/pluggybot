@@ -881,6 +881,14 @@ class Navigator:
   #: it has had a no (`drive_to_routine`): a step aside's plan and a find's
   #: first go round at once, for nobody asks for them.
   _ask_first = False
+  #: WHAT THE SECOND PLAN DID, for a flight's row (`Body.second_ways`, #837):
+  #: [sim s, act] each time what a drive's plans go by turns to "second" (that
+  #: plan taken) or "asked" (`_ask_first`), the first `SECOND_WAYS_KEPT`, and
+  #: how many came after. Read by nothing that decides, and in no save.
+  SECOND_WAYS_KEPT = 40
+  second_ways: tuple = ()
+  second_ways_more = 0
+  _way_by: str | None = None           # what the last plan made goes by, "" neither
 
   def _plan_to(self, wx: float, wy: float) -> list[tuple[float, float]] | None:
     """A plan to the goal round every other robot -- or, where only the
@@ -979,14 +987,17 @@ class Navigator:
     cost = optimistic.map_costs(planning, self.INFLATION_CELLS, self.UNKNOWN_COST)
     self._floor = np.isfinite(cost)
     self._stand_in = self._kept_by = None
+    self._way_by = ""
     law, cells, stand_in = self._lattice_route(cost, self._floor, wx, wy, bodies)
     ask = cells is None and self._ask_first and bool(self.others)
     if ask and self._route_cut_by_others(wx, wy):
-      return None                       # another robot's disc alone cuts it: it is asked first
+      self._way_by = "asked"            # another robot's disc alone cuts it: it is asked first
+      return None
     second = self._second_way(planning, law, cells, wx, wy, bodies)
     if cells is None and second is None:
       if ask and self._route_cut_by_others(wx, wy):
-        return None                     # ...or cuts the second plan's (`_floor`)
+        self._way_by = "asked"          # ...or cuts the second plan's (`_floor`)
+        return None
       # ...and once more, where the walls shut it off, doubting those its
       # body says a stale belief laid (`_doubted_costs`): ONE such plan, and
       # no more than `DOUBT_RUN_MAX` in a row
@@ -1007,7 +1018,7 @@ class Navigator:
     elif cells is not None:
       self._doubt_run, self._doubt_from, self._doubt_bound = 0, None, None
     if second is not None:
-      cells, stand_in = second
+      (cells, stand_in), self._way_by = second, "second"
     b = optimistic.BLOCK
     g, side = self.grid, self.grid.resolution * b
     pts = [(g.x_min + (cx + 0.5) * side, g.y_min + (cy + 0.5) * side)
@@ -1020,6 +1031,14 @@ class Navigator:
     if not out or out[-1] != pts[-1]:
       out.append(pts[-1])
     return out
+
+  def _note_second(self, by: str) -> None:
+    """A drive's plans go by something else now (`_way_by`): kept in
+    `second_ways` where that is the second plan's doing."""
+    if by and len(self.second_ways) < self.SECOND_WAYS_KEPT:
+      self.second_ways += ([round(float(self.data.time), 3), by],)
+    elif by:
+      self.second_ways_more += 1
 
   def _lattice_route(self, cost: np.ndarray, floor: np.ndarray, wx: float, wy: float,
                      bodies: list[KeepClear] | None):
@@ -1264,6 +1283,7 @@ class Navigator:
     # ...and when one whose disc alone cut the way would not make it, or could
     # not be asked: from then this drive's plans go round it (`_ask_first`)
     no_at = None
+    went_by = ""                       # what its last plan went by (`_way_by`)
     aimed = False                      # has it faced its route yet (`AIMED_RAD`)
     held = self.held_s
     while True:
@@ -1350,9 +1370,12 @@ class Navigator:
           next_round_ask = self.data.time
       if self.data.time >= next_replan or not waypoints:
         next_replan = self.data.time + 2.0
-        self._ask_first = self.sensors != "lidar" and no_at is None
+        self._ask_first, self._way_by = self.sensors != "lidar" and no_at is None, None
         planned = self._plan_to(wx, wy)
         self._ask_first = False         # ⚠ this plan's alone: nothing yields between
+        if self._way_by not in (None, went_by):   # None: the held plan, none made
+          went_by = self._way_by
+          self._note_second(went_by)
         if planned is None:
           # no known space at all -- unless it is the other robot's disc
           # that cut the route, which a plan without it tells apart

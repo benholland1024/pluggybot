@@ -381,7 +381,8 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   The front stop knows nothing of it: a lone cell still FRESH inside its box
   stops the walk as any fresh wall does. ⚠ A goal inside a wall's keep-off gets
   today's stand-in this side of a shut door, which is a way: no second plan.
-  Under the LIDAR none is made (`_second_costs` is None).
+  Under the LIDAR none is made (`_second_costs` is None). A flight's row says
+  when it acted (`secondWays`, `Body.second_ways`), a record nothing reads.
 - **A place is a tag merged by identity, never by distance, in the robot's own
   map** (#419; `places.py`; the find is `humanoid/CLAUDE.md`'s): its facing off
   its fixture's drawing (two signs of the row), else its own rotation from a

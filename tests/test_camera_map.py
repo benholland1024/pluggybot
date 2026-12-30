@@ -568,13 +568,15 @@ def test_another_robot_in_the_doorway_shuts_it_to_the_second_plan_too(mi, monkey
   assert DOOR[0] < _crossing(m._plan_optimistic(4.0, 1.5, [])) < DOOR[1]
 
 
-def _drive_by(m, monkeypatch, says: bool, resting: bool = True):
+def _drive_by(m, monkeypatch, says: bool, resting: bool = True, there: bool = True):
   """A drive to (4.0, 1.5) up to its first command, the legs stubbed, with the
-  other robot in the door and `says` its answer to an ask: (the drive, that
-  command or None where it ended, the ways it was asked off)."""
+  other robot in the door (`there`) and `says` its answer to an ask: (the
+  drive, that command or None where it ended, the ways it was asked off)."""
   asked = []
-  monkeypatch.setattr(m, "others", [lambda: KeepClear(2.0, 1.5, root="r2_", resting=resting)])
+  other = [lambda: KeepClear(2.0, 1.5, root="r2_", resting=resting)]
+  monkeypatch.setattr(m, "others", other if there else [])
   monkeypatch.setattr(m, "ask_way", lambda root, way: asked.append(way) or says)
+  monkeypatch.setattr(m, "_plan_memo", None)
   monkeypatch.setattr(m, "_nav_routine", lambda v, w: iter([(v, w)]))
   monkeypatch.setattr(m, "_drive_routine", lambda s, v, w: iter([(v, w)]))
   drive = m.drive_to_routine(4.0, 1.5, 60.0)
@@ -615,11 +617,13 @@ def test_a_robot_in_the_door_only_the_second_plan_opens_is_what_cuts_the_way(mi,
   for resting, asks in ((True, 1), (False, 0)):
     _, command, asked = _drive_by(m, monkeypatch, says=False, resting=resting)
     assert command is None and len(asked) == asks and m.last_drive["why"] == "peer"
+  monkeypatch.setattr(m, "second_ways", ())
   for walls in (10.0, -np.inf):
     m.wall_walk[(m.grid.grid > OCC_THRESH) & ~m._lone_walls()] = walls
     drive, command, (way,) = _drive_by(m, monkeypatch, says=True)
     assert command == (0.0, 0.0) and DOOR[0] < _crossing(way) < DOOR[1]
     drive.close()
+  assert [by for _, by in m.second_ways] == ["asked", "asked"]
 
 
 def test_a_plan_no_drive_makes_goes_round_the_robot_whatever_the_last_drive_heard(mi, monkeypatch):
@@ -637,6 +641,43 @@ def test_a_plan_no_drive_makes_goes_round_the_robot_whatever_the_last_drive_hear
     assert asked and m._plan_near(4.0, 1.5) == way, "while it waits or walks"
     drive.close()
     assert m._plan_near(4.0, 1.5) == way, "after it"
+
+
+def test_a_row_says_when_the_second_plan_was_taken_and_when_another_robot_was_to_be_asked(
+    cams, mi, monkeypatch):
+  """`Body.second_ways` (#837), for a flight's row alone: [sim s, act] where
+  what a drive's plans go by turns to that act, once and never at every plan,
+  the first `SECOND_WAYS_KEPT` and then a count. A walk by today's plans says
+  nothing."""
+  m = mi
+  monkeypatch.setattr("pluggybot.navigator.STAGNATION_S", math.inf)
+  monkeypatch.setattr(m, "REPLAN_HOLD_S", 3.0)
+  monkeypatch.setattr(m.data, "time", 5.0)               # these three put back after
+  monkeypatch.setattr(m, "second_ways", ())
+  monkeypatch.setattr(m, "second_ways_more", 0)
+  _door_in_a_wall(m, *DOOR, end=5.0)
+  _paint(m, 5.75, 7.0, 10.0)
+
+  def plan_again(held=False):
+    m.data.time, m._plan_memo = m.data.time + 2.0, m._plan_memo if held else None
+    next(drive)
+  drive, _, _ = _drive_by(m, monkeypatch, says=False, there=False)
+  plan_again()
+  assert cams.second_ways == {}
+  drive.close()
+  drive, _, _ = _drive_by(m, monkeypatch, says=False)
+  for held in (False, True, False):                      # ...the way past it planned before the held one
+    plan_again(held)
+  want = [[7.0, "asked"], [7.0, "second"]]
+  assert cams.second_ways == {"secondWays": want}
+  monkeypatch.setattr(m, "SECOND_WAYS_KEPT", 3)
+  others = m.others
+  for _ in range(3):                                     # the robot goes, and is back
+    m.others = []
+    plan_again()
+    m.others = others
+    plan_again()
+  assert cams.second_ways == {"secondWays": [*want, [17.0, "second"]], "secondWaysMore": 2}
 
 
 def test_the_walls_walks_ride_a_save():

@@ -1562,6 +1562,12 @@ class HumanoidBody(Body):
     kept = self.reach.homes_turned
     return {**kept, "ways": [dict(w) for w in kept["ways"]]} if kept["read"] else {}
 
+  @property
+  def second_ways(self) -> dict:
+    ways, more = self.mission.second_ways, self.mission.second_ways_more
+    return ({"secondWays": [list(w) for w in ways]} if ways else {}) | (
+      {"secondWaysMore": more} if more else {})
+
   def grip_gap(self, side) -> float:
     return self.reach.grippers[side].read()[0]
 

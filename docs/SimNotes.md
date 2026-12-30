@@ -17429,6 +17429,14 @@ way either, before the doubting plan: 128 ms more at the mean and 148 at the
 most, 15 to 18 % of a pair's time if both did so at every plan. Such a walk is
 short: it ends after five doubting plans that bring it no nearer.
 
+**What a flight's row says.** `secondWays` (`Body.second_ways`) is a list of
+[seconds, act], one entry each time what a walk's plans go by turns to "second",
+the second plan taken, or to "asked", no plan made round another robot because
+it is asked first. "asked" says that the plan ended there, not that a second or
+a doubting plan would have found a way. The first 40 are kept, and
+`secondWaysMore` counts the rest; where nothing acted neither field is there. In
+a trace's row the seconds are the trace's own, in a hand job's the world's.
+
 **What is not known.** The narrower keep-off in a doorway with the belief off.
 Square on, a way keeps at least 0.35 m from a wall cell's face (0.40 m today),
 and the robot is 0.27 m to a side. The keep-off is counted in taxicab steps, so

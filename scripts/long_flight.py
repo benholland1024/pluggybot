@@ -554,6 +554,8 @@ def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS, held: str = "to
                   clean=not unclean, why=unclean)
       # ...the trace's clock and fall count go on from the first world's
       clock0, falls0 = rec.t0, rec.falls0
+      # ...and so does its robot's mark of its second plans, which no save has
+      ways, more = me.body.mission.second_ways, me.body.mission.second_ways_more
       del me, other, rec, last
       snap = continuation.read(saved)
       me, other = sr.build(arm, noise, head, units)
@@ -564,6 +566,7 @@ def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS, held: str = "to
       said = continuation.restore([me, other], snap)
       rec = sr.Recorder(me, trace)
       rec.t0, rec.falls0 = clock0, falls0
+      me.body.mission.second_ways, me.body.mission.second_ways_more = ways, more
       events, shove = _setup(me, rec, None)
       events.seen = max([0] + [r["seq"] for r in me.body.belief_events])
       tx, ty, _ = me.body.true_pose()
@@ -583,7 +586,7 @@ def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS, held: str = "to
     trace.write(end={"result": result if isinstance(result, (bool, str, type(None))) else str(result),
                      "simS": round(float(me.data.time) - sr.STAND_S, 3), "wallS": round(time.time() - w0, 2),
                      "buildS": round(time.time() - wall0, 2), "charging": bool(me.body.charging()),
-                     "givenS": round(sum(given), 1)})
+                     "givenS": round(sum(given), 1), **sr.second_ways(me.body, rec)})
   except Exception as e:                          # a flight's crash is its end
     import traceback
     trace.write(end={"crashed": f"{type(e).__name__}: {e}", "trace": traceback.format_exc()[-3000:]})

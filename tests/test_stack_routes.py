@@ -6,6 +6,7 @@ import gzip
 import json
 import sys
 from pathlib import Path
+from types import SimpleNamespace as NS
 
 import pytest
 
@@ -43,7 +44,7 @@ def test_the_quoted_sign_test_counts_each_route_once():
   assert "9 paired flights, won 2, lost 3" in by_flight
 
 
-def _trace(out, route, arm, touches=(), head="lidar"):
+def _trace(out, route, arm, touches=(), head="lidar", end=()):
   with gzip.open(sr.trace_path(out, route, arm, 0, head), "wt") as f:
     r = sr.ROUTES[route]
     f.write(json.dumps({"head": {"route": route, "kind": r.kind, "robot": r.robot, "arm": arm, "k": 0,
@@ -53,7 +54,7 @@ def _trace(out, route, arm, touches=(), head="lidar"):
     f.write(json.dumps({"s": [1.0, *r.end, 0.0, *r.end, 0.0, 0, 0]}) + "\n")
     for what, designed in touches:
       f.write(json.dumps({"e": "touch", "t": 0.5, "what": what, "designed": designed}) + "\n")
-    f.write(json.dumps({"end": {"result": True, "simS": 1.0, "wallS": 1.0}}) + "\n")
+    f.write(json.dumps({"end": {"result": True, "simS": 1.0, "wallS": 1.0, **dict(end)}}) + "\n")
 
 
 def test_each_half_scores_into_its_own_file_and_a_plug_is_no_touch(tmp_path):
@@ -68,6 +69,27 @@ def test_each_half_scores_into_its_own_file_and_a_plug_is_no_touch(tmp_path):
   assert [r["route"] for r in dev] == ["d_garden"] and [r["route"] for r in held] == ["d_lab"]
   assert dev[0]["arrived"] and dev[0]["touches"] == 1 and dev[0]["designedTouches"] == 1
   assert dev[0]["touched"] == ["wall_3"]
+
+
+def test_a_row_carries_its_robots_second_plans_on_the_traces_clock_and_only_where_one_acted(tmp_path):
+  """`secondWays` (#837, `Body.second_ways`): a flight's end says it in its
+  trace's seconds and its row copies it, a pair's a list a robot; a flight
+  where none acted has the row it had."""
+  import pair_scenes as ps
+  rec = NS(t0=2.0)
+  acted = NS(second_ways={"secondWays": [[5.5, "asked"], [9.0, "second"]], "secondWaysMore": 1})
+  plain = NS(second_ways={})
+  said = sr.second_ways(acted, rec)
+  assert said == {"secondWays": [[3.5, "asked"], [7.0, "second"]], "secondWaysMore": 1}
+  assert sr.second_ways(plain, rec) == {} == ps.second_ways([NS(body=plain)] * 2, rec)
+  assert ps.second_ways([NS(body=acted), NS(body=plain)], rec) == {
+    "secondWays": [said["secondWays"], None], "secondWaysMore": [1, None]}
+  rows = {}
+  for arm, end in (("cameras", said), ("lidar", {})):
+    _trace(tmp_path, "d_garden", arm, end=end)
+    rows[arm] = sr.score_trace(sr.trace_path(tmp_path, "d_garden", arm, 0))
+  assert {k: rows["cameras"].pop(k) for k in sr.SECOND_WAYS} == said
+  assert rows["cameras"] == rows["lidar"] | {"arm": "cameras"}
 
 
 def test_a_head_not_the_lidars_is_its_own_trace_and_is_scored_apart(tmp_path):
