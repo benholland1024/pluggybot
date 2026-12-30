@@ -819,11 +819,14 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   still ends on its bearing's nearest return from `LOW_MIN_Z` up: one under
   its wall floor ends it a cell's diagonal short, laying nothing (run on to the floor
   behind, it cleared a box laid from nearer). ⚠ The low layer takes a point
-  from the same height (`_fold_low`; from `LOW_MIN_Z` alone the sheet's bare
-  floor shut a door), and a cell holding one it refused takes no floor's vote.
-  ⚠ Its cost at the sheet's figure: a loose thing 0.09-0.115 m high (a dropped
-  cup, cans, candles, frames) is laid later, a 0.09 m box from 0.6-0.9 m
-  where the camera reads long, not 1.6.
+  from the same height ON BOTH STACKS (`_fold_low`; from `LOW_MIN_Z` alone the
+  sheet's bare floor shut a door; `serve.py` refuses `--d435` with the LIDAR,
+  so there only an instrument's rows move). A cell holding a point it refused
+  takes no floor's vote and is raised to 0 (from floor already seen, -4, a
+  0.09 m box needed 8 hits and got 3 or 4). ⚠ Its cost at the sheet's figure,
+  the camera reading long: a 0.09 m box is laid 0.7-0.8 m off, a cup that high
+  0.5-0.8 m off in 7 approaches of 8 and in one not at all, and a cup laid from
+  near goes again seen from 1.5 m (a box keeps most of its cells).
 - ⚠ A headlight lights the robot's cameras: a scene the robot sees by keeps the
   house's light, and a filmstrip brightens its own tiles alone.
 - ⚠ Its limbs meet each other and its trunk only as the model names

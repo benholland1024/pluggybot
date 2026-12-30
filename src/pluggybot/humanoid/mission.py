@@ -128,9 +128,9 @@ KEPT_FLOOR = -1.0
 #: ring (1.41 m) less a margin. ...and a point under `FLOOR_Z` is floor.
 #: ⚠ The layer takes a point only from `_wall_floor` up, `LOW_MIN_Z` at the
 #: part's told figure: from 0.08 m alone, at the datasheet's error, bare
-#: floor was laid as something 0.08-0.13 m high and shut a door (two short
-#: walks lost). ⚠ Its cost there: a thing 0.09-0.115 m high (a dropped cup,
-#: cans, candles, frames) is laid later.
+#: floor was laid as something 0.08-0.13 m high and shut a door. ⚠ Its cost
+#: there, the camera reading long: a box 0.09 m high is laid 0.7-0.8 m off,
+#: and a cup that high (8 cm across) at 0.5-0.8 m or not at all (1 of 8).
 LOW_MIN_Z, LOW_MAX_Z, FLOOR_Z = 0.08, 1.35, 0.03
 #: The quadruped's rules for the layer (#387), kept: points within this
 #: of the trunk, three frames' evidence, never beside what the LIDAR maps.
@@ -3315,7 +3315,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       # -0.4 to -1.0 from 1 m off, under the LIDAR's plane and never in the
       # layer, and a walk into it stood there all day. (The quadruped's
       # LIDAR, 0.51 m up, maps the pole.) ...nor one holding a point its
-      # wall floor refused: a cup laid from near would go from farther off
+      # wall floor refused: a box laid from near would go from farther off
+      # (a cup still does: the floor's points beside it take its cells)
       fl = iy[floor] * cols + ix[floor]
       fl = fl[~np.isin(fl, np.unique(iy[seen] * cols + ix[seen]))]
       np.subtract.at(occupancy_grid.flat_view(self.low), fl, LOW_MISS)
