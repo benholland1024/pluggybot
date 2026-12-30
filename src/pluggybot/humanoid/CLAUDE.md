@@ -215,12 +215,13 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   joints are, never `APPROACH_M` back along its fingers (`retreat`; `_home_from`
   starts there too, or the way judged against another robot is not the way
   flown): backed out so, it lifted a chest's lid by its side and dropped it at
-  2-4 rad/s ("A hand caught on its way out goes home from where it is"). Left
-  by a second reach from there, a refused call and a shut's `ease`, kept through a
-  restart; taken as its line in begins, by every other call that sends the arm
-  (`_sent`) and once its gripper holds (`_update`): a hand that holds comes out as
-  it did. ⚠ From rest only: one already out, sent on and stopped, backs out along
-  its fingers. `hand_eased` tells each (a row's `handEased`), never to a robot.
+  2-4 rad/s ("A hand caught on its way out goes home from where it is"). The mark
+  is left on by a second reach from there, a refused call and a shut's `ease`, and
+  kept through a restart; taken as its line in begins, by every other call that
+  sends the arm (`_sent`) and once its gripper holds (`_update`): a hand that
+  holds comes out as it did. ⚠ From rest only: one already out, sent on and
+  stopped, backs out along its fingers. `hand_eased` tells each (a row's
+  `handEased`), never to a robot.
 - ⚠ A withdraw is ok once its arm is home (`Reach.home`: the rest commanded and
   read by its drivers), by the way `Reach.way_home` judges on the same model
   (straight in joint space, an arm raised before its shoulder came down on the

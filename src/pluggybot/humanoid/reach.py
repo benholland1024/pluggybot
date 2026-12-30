@@ -2738,8 +2738,8 @@ class Reach:
     8 cm; an arm on its way out to its pre-grasp where
     its joints are commanded, and the body in the posture it has got to --
     out there, its goal and its command the grip they put it at, so it may
-    be carried on as any hand that is out, and goes home from there
-    (`lineless`). ⚠ THE POSTURE TOO:
+    be carried on as any hand that is out, and one sent out from rest goes
+    home from there (`lineless`). ⚠ THE POSTURE TOO:
     held at its joints alone, an arm stopped 0.15 s into a reach rode the
     crouch its plan was still taking 17 cm down, and the next verb, starting
     from a command the body had left, stepped a joint 1.4 rad in one
@@ -3725,8 +3725,9 @@ class Reach:
 
   def retreat(self, side: str, approach: float = APPROACH_M) -> None:
     """Out along the line it came in on, then home its own way
-    (`way_home`); the posture back to the stand. An arm on its way home
-    already goes on."""
+    (`way_home`); the posture back to the stand. A hand caught on its way out
+    from rest came in along none, and goes home from where it is (`lineless`).
+    An arm on its way home already goes on."""
     if self.phase[side] in ("rest", "home", "retreat"):
       return
     # ...read before `_sent` takes it

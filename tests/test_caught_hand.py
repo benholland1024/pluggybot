@@ -7,8 +7,9 @@ nothing flown.
      sent on from there and stopped again -- goes home from where its joints
      are, judged and gone from the same place;
   2. every other hand comes out along its line, as ever: one whose line in
-     began, one out already as it was sent, one that holds something or held it
-     there, and one anything but a reach sent since;
+     began, one out already as it was sent, one sent from anywhere but rest, one
+     that holds something or held it there, one anything but a reach sent since,
+     and the robot's other hand;
   3. a stand-up's fresh reach has none, a restart keeps it, and a hand drawn in
      at rest goes out as any at rest;
   4. each such way home is told in a flight's row, and nothing else is."""
@@ -22,6 +23,7 @@ import pytest
 
 from pluggybot.body import body_for
 from pluggybot.humanoid import reach as rc
+from pluggybot.humanoid.arms import HandGoal
 
 from test_hands import AWAY, _accepting, _walking_out
 from test_hands_check import _stub_set_out
@@ -215,6 +217,55 @@ def test_a_hand_sent_home_and_out_again_begins_afresh():
   assert not r.lineless["left"]
 
 
+@pytest.mark.parametrize("phase", ["held", "carried", "joints"])
+def test_a_hand_sent_out_from_anywhere_but_rest_is_not_marked(phase):
+  r, _ = _walking_out(phase)
+  r.goal["left"], r.d, r.posture = None, NS(time=NOW), r.posture_now()
+  _reach(r)
+  assert not r.lineless["left"]
+
+
+def _right_out(r, holding=False, marked=False):
+  """`r`'s right hand out too, its elbow bent, stopped on its line in where its
+  joints put it."""
+  r.q_cmd["right"] = r.rest["right"] + np.array([-0.5, 0.0, 0.0, 0.6, 0.0, 0.0])
+  sm = r._planner_model()
+  sm._set_arm("right", r.q_cmd["right"])
+  pos, rot = sm.grip_pose("right")
+  r.goal["right"], r.cmd["right"] = HandGoal(pos.copy(), rot.copy(), 1.0), HandGoal(pos, rot, 1.0)
+  r.phase["right"], r.grippers["right"].holding, r.lineless["right"] = "blocked", holding, marked
+  return r
+
+
+def test_the_mark_is_each_hands_own():
+  """The right hand's grip and the calls that send it leave the left's mark, and
+  the right goes home along its own line beside it."""
+  r = _sent_out()
+  assert r.lineless == {"left": True, "right": False}
+  _right_out(_stopped(r), holding=True)
+  _walk(r, 1)
+  assert r.lineless == {"left": True, "right": False}
+  r._sent("right", watched=True)
+  assert r.lineless["left"]
+  r.phase["right"] = "blocked"
+  assert not np.array_equal(r._home_from("right"), r.q_cmd["right"])
+  r.retreat("right")
+  assert r.phase["right"] == "retreat" and not r.hand_eased
+  assert _home(r) == (True, HOME)
+
+
+@pytest.mark.parametrize("what", ["grips", "goes in on its line"])
+def test_the_other_hands_mark_outlives_what_takes_this_ones(what):
+  r = _right_out(_stopped(_sent_out()), marked=True)
+  if what == "grips":
+    r.grippers["left"].holding = True
+    _walk(r, 1)
+  else:
+    _reach(r)
+    _in_on_its_line(r)
+  assert r.lineless == {"left": False, "right": True}
+
+
 # ---- 3: a stand-up, a restart, a hand drawn in --------------------------------------------
 
 
@@ -273,6 +324,15 @@ def test_a_hand_still_on_its_way_goes_home_untold():
   """Out of time in `move`, it went home from its command before the rule: a
   row that names it would name a flight the rule never touched."""
   assert _home(_sent_out()) == (True, {})
+
+
+def test_each_way_home_is_told():
+  r = _stopped(_sent_out())
+  _home(r)
+  r.phase["left"], r.homing["left"] = "rest", False
+  _reach(r)
+  _walk(r)
+  assert _home(_stopped(r)) == (True, {"home": [[NOW, "left"]] * 2})
 
 
 def test_a_flights_row_carries_it_and_only_where_a_hand_went_so(monkeypatch):
