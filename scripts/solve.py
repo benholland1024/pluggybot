@@ -419,6 +419,7 @@ def hand_job(feature: str, start: str, draw: int | None, view: bool = False,
            "trunkWaited": trunk_waited(body.trunk_waits), **toes_stopped(body.toe_stops),
            "sensors": sensors, "head": head, "halfTurns": body.half_turns, "fullOuts": body.full_outs,
            **({"liftsKept": body.lifts_kept} if body.lifts_kept else {}),
+           **({"liftsNear": body.lifts_near} if body.lifts_near else {}),
            **({"homesTurned": body.homes_turned} if body.homes_turned else {}),
            **({} if d435 == "part" else {"d435": PRESETS[d435].numbers()}),
            **({} if body.floor_share is None else {"floorShare": body.floor_share})}

@@ -542,6 +542,16 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   arm's force passed 30 N, the robot fell). Then its gripper as it is, out
   along its line, then its judged way (`way_home`'s) to the forearm folded up
   and the hand at the hips, the wrist keeping the hand's turn.
+- ⚠ A walk's own lift takes no posture far from the one its body was asked as the
+  lift began (`reach.LIFT_NEAR`: 0.16 m, 0.15 rad, 15 deg, each past
+  `POSTURE_TOL`; `Reach.pull`'s `near_to`, `_lift_routine` alone;
+  `tests/test_lift_near.py`; "The lift that bowed the body"), ⚠ never measured
+  from one it took since nor, two hands lifting, from what the first took: free
+  to take any, a held fork's last 7 mm at the pass asked a bow of 46 deg, the
+  waist 120 deg round, and the robot went over backward. Where none near reaches,
+  the hand goes as far as its arm does. ⚠ Each posture is still tried in its old
+  place, so a lift that leaves none out is the one it was to the bit; the row's
+  `liftsNear` marks each that left one, as it happens.
 - ⚠ For jaws that hold something thin (`CARRY_THIN_M`, 3 cm: the plate's wall,
   the fork's handle; never the cup) that way is judged by the hand's descent
   while further out than both where the way began and the carry pose (#682
