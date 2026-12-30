@@ -210,6 +210,17 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   lag came too late (both off one flight).
   ⚠ Never an empty hand (a door's way out drags an open jaw over its top). Rows
   count every full hand's way out (`fullOuts`), a record that decides nothing.
+- ⚠ A PLACE A HAND IS TOLD STAYS WHERE IT IS IN THE ROOM while its stance turns
+  (#837; SimNotes, "A hand's place carried through the turn"): carried back
+  through the turn its legs have counted since, by `reckoned`, never `stance` (a
+  correction turns no foot) nor the truth, always from the place as taken, never
+  from the last tick's. A reach's that asks a turn and follows no path, until the
+  hand goes in, the loop's own too (`body._Place`) -- ⚠ never the unplug's
+  (`carry=False`): its own port turns with it. A procedure's `move_hand`, its
+  path's points and its command with it, for as long as it runs (`body._Move`) --
+  never a pull's, nor the loop's own moves. The turn alone: the reckoned shift of
+  a standing stance is worse than none. No turn counted writes nothing. Rows
+  count both (`placesCarried`, `movesCarried`), records that decide nothing.
 - ⚠ A withdraw is ok once its arm is home (`Reach.home`: the rest commanded and
   read by its drivers), by the way `Reach.way_home` judges on the same model
   (straight in joint space, an arm raised before its shoulder came down on the

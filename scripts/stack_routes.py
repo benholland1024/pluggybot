@@ -21,7 +21,8 @@ by its numbers, `d435`), a sample every
 an event for each touch (`contacts.contact_pairs`, the floor left out),
 fall, front stop, plan (`Navigator._plan_near`), dock and safety-net answer,
 and an end (the routine's result, sim and wall seconds, the walk's record
-and its failure words, a charge's words); an explore's map beside it
+and its failure words, a charge's words, the reaches whose place it carried
+through a turn); an explore's map beside it
 (`.grid.npz`, with the floor's truth under it). `--score DIR` reads them and
 nothing else (`score_trace`, `MEASURES`).
 
@@ -551,7 +552,8 @@ def fly(name: str, arm: str, k: int, out: pathlib.Path, head: str = "lidar",
     rec.sample()
     end = {"result": result if isinstance(result, (bool, str, type(None))) else str(result),
            "simS": round(float(me.data.time) - t0, 3), "wallS": round(wall, 2), "buildS": round(built_s, 2),
-           "charging": bool(me.body.charging()), **second_ways(me.body, rec)}
+           "charging": bool(me.body.charging()), "placesCarried": me.body.places_carried,
+           **second_ways(me.body, rec)}
     drive = me.body.last_drive
     walked = route.kind == "walk" or (route.kind == "leave"
                                       and result not in ("never docked", "still plugged in", "budget"))

@@ -703,7 +703,7 @@ class Body(abc.ABC):
   @abc.abstractmethod
   def reach_routine(self, side: str, pos, rot=None, stiffness: float = 1.0,
                     patience: float = 20.0, path=None, turns=None,
-                    refuse: bool = False) -> Routine:
+                    refuse: bool = False, carry: bool = True) -> Routine:
     """A hand (`side`, "left" or "right") to a grip pose in the believed
     world frame -- `pos`, m, and `rot`, world from grip (its fingers along
     its -z, its jaws closing along its x), or None for any -- its arm's
@@ -721,7 +721,9 @@ class Body(abc.ABC):
     as it begins (#678): where none does, `refuse` (the verbs') moves
     nothing (`hand_why` "kept off", `hand_kept`), and the loop's own reach
     waits for a way a bounded while, then takes the one that comes least
-    near it."""
+    near it. `carry` False: the place is on the robot's own body (its port),
+    which turns with it, so it is not carried through the turn its feet make
+    on the way (#837)."""
 
   @abc.abstractmethod
   def release_routine(self, side: str, refuse: bool = False) -> Routine:
@@ -898,10 +900,12 @@ class Body(abc.ABC):
     where no posture reached it and nothing moved; none where it ended
     "not out" or "fell") and where it ended up from
     where it began (`dx`, `dy`, `dz`, believed world frame, m). `verb`: a
-    procedure's, whose posture the other hand's grip keeps (#719), never
-    the loop's own (a charge's) -- and a `verb`'s given `turns` arrives once
-    its turn is there too, "held back" saying which held it (`heldBy`:
-    "place" or "turn") and how far its turn was off (`turnRad`, #767)."""
+    procedure's, whose posture the other hand's grip keeps (#719), and whose
+    places stay where they are in the room while the body turns on its feet
+    (#837), never the loop's own (a charge's) -- and a `verb`'s given `turns`
+    arrives once its turn is there too, "held back" saying which held it
+    (`heldBy`: "place" or "turn") and how far its turn was off (`turnRad`,
+    #767)."""
 
   @abc.abstractmethod
   def hand_why(self, side: str) -> str:
@@ -1157,6 +1161,17 @@ class Body(abc.ABC):
   #: was out past, m, out: how far out the hand was, m}. Evidence for the
   #: instruments' rows alone (`attempts.toes_stopped`).
   toe_stops: list
+  #: Its reaches whose place was carried through a turn the body counted
+  #: between planning them and the hand going in (#837,
+  #: `humanoid.body._Place`), a record for rows: `reaches`, how many, a turn of
+  #: any size; `mostDeg`, the largest turn, deg. No robot is told it.
+  places_carried: dict
+  #: Its procedures' moves of a hand (`move_hand_routine`, `verb`) whose places
+  #: were carried so for as long as they ran (#837, `humanoid.body._Move`), {}
+  #: where none was: `moves`, how many, a turn of any size; `mostDeg`, the
+  #: largest turn a move ended at, deg. A record for rows (`movesCarried`). No
+  #: robot is told it.
+  moves_carried: dict
   #: How long a fall may last before it is the `stuck` death, s: a body that
   #: rights itself, its get-up's MEASURED budget, timed from the get-up's
   #: start; one that cannot, `TOPPLE_HOLD_S` past `TOPPLE_TILT_RAD`.
@@ -1287,6 +1302,9 @@ class StubBody(Body):
   trunk_waits = ()
   #: (nor a hand to stop)
   toe_stops = ()
+  #: (nor a reach that plans)
+  places_carried = property(lambda self: {"reaches": 0, "mostDeg": 0.0})
+  moves_carried = property(lambda self: {})
   stuck_after_s = 2.0
   held_pitch = 0.0
   head_camera = None
@@ -1680,7 +1698,7 @@ class StubBody(Body):
     raise KeyError(f"a stub body has no actuator {act!r}")
 
   def reach_routine(self, side, pos, rot=None, stiffness=1.0, patience=20.0, path=None,
-                    turns=None, refuse=False):
+                    turns=None, refuse=False, carry=True):
     if side in self.out_of_reach or (rot is not None and side in self.unturned):
       self._why[side] = "out of reach"
       return False
