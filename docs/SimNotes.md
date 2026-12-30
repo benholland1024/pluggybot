@@ -19653,7 +19653,7 @@ and stop there on a push of 80 to 85 N. On the body as it stood straight dips 21
 to 34 cm, so the arm went out to its side, and the jaw slid off the edge. On the
 body going home it dips 2 to 5 cm: as first built, this rule sent the arm
 straight down onto the edge, where it was held, and the door never opened. That
-lost 5 of 171 door checks. What stopped the hand is by it still, and in neither
+lost 5 of 182 door checks. What stopped the hand is by it still, and in neither
 judge.
 
 **What is true now.** Where the body is off the stand -- crouched, bowed or its
@@ -19693,10 +19693,10 @@ trim and its commands alone.
   body held still is gone. A touch is a reach that a push stopped on its way in,
   a hand that caught or pressed on its way out, or a carry that read a load and
   got no further; the hand's next move, but its way home, lets go of it. ⚠ Not a
-  move that arrived, a place out of reach, or a pull, which is asked to press:
-  at the store's shelf 12 of 18 ways home came after a pull, and straight is
-  what saves that robot. A change the other way, from straight to the side,
-  holds whatever the hand met.
+  move that arrived, a place out of reach, a stop a program asked for (`until`),
+  or a pull, which is asked to press: at the store's shelf 12 of 18 ways home
+  came after a pull, and straight is what saves that robot. A change the other
+  way, from straight to the side, holds whatever the hand met.
 - **As it was, to the bit:** with nothing of the posture off the stand, another
   hand out, an arm going to its carry pose, or none of the arm ahead as it
   stands (the stand waits for the arm then, #693). So is the answer to a plan's
@@ -19739,9 +19739,10 @@ the other four none of 54 fell with either, and the same 29 passed. In 33 of
 those 54 the arm went straight home, 1.4 to 6.3 cm down by the model, where the
 waist's judge sent it out to its side: on its way it touched nothing, and in the
 whole flight nothing its twin had not. The touch's: the five doors lost to it
-open again, and so does a sixth, which the first form lost at its lever: each
-the same flight, to the last figure, as with the way judged on the body held
-still.
+open again, each the same flight, to the last figure, as with the way judged on
+the body held still. So does set-out 53's on both robots, which the first form
+lost at its lever: pressed 30 to 34 degrees in every flight there, where the
+latch lets go at 32.
 
 A row says what it did (`homesTurned`, `Body.homes_turned`): how many ways home
 an arm went were read on the body going home, how many went another way for it,
@@ -19752,16 +19753,19 @@ such key.
 
 **Its limits.** ⚠ What stands at the robot's side is judged by neither way: at
 the store straight is taken because it dips little, never because the cart was
-seen. The commands are not the body: held back by something, the arm would come
-down over the work, and the way home's guards (its stall, its shove, its hold)
-are what is left. Two arms go home beside a body going to the stand and are
-judged on it held: one on its way to its carry pose, and the first home of two
-hands out together. The sweep against another robot (`_swept_clear`) takes the
-arm to be on its command, where a reach's swing allows it 0.2 s of lag: of 482
-made-up places of a robot, one fell short of its bar so, by under 0.5 mm. A way
-judged with the posture going home too is kept where the other hand is sent out
-before the arm sets off, so an arm can go home by that pick beside a body that
-holds still: read in the code, not seen to happen.
+seen. A hand that a touch stopped goes home no better than it did: at the
+store's shelf, the body bowed low, it would still go out to its side. In the
+flights read each hand there had arrived, or pulled, last. The commands are not
+the body: held back by something, the arm would come down over the work, and the
+way home's guards (its stall, its shove, its hold) are what is left. Two arms go
+home beside a body going to the stand and are judged on it held: one on its way
+to its carry pose, and the first home of two hands out together. The sweep
+against another robot (`_swept_clear`) takes the arm to be on its command, where
+a reach's swing allows it 0.2 s of lag: of 482 made-up places of a robot, one
+fell short of its bar so, by under 0.5 mm. A way judged with the posture going
+home too is kept where the other hand is sent out before the arm sets off, so an
+arm can go home by that pick beside a body that holds still: read in the code,
+not seen to happen.
 
 ## The floor read as a thing in the way (issue #837, lane C, C118-C122)
 
