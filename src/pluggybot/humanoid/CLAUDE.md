@@ -163,6 +163,11 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   its Observatory period): the push where it held at least half the run, else
   out of reach (judged on the stop's tick, a last dip or a lone spike named the
   other).
+- ⚠ A procedure's reach is not there because its COMMAND is: its hand still over
+  7 cm off by its own reading 0.3 s after, and reading a load, it is stopped as
+  by a push, or as out of reach where its solve misses the place (`reach.FAR_M`, `FAR_S`, `Reach._far`; "A reach that ended far from
+  its place"). ⚠ Never tighter: a good grip ends 2.5-3 cm short, and a hand
+  5.6 cm short was still coming in.
 - ⚠ Stopped on a push, it is held where it is at its command's turn, pressing
   on nothing, its goal at the reach's own turn (#750, `Reach._eased_stop`; "A
   hand stopped on a push, held where it is"); a carry after keeps that turn. ⚠
@@ -195,6 +200,16 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   (16 N m, 0.08 rad behind) was held and its pass lost. ⚠ Never gated on the
   posture: the falls dragged with the body 0.21-0.30 rad off the posture it was
   asked, and #708's posture clause holds a catch at most 0.03 s (`OUT_TIP_S`).
+- ⚠ A way out (`move`) of a hand that HOLDS something, by its gripper's reading,
+  is stopped so too, "pressed", once its arm's reading tips the body away from
+  the hand, or back, past `HOME_TIP_NM` for `FULL_TIP_S` (0.1 s) running,
+  whatever its drivers' lag and wherever it began, from a hand a push stopped
+  before too, sooner than `_dragged` and without its lag (#837,
+  `Reach._full_out`; "A full hand's way out that presses on what it meets"): a
+  jaw on a tray's wall tipped the robot over in 1 s, and #821's 0.2 s with the
+  lag came too late (both off one flight).
+  ⚠ Never an empty hand (a door's way out drags an open jaw over its top). Rows
+  count every full hand's way out (`fullOuts`), a record that decides nothing.
 - ⚠ A withdraw is ok once its arm is home (`Reach.home`: the rest commanded and
   read by its drivers), by the way `Reach.way_home` judges on the same model
   (straight in joint space, an arm raised before its shoulder came down on the
@@ -361,12 +376,18 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   `FAST_SHARE` of its ask.
 - ⚠ A hand that took its grip half a turn round (#493) keeps it while it holds
   (#837, `Reach.half`, in `KEPT`; "The half turn a hand keeps"): a procedure's
-  `reach`, or `move_hand` with a turn, is tried half a turn round first, then as
-  asked: never a reach refused that was planned before, never a charge's. ⚠ What
+  `reach`, a path's too, or `move_hand` with a turn, goes half a turn round or is
+  refused, and ⚠ a holding hand never swaps its grip for the other where that one
+  alone plans (`_planned`; `clear_way` and `plans` answer alike): either turns
+  what it holds over (8 flights that swapped, 8 lost). Never a charge's. ⚠ What
   sets the hand's turn otherwise clears the bit (a new way to set it must), but
   a carry at the side does not, and an empty hand's reach stopped on its way out
   keeps it only where the hand reads nearer that reach's turn (`_came_round`).
-  `Reach.halves` counts, and decides nothing.
+  `Reach.halves` counts, and decides nothing: `swapped` and `fellBack` say what an
+  arm did and read 0 now, the refusals `swapRefused` and `turnBackRefused`, and
+  `reasonKept` and `askedKept` an answer that leaves the other grip out: with
+  those four at 0 the rule changed nothing (a path's reach apart, which counts
+  `kept` alone and no verb asks), and a new place it acts must count.
 - ⚠ A hand that holds nothing takes a posture only while it reads light (#699,
   `reach.PRESSED_SHARE`, `PRESSED_ASK_N`; "A pull's posture and the hand it
   rests on"): none while it reads past twice the pull's ask (20 N at least, so
@@ -392,6 +413,39 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   is tied (`_ramps_done`): they may be held for as long as it pulls. ⚠ Not an
   open hand's pull, a carry, a withdraw (#818's falls, the hand empty), nor the
   loop's own pulls (a charge's, a walk's lift).
+- ⚠ A body coming up waits for a trunk something holds down
+  (`reach.TRUNK_HELD_RAD`, 0.15 rad, `Reach.trunk_held`; "A stand asked with the
+  head under a shelf board"): while its trunk's pitch, by its IMU, is that much
+  deeper than the pitch it is held at, all three ramps stand still; ramped on,
+  the robot fell. ⚠ `TRUNK_HELD_S` (10 s) at most, added up over one rise, then
+  they run until they are in. ⚠ A CLOCK SIZED ON THE RAMPS' OWN TIME STANDS
+  STILL WHILE `trunk_held`: a withdraw's wait and both of the walk's hand-over's
+  (`STAND_BACK_S`), a look's (`GAZE_WAIT_S`), a carried or pulled hand's
+  (`POSTURE_WAIT_S`); each still has its own bound after it, and only a step
+  aside waits with none. A hand-over's hold goes into `held_s`, which a walk's
+  and a step's own clocks leave out. ⚠ So the rule acts only where it alone stops the ramps:
+  where the balance (#763) has them at 0 it neither counts nor says
+  `trunk_held`, or those clocks could stand still past the 10 s. ⚠ Never on the
+  way down. ⚠ A hand at its pre-grasp waits it out (`_ramps_done`), as it does
+  not #763's. ⚠ It does not free the head. Rows count it (`trunkWaited`).
+- ⚠ A procedure's move of a hand that holds nothing, a carry or a pull, ends out
+  of reach where the body stands on its toes (`reach.TOES_ROOM_M`, 4.5 cm to the
+  nearest edge of its soles the hand is out past, for 0.1 s running,
+  `Reach._on_toes`; "An empty hand far out, over the toes"), the body kept in
+  the posture it has got to: moved on, the next posture tipped it over. ⚠ Not a
+  body near its heels while the hand presses ahead: a carry's press and a way
+  home's that tip the body away have rules of their own (#782, #818); a pull has
+  no rule for it: its asked force (20 N at most) bounds only the push along its
+  way, and #699 gives up a posture past 40 N. ⚠ Nor a body on its toes for the
+  other arm, while this hand is beside or over the soles. ⚠ Never a hand on its
+  way back in (`_inward`: decided once a leg as it begins, never off what is
+  left of it; a path by its end; a pull only while the hand is no further out
+  than it began), one that holds something, nor the loop's own moves; one
+  straight up it ends. ⚠ Told with the plain sentence alone, never another
+  hand's hold, a load or a trunk. ⚠ The room is read with the arms where their
+  encoders have them (before `_update` poses the model at `q_cmd`). ⚠ On carries
+  alone it still fell, in the pull after. Rows count it (`toesStopped`, only
+  where it acted).
 - ⚠ A procedure's pull of a hand that holds nothing takes no posture both bowed
   deeper than the posture asked before it and turned other than toward square
   from it (further round, or past square), at its ask and in its onward replans

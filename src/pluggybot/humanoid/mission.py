@@ -95,8 +95,9 @@ PLANTED_S, SETTLE_MORE_S = 0.1, 1.2
 #: A posture back at the stand -- a withdraw's (`HumanoidBody.release_routine`)
 #: and a walk's hand-over's -- is waited on this long at most, s: 4.0, twice
 #: the 2.0 s the standing policy's posture takes to cross its whole range at
-#: its rates. ⚠ Unbounded, a withdraw waited 2,191 s (#668; SimNotes, "Making
-#: way, standing").
+#: its rates, the time they stand still for a held trunk not counted
+#: (`reach.TRUNK_HELD_S`). ⚠ Unbounded, a withdraw waited 2,191 s (#668;
+#: SimNotes, "Making way, standing").
 STAND_BACK_S = 2.0 * max((HEIGHT_RANGE[1] - HEIGHT_RANGE[0]) / HEIGHT_RATE,
                          (PITCH_RANGE[1] - PITCH_RANGE[0]) / PITCH_RATE)
 #: Its heading is held at a standstill (`imu.HeadingHold`, #593) once it has
@@ -1373,6 +1374,12 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: Every hanging hand its reach drew in for a push it read, or did not
     #: (#798, `Reach._told`), kept through stand-ups: `Body.draw_ins`.
     self.draw_ins: list[dict] = []
+    #: ...and every time its posture stood still for a trunk held down
+    #: (`Reach._tell_held`), kept so too: `Body.trunk_waits`.
+    self.trunk_waits: list[dict] = []
+    #: ...and every move of an empty hand it ended with the body on its toes
+    #: (`Reach._toes_ended`), kept so too: `Body.toe_stops`.
+    self.toe_stops: list[dict] = []
     #: Whether the walking policy has the legs for a procedure's `step`
     #: (`HumanoidBody.verb_step_routine` says), told to the reach every step: a push
     #: at a hanging hand is read while walking only then (`Reach.stepping`).
@@ -1647,9 +1654,12 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
   def _wire_draw(self) -> None:
     """A fresh reach's draw-in (#798, `Reach._draw_in`): its way kept off
     another robot ONE look sees as it is judged (#678: `look_round`,
-    `keep_out` -- alone, no look at all), and each told to `draw_ins`."""
+    `keep_out` -- alone, no look at all), and each told to `draw_ins`, as each wait for a
+    trunk held down is to `trunk_waits` and each move ended on its toes to `toe_stops`."""
     self.reach.others_look = lambda: self.keep_out(self.look_round())
     self.reach.on_draw = self.draw_ins.append
+    self.reach.on_trunk_held = self.trunk_waits.append
+    self.reach.on_toe_stop = self.toe_stops.append
 
   def _stood_up(self) -> None:
     """Stood again: the legs back to the standing policy at the stand, the
@@ -1664,9 +1674,11 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     self.stand.last_action[:] = 0.0
     self.stand.posture[:] = 0.0
     self.stand.ask(0.0, 0.0)
-    grippers, halves, turned = self.reach.grippers, self.reach.halves, self.reach.homes_turned
+    grippers, halves, outs = self.reach.grippers, self.reach.halves, self.reach.full_outs
+    turned = self.reach.homes_turned
     self.reach = Reach(self.model, self.data, self.stand, prefix=self.handle.prefix, key=key)
-    self.reach.halves, self.reach.homes_turned = halves, turned
+    self.reach.halves, self.reach.full_outs = halves, outs
+    self.reach.homes_turned = turned
     self.reach.trunk_view = self.trunk_seen
     self._wire_draw()
     self.reach.grippers.update(grippers)
@@ -1958,21 +1970,36 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
         # home, after the posture's own wait below. ⚠ Never while the get-up
         # has the legs: its reach's phases unread there, a get-up past the
         # budget spent it, and the walker took the legs the step it stood
-        waist_waited = (waist_waited + self.model.opt.timestep
-                        if at_ease and self.legs != "getup" else 0.0)
+        # ...and it stands still while the ramps do for a held trunk
+        # (`_trunk_held_step`), as the posture's own wait below does
+        still = self._trunk_held_step()
+        if not at_ease or self.legs == "getup":
+          waist_waited = 0.0
+        elif not still:
+          waist_waited += self.model.opt.timestep
         if waist_waited >= STAND_BACK_S:
           break
         yield from self._booked_routine(STILL)
-      for _ in range(int(round(STAND_BACK_S / self.model.opt.timestep))):
-        # ...a fall in it is the get-up's, waited out below
-        if self.legs == "getup" or self.reach._posture_held():
-          break
+      left = int(round(STAND_BACK_S / self.model.opt.timestep))
+      # ...a fall in it is the get-up's, waited out below
+      while left > 0 and self.legs != "getup" and not self.reach._posture_held():
+        left -= not self._trunk_held_step()
         yield from self._booked_routine(STILL)
     finally:
       self.reach.keep_out = []
     yield from self._getup_routine()
     self.walker.last_action[:] = 0.0
     self.legs = "walk"
+
+  def _trunk_held_step(self) -> bool:
+    """Whether the ramps stand still this step of a hand-over's wait for a
+    held trunk (`reach.TRUNK_HELD_S`): no budget of the wait's counts it, nor
+    a walk's or a step's own clocks (`held_s`) -- counted there, a drive read
+    "stalled" before its first stride."""
+    held = self.legs != "getup" and self.reach.trunk_held
+    if held:
+      self.held_s += self.model.opt.timestep
+    return held
 
   def _lift_routine(self, carry: dict) -> tick.Routine:
     """A carry's first move (`CARRY_LIFT_M`, #682): each hand of `carry` that
@@ -2382,7 +2409,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     was = getattr(self, "reach", None)
     self.reach = Reach(model, data, self.stand, prefix=handle.prefix, key=key)
     if was is not None:
-      self.reach.halves, self.reach.homes_turned = was.halves, was.homes_turned
+      self.reach.halves, self.reach.full_outs = was.halves, was.full_outs
+      self.reach.homes_turned = was.homes_turned
     # ...a procedure's posture judges its trunk against what it saw (#763)
     self.reach.trunk_view = self.trunk_seen
     self._wire_draw()

@@ -3102,6 +3102,32 @@ procedures with the height put right (#704), every grip that read so had
 its pads on the board, the mat or the cube (22 of 22): the words would be
 true where they matter most and false elsewhere, so they are not said.
 
+**A reach that ended far from its place.** "Its command arrived" can be 9 cm
+off. In the drawer check at set-outs 2 and 6 the jaws came down on the
+cabinet's top on their way in, the command went on through the cabinet to the
+place, and the reach read ok with its hand 9.1 and 9.2 cm away by its own
+reading: it had read 35-36 N for 0.02-0.03 s only, under the push's rule
+(`BLOCKED_N` for `BLOCKED_S`). `move_hand` was mended of the same in #493. In
+the 48 hands checks flown for the count (the LIDAR robot), 84 of 97 reaches
+that read ok ended under 2 cm from their place, 10 at 2-4 cm, one at 5.6, and
+these two; in 11 hand jobs, one of each kind, 45 of 45 ended within 3.0 cm.
+
+What is true now (`reach.FAR_M`, `FAR_S`, `Reach._far`): a procedure's reach
+whose command arrives with its hand reading over 7 cm from the place gives it
+0.3 s to come in; still that far then and having read a load for at least half
+of it, never on one tick (20 N, whichever way, the whole body's balance closed,
+as it was at all 30 ticks of both set-outs: the two read 26-36 N in the 0.3 s
+after their ok, and hands that touched nothing 11 N at most), it is stopped as
+by a push, held where it is and eased, and says the words a push's stop always
+said. Reading less, but its arm's own solve over 3 cm from the place for at
+least half of the 0.3 s, it is stopped as out of reach, in that stop's words;
+and a stop whose time runs out on the very tick the command arrives is made, as
+before. Far with neither, it holds as before: no line would be true of it, and
+none was seen. The 7 cm sits between the 5.6 and the
+9.1 measured, and cannot be tight: a good grip on the cube ends 2.5-3 cm short
+with its tips on the board (above). The loop's own reaches, a charge's, are
+as they were.
+
 ## The step's hand-back once its soles are planted (issue #740)
 
 Every walk ends with the legs going from the walking policy back to the
@@ -3849,7 +3875,9 @@ and grip, and the clock, once a command of its arm's -- and on the first
 reading past its number asks `Body.stop_hand`, which stops the move where
 it is (`Reach.halt`): a carry or a pull through the stop its patience
 already used (`Reach.stop`: held where the hand IS), a reach on its line in
-as one stopped on its way (`blocked`), a reach walking out in joint space
+as one stopped on its way (`blocked`; its hand still waiting at its
+pre-grasp for the posture its look chose, the body in the posture it had got
+to as well), a reach walking out in joint space
 at its joints' command and the body in the posture it had got to, out at
 the grip they put it at. Until a move is under way, the stop answers no
 and the guard reads again at its rate: a reach's first steps wait out a
@@ -10281,8 +10309,8 @@ swap alone changed nothing: the turn was taken by the empty hand.
 
 What is true now (`Reach.half`, one bit a hand): a procedure's reach by an empty
 hand that took the half turn sets it; while that hand holds, a procedure's
-`reach`, or `move_hand` with a turn, is tried half a turn round first and, where
-that does not go, as before. The two flights pass, the frame upright from its
+`reach`, or `move_hand` with a turn, goes half a turn round and, where that does
+not go, is refused: as asked it would turn the thing over. The two flights pass, the frame upright from its
 lift to its let-go. ⚠ The bit is true only while the hand's turn is still the
 one that reach left: a later reach or turned `move_hand` that does not keep the
 turn, a joint moved by hand, a way home to its rest, a withdraw, a let-go, a
@@ -10292,9 +10320,37 @@ stopped on its way out (a stop condition, or the arm caught) keeps it only where
 the hand, by its drivers, had come nearer the reach's turn than half a turn
 round from it; a hand that holds keeps it wherever it is stopped. ⚠
 `move_hand`'s half stands on the code and a test: no flight has shown one turn a
-thing over. ⚠ A holding hand with no such grip still swaps its own where the
-asked one plans nothing, which turns what it holds over: it is counted
-(`Reach.halves`, a row's `halfTurns`), not refused.
+thing over.
+
+**And a hand that holds never takes the other grip.** The two grips are one for
+an empty hand alone: a held thing ends turned over, and a frame has a picture
+side. Eight flights swapped their grip while holding (one of 432 on development
+draws), and all eight were lost. Six of them were flown again with the swap
+refused, one flight each (a seventh, the shop's shelf from the garden at draw
+32007, was still to fly when this was written): where the swap was the whole
+fault (two of them) the program's own second try, a little further out and
+higher, went at once with the thing upright, and the job passed; where something
+had gone wrong before it, the refusal does not mend that. So where only the
+other grip would reach, the reach is refused, in the words the grip asked would
+have had alone: out of reach as turned, or the swing, the head or the robot's
+own body where one of those stopped it (`_planned`; `clear_way` and `plans`,
+which those words are said off, answer alike). ⚠ A turn of a hand pointing
+straight down only spins what it holds on the spot, and is refused too. ⚠ Asked
+no turn, a holding hand's arm still finds its own, and forgets the turn it kept:
+the next reach with a turn goes as asked, which can turn the thing over, refused
+by nothing and counted nowhere. ⚠ The grip asked is taken for the one the hand
+is in, which holds after a pick with a turn; after a pick with none the refused
+grip can be the nearer to the hand's own turn. No reference program nor hands
+check asks a reach without a turn. A row's `halfTurns` counts what an arm did
+(`swapped` and `fellBack` read 0 now) apart from what was refused
+(`swapRefused`, `turnBackRefused`) and from the answers that leave the other
+grip out and move nothing either way: a refusal whose reason would have been
+the other grip's (`reasonKept`: a plate held at a table, where no arm moved
+with the rule or without it, and "own body" became "out of reach") and a
+question what a reach would do (`askedKept`). ⚠ With those four at 0 the rule
+changed no answer in the flight. `askedKept` can count a question it did not
+change: a hand that keeps a half turn, asked a way that grip does not go, is
+counted without looking whether the grip asked would have gone.
 
 ## The arms keep off the other robot (issue #678)
 
@@ -16601,7 +16657,9 @@ catch stops one: held where its drivers read the arm, the body in the
 posture it has got to, saying "it pressed on something and would have tipped
 you away from it". A back-out from such a hand that reads the same tip for
 the same time, whatever its lag, is held as a way home is: eased, raised 5 cm
-and sent home again, its raise never held so. Every other way out and
+and sent home again, its raise never held so. A way out of a hand that holds
+something, from a push or not, is now stopped without the lag (#837, "A full
+hand's way out that presses on what it meets"). Every other way out and
 back-out is as it was. The build reads each tick's own readings, a tick
 (0.01 s) ahead of the prototypes, which read the tick before.
 
@@ -18456,6 +18514,111 @@ What is true now: with no LIDAR the step back out of a station is given by
 how its dock faced it too, so the creep of a 25-minute charge no longer
 leaves a camera robot plugged in: 30 of 30 leave and arrive.
 
+## A stand asked with the head under a shelf board
+
+In one flight of the shop's shelf job (`solve.py --feature shelf`, from the
+checkout, draw 31302) the robot bowed 0.95 rad, and the top of its head came to
+rest just under the shelf's second board. As its hand drew back it was told to
+stand. The standing policy is not told "stand": it is shown a posture that ramps
+there, 0.6 rad/s in pitch. The legs pushed the head up into the board at up to
+463 N, the trunk stayed at 53-54 deg, and the posture shown rose on without it.
+0.9 s later the two were 35 deg apart, which is the fall watch's line, and it
+was no false alarm: with the watch out of the way the head slid out, the body
+whipped up and went over.
+
+The ramps now wait for the trunk (`reach.TRUNK_HELD_RAD`, `Reach._take_pace`):
+while its pitch, by its IMU, is over 0.15 rad deeper than the pitch it is held
+at, they stand still. One flight a line, the same draw; its job fails in each,
+the frame dropped later on:
+
+| line | fall | the head presses until | the most force | upright at |
+|---|---|---|---|---|
+| none | 85.8 s | (falls) | 463 N | |
+| 0.20 rad | none | 87.4 s | 416 N | 88.5 s |
+| 0.15 rad | none | 88.3 s | 406 N | 89.6 s |
+| 0.12 rad | none | 89.3 s | 338 N | 90.6 s |
+
+- The line is bounded from below by the trunk's own lag: over 14 development
+  flights with a recorder that changes nothing, ten of the LIDAR robot's and
+  four of the camera robot's, the 11 that passed their job never lagged 0.10
+  rad, down to bows of 0.81 rad. The most in the others was 0.11.
+- ⚠ The wait lets go and takes hold again about every half second as the trunk
+  creeps up (six waits, 3.17 s in all), so its bound, `TRUNK_HELD_S`, adds up
+  over the whole rise. Begun again at each wait, it would never run out.
+- ⚠ A clock sized on the ramps' own time (2.2 s at most) stands still while
+  they do: a withdraw's wait for the stand, a look's for its bow, both of the
+  walk's hand-over's, a moved hand's for its posture. Before, the withdraw's 4 s
+  could end inside the rule's 10, and the next verb began with the head still
+  under the board. In the 0.15 rad flight above the withdraw now has about 2.2
+  of its 4 s to spare; it had about 0.8. A hand-over's hold is left out of the
+  walk's or the step's own clocks too (`held_s`): counted, a drive read
+  "stalled" before its first stride. So that no such clock can stand still
+  longer than the 10 s, the rule acts only where it alone stops the ramps, not
+  where the balance of a hand closed on something already has.
+- ⚠ A trunk that never comes free still falls. With the head kept from sliding
+  out by a spring of the instrument's, the robot stood pressed for the whole 10
+  s, its withdraw waiting with it; the ramps then ran on toward the stand, and
+  it fell 0.6 s later, still in the withdraw. By one flight.
+- ⚠ The head still presses on the board, at about 400 N for 3 s: nothing keeps
+  it from under the board in the first place. And while the ramps wait, a true
+  tip forward is read a little later, the pitch held staying deeper.
+
+## An empty hand far out, over the toes
+
+At the far shelf (draw 31500) the camera robot tipped over its toes with its
+empty left hand 0.66 m out, touching nothing. Its arm was over the top (the
+shoulder rolled past about 2.2 rad, the elbow almost straight), and the standing
+policy leans forward for an arm bent so ("What the lean is", above). On a bare
+floor the same hand at the same place stands the body 1-2.5 cm behind its soles'
+middle with the arm in front, and 6-9 cm ahead of it with the arm over the top;
+the soles' front edge is 11 cm ahead. Any change of posture then swings the body
+a few cm more, and a `pull` asks for one about each second.
+
+It needs no shelf and no camera head. On a bare floor, a `move_hand` out to 0.66
+m and three pulls tipped the deployed tree's robot over in 4 of 16 noise seeds
+and moved its feet in 2 more; on the camera build's tree, 3 of 7 with the camera
+head and 2 of 7 with the LIDAR's.
+
+So a procedure's move of an empty hand now ends out of reach once the body's own
+room to the nearest edge of its soles that the hand is out past has read under
+4.5 cm for 0.1 s (`reach.TOES_ROOM_M`, `Reach._on_toes`), and the body stays in
+the posture it has got to. The room is the balance's (`Reach._room`, "A posture
+taken with the hand closed on a lid"), with no hand's force in it. With it the
+same 16 seeds had no fall and no foot moved; it acted in 15.
+
+- The line marks the danger, not the fall: the falls whose room was read began
+  from 4.3-4.5 cm, and so did seven runs that stood. Ten development flights, six
+  of the camera robot's and four of the deployed one's, never read under 5.7 cm.
+- ⚠ A pull has to be in it. With carries alone the draw still fell: the program
+  answers a short `move_hand` with a pull further out.
+- A hand on its way back in goes on, decided once a leg as the leg begins: judged
+  on what was left of the way, its last centimetre was ended too. A path is on
+  its way in by its end, on a leg that goes no further out. A pull is while the
+  hand is no further out than it began: one partly in passes its nearest point
+  and goes out again.
+- ⚠ A way straight up is ended, on purpose, a put-down's raise too: the draw went
+  over as its trunk rose with the hand far out.
+- ⚠ Slowing the ramps instead, as for a hand closed on a lid, held in one flight
+  of the draw and fell in another: it read 5.9 cm as the rise began, and stopped
+  it too late.
+- ⚠ The room is read toward the hand, off every edge the hand lies outside of,
+  not to the nearest edge of all: a pull pressing ahead and down leaned the body
+  back to 3.6 cm from its heels, 18.7 cm from its toes, and was ended "out of
+  reach" with the hand 0.44 m out. So a body near its heels while an empty hand
+  presses outward is not ended by this rule. For a hand whose press tips the
+  body away there are others: a carry's (`_carry_shoved`, #782) and a way home's
+  (`_shoved`, #818). ⚠ A pull has no rule for it: its asked force (20 N at most)
+  bounds only the push along its way, and #699 gives up a posture past 40 N. ⚠
+  Nor is a body on its toes for the other arm ended, while this hand is beside
+  or over the soles. One edge alone, the one the way to the hand crosses, will
+  not do: with the feet a little staggered the soles' front is two edges at an
+  angle, and in 7 of the 15 seeds the rule acted in, the body was nearest the
+  other.
+- It costs reach: with the arm over the top the hand ends about 0.60 m ahead,
+  where it could get to 0.65-0.75.
+- ⚠ A hand that holds something leans the body the same way and is not covered,
+  nor is a `reach` straight out so far. The root is the policy's lean.
+
 ## A replan's waypoint beside the robot (issue #835)
 
 A walk plans again every 2 s, and the new plan's first waypoint (every other
@@ -19094,3 +19257,51 @@ four lost flights tried, all but one, at a real table leg.
   a cell holding a point under `wall_floor` loses its free word. Within it a
   point in doubt leaves a free word alone, or a short camera's bare floor would
   never be free.
+
+## A full hand's way out that presses on what it meets (issue #837)
+
+**What happened, one flight** (the table cleared from the hall, draw 32405, the
+camera robot at 8008f1b7). With a plate in its left hand the robot reached for a
+place past the tray's near side wall. The body bowed 0.16 m while the arm swung
+out to the left and the hand came down from 0.82 to 0.76 m, and one jaw's pad
+met that wall. The arm drove on along its joints. The body stood
+0.10 m inside its soles before; 0.7 s later it stood at their edge, and it went
+over backward and to the right.
+
+**Why nothing stopped it.** The swing check (#747) judges the arm's own parts,
+not the plate, and passed the plan with the gripper at 0 mm from the table's
+top. #708's catch reads a tip TOWARD the hand; this one tips away. #821's reads
+a tip away, but only from a hand a push had stopped before.
+
+**The rule** (`Reach._full_out`): a way out of a hand that HOLDS something, by
+its gripper's own reading, stops once its arm's reading has tipped the body away
+from the hand, or back, past `HOME_TIP_NM` (15 N m) for `FULL_TIP_S` (0.1 s)
+running; a reading back under the line, or a gripper that reads empty, begins
+the count again. It stops as #821's does (`_struck`, "pressed"), with #821's
+sentence.
+
+**What was tried from the same instant**, a copy of the running flight stood
+1.4 s before the jaw met the wall and flown on with one thing changed:
+- the trunk alone stopped while the hand presses: falls;
+- #821's stop opened to any full hand (0.2 s, the drivers 0.2 rad behind): stops
+  0.5 s later and falls in the next pull;
+- the swing check stricter for a full hand: another posture at each setting, no
+  fall at 1 and 2 cm, a fall at 3 and at 5. The robot's model of itself holds no
+  plate;
+- the arm stopped, at 15 N m for 0.05, 0.1, 0.15, 0.2 and 0.3 s, and at 25 and
+  35 N m for 0.1 s: no fall in any. The least room left inside the soles in the
+  2 s after the stop, as the robot reads itself: 0.075, 0.071, 0.064, 0.055 and
+  0.031 m, and 0.067 and 0.057 m. ⚠ Three of the seven (0.2 s, 0.3 s, 35 N m)
+  were cut standing 7-10 s after the stop, never flown to the job's end.
+
+⚠ It saves the fall, not the job: the procedure goes on from where the hand
+stopped. ⚠ NEVER AN EMPTY HAND: a door's way out drags an open jaw over the
+door's top, and stopped there fewer doors passed (#708). A charge's reaches go
+out with the jaws open, so it touches none. ⚠ A hand stopped so is not marked as
+one a push stopped (`push_stopped`): the withdraw after it backs out unwatched,
+as before.
+
+**What it costs is on every row** (`fullOuts`: `Body.full_outs`): the ways out
+of a full hand, the most one the rule did not stop read, N m, and each stop's
+time, hand, reading and room. The marks read what the loop has read that tick,
+and draw no noise.

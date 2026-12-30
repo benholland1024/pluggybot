@@ -208,7 +208,8 @@ quoted heading is SimNotes' unless another doc is named.
   read afresh, a read nobody acted on moved the flight; none before the loop's
   first reading nor during a get-up). The first reading past stops the hand
   where it is (`Body.stop_hand`, `Reach.halt`: a carry or a pull where the hand
-  IS, a reach where its arm is commanded, ⚠ and its body where it had got to:
+  IS, a reach where its arm is commanded, ⚠ and its body where it had got to,
+  on its way out and as its hand waits at its pre-grasp for its posture:
   held at its joints alone, the hand rode its plan's crouch and the next verb
   stepped a joint 1.4 rad; none during a get-up), the verb ok and
   `<verb>.stopped` 1. ⚠ Nothing it reads is the simulator's truth (a test spies

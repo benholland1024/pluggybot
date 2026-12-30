@@ -939,8 +939,10 @@ def fly(job: str, k: int, info: dict | None = None, noise: str | None = None,
         head: str = "lidar", sensors: str | None = None, d435: str = "part") -> dict:
   """`job`'s procedure flown once at its set-out `k` and graded: the
   attempt's row (`attempts.attempt`), the run's verbs beside it (`ran`:
-  each verb, whether it was ok and why it stopped). The set-out draws its
-  own noise, or `noise`'s, its robot wearing `head` and fed by `sensors`
+  each verb, whether it was ok and why it stopped), and how often its posture
+  waited for a trunk held down (`trunkWaited`, `attempts.trunk_waited`), with
+  the moves ended on its toes where there were any (`toesStopped`). The
+  set-out draws its own noise, or `noise`'s, its robot wearing `head` and fed by `sensors`
   (`attempts.builder`, #837), its depth camera at the preset `d435`
   (`perception.depth.PRESETS`), named in the row where it is not the part --
   its walk in first where it has one (`WALKS_IN`; the row's `walkIn`, its
@@ -949,10 +951,12 @@ def fly(job: str, k: int, info: dict | None = None, noise: str | None = None,
   runs = skill(job, out, k)
 
   def counted(body):
+    # (each the body's own list, filled as it flies)
+    out["trunkWaits"], out["toeStops"] = body.trunk_waits, body.toe_stops
     try:
       return (yield from runs(body))
     finally:
-      out["halfTurns"] = body.half_turns
+      out["halfTurns"], out["fullOuts"] = body.half_turns, body.full_outs
   row = at.attempt(at.Task(chest=k, body="humanoid", mount="counter", grader=job),
                    counted, 1,
                    budget_s=CHECK_LIMIT_S.get(job),
@@ -965,6 +969,9 @@ def fly(job: str, k: int, info: dict | None = None, noise: str | None = None,
     "lidar" if head == "lidar" else "cameras"),
     **({} if d435 == "part" else {"d435": PRESETS[d435].numbers()}))
   row["ran"], row["halfTurns"] = _ran(out.get("ran")), out.get("halfTurns")
+  row["trunkWaited"] = at.trunk_waited(out.get("trunkWaits", ()))
+  row.update(at.toes_stopped(out.get("toeStops", ())))
+  row["fullOuts"] = out.get("fullOuts")
   if "walkIn" in out:
     row["run"]["walkIn"], row["walkIn"] = True, _ran(out["walkIn"])
   return row

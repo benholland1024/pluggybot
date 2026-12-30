@@ -882,10 +882,11 @@ reads, its drop, where it ended, how it stands -- as the shelf's does.
 it over the network, `register.lines` -- the lines this sale holds, one a
 read -- a reading its procedures read where a world has the checkout, never
 where anything is. Its words are a draft for Ben, in the served prompt since
-the job is offered. Its sale begins when an offer sets the items out, the
-grade's count at the claim, as every hand job's measure does: a code read
-between the two is on the register and not in the grade (#764's review,
-left for its next stage).
+the job is offered. It counts from the job's take, by either robot, as the
+grade does, and from the set-out while nobody has taken it
+(`HubLifecycle.sale_since`): counted from the set-out throughout, a product
+scanned before the take showed its robot a line the grade does not count. The
+wire's flag `lines` counts from the set-out still (protocol/README.md).
 
 **Offered** on Ben's word of 2026-12-13, once its reference met both
 halves of its bar at d290c68e (the loop of 12-12's A36): 25 of 32 over the

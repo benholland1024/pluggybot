@@ -595,6 +595,10 @@ def _bare_reach():
   # ...nor a hand a push stopped, nor a move begun from one (#821)
   r.push_stopped, r.from_push = {s: False for s in hm.SIDES}, {s: False for s in hm.SIDES}
   r._drag = {s: 0.0 for s in hm.SIDES}
+  # ...nor one a procedure sent and that ended far from its place
+  r.far_for, r._far_run = {s: None for s in hm.SIDES}, {s: (0, 0, 0, 0.0) for s in hm.SIDES}
+  r._full = {s: 0.0 for s in hm.SIDES}
+  r.full_outs = {"ways": 0, "mostNm": 0.0, "stops": [], "now": {s: None for s in hm.SIDES}}
   r.slack = {s: True for s in hm.SIDES}
   r.speed = {s: rc.HAND_SPEED for s in hm.SIDES}
   r.pulls = {s: None for s in hm.SIDES}
@@ -616,7 +620,7 @@ def _bare_reach():
   r.sensed_grip = {s: None for s in hm.SIDES}
   # ...nor a grip begun, nor what it holds raised, nor a pull's push read (#837)
   r.shut_at, r.raised = {s: None for s in hm.SIDES}, {s: False for s in hm.SIDES}
-  r._pushes, r.every, r.m = {s: [] for s in hm.SIDES}, 10, NS(opt=NS(timestep=0.002))
+  r._pull_sizes, r.every, r.m = {s: [] for s in hm.SIDES}, 10, NS(opt=NS(timestep=0.002))
   r.homes, r._planner = {s: [] for s in hm.SIDES}, None
   r.outs = {s: [] for s in hm.SIDES}
   # ...and no other robot's body for its ways to keep off (#678)
@@ -658,6 +662,8 @@ def _bare_reach():
   r._back = {s: 0.0 for s in hm.SIDES}
   # ...nor a hand tied to what a pull pulls (#763): its body's ramps whole
   r.tied, r.pace, r._com_was = {s: False for s in hm.SIDES}, 1.0, []
+  # ...nor its trunk held down
+  r.trunk_held, r._held_down, r._held_told, r.on_trunk_held = False, 0.0, None, None
   return r
 
 
@@ -1987,6 +1993,130 @@ def test_a_hand_stopped_on_its_way_keeps_the_rule_that_stopped_it(miss, push, sa
   assert r.stopped["left"] is None
 
 
+def _arrived(off, push, verb=True):
+  """`_coming_in`'s hand with its command at its place, its own reading of
+  it `off` m short of there, its arm reading `push` N; a procedure's reach,
+  or the loop's own."""
+  r, rc = _coming_in(0.0, push)
+  r.cmd["left"].pos = r.goal["left"].pos.copy()
+  r.far_for["left"] = 0.0 if verb else None
+  at = lambda d: setattr(r.self_model, "grip_pose", lambda side: (  # noqa: E731
+    np.array([0.45 - (d if side == "left" else 0.0), 0.30 if side == "left" else -0.3, 0.9]),
+    np.eye(3)))
+  at(off)
+  return r, rc, at
+
+
+def test_a_reach_whose_hand_ended_far_from_its_place_pressing_on_something_is_stopped():
+  """A reach read ok once its COMMAND got there: jaws come down on a
+  cabinet's top read ok 9 cm from the place, at 35 N for 0.03 s and 26 N
+  after, under the push's rule (`BLOCKED_N` for `BLOCKED_S`). A procedure's
+  reach whose hand reads over `FAR_M` off is given `FAR_S`, then stopped as
+  by a push where it still is and reads a load."""
+  r, rc, _ = _arrived(0.09, 26.0)
+  ticks = round(rc.FAR_S / 0.01)
+  for _ in range(ticks - 1):
+    r._update(0.01)
+    assert r.phase["left"] == "approach" and r.stopped["left"] is None
+  r._update(0.01)
+  assert r.phase["left"] == "blocked" and r.stopped["left"] == {"by": "pushed", "n": 26.0}
+  assert r.push_stopped["left"], "...and its way out is a push's (#821)"
+  assert np.allclose(r.cmd["left"].pos, [0.36, 0.30, 0.90]), "eased: held where it is (#750)"
+
+
+@pytest.mark.parametrize("off, push, verb", [
+  (0.056, 26.0, True),        # as far as a hand was seen that still came in
+  (0.09, 26.0, False)])       # the loop's own reach, a charge's: as it was
+def test_a_reach_not_far_or_the_loops_own_holds_as_its_command_arrives(off, push, verb):
+  r, _, _ = _arrived(off, push, verb)
+  r._update(0.01)
+  assert r.phase["left"] == "hold" and r.stopped["left"] is None
+
+
+def test_a_far_hand_holds_once_it_comes_in_or_where_it_presses_on_nothing():
+  """...in its time (one still far is judged at its end alone: a push past
+  `BLOCKED_N` meanwhile stops nothing, nor its solve's miss)."""
+  r, rc, at = _arrived(0.09, 52.0)
+  r.self_model.solve = lambda side, pos, rot=None, iters=None: (r.q_cmd[side].copy(), 0.05, 0.0)
+  for _ in range(20):
+    r._update(0.01)
+    assert r.phase["left"] == "approach"
+  at(0.05)
+  r._update(0.01)
+  assert r.phase["left"] == "hold" and r.stopped["left"] is None
+  r, rc, _ = _arrived(0.09, 11.0)           # the most a hand touching nothing read
+  for _ in range(round(rc.FAR_S / 0.01)):
+    assert r.phase["left"] == "approach"
+    r._update(0.01)
+  assert r.phase["left"] == "hold" and r.stopped["left"] is None
+
+
+@pytest.mark.parametrize("last, before, phase", [
+  (11.0, 26.0, "blocked"),    # a dip on its last tick is no hand come free
+  (26.0, 11.0, "hold")])      # ...nor a spike there a push
+def test_a_far_hands_load_is_judged_over_its_wait_never_on_one_tick(last, before, phase):
+  r, rc, _ = _arrived(0.09, before)
+  r._far_run["left"] = (40, 0, 40, 60.0) if phase == "hold" else (0, 0, 40, 0.0)   # an earlier wait's
+  for _ in range(round(rc.FAR_S / 0.01) - 1):
+    r._update(0.01)
+  r.force["left"] = r.force["left"] * last / before
+  r._feel = lambda: None
+  r._update(0.01)
+  assert r.phase["left"] == phase
+  if phase == "blocked":
+    assert r.stopped["left"] == {"by": "pushed", "n": 26.0}, "the hardest it read, as a push's stop says"
+
+
+@pytest.mark.parametrize("misses, push, said", [
+  (15, 11.0, {"by": "reach"}),                    # half of its wait
+  (14, 11.0, None),                               # under half: it holds, as before
+  (30, 26.0, {"by": "pushed", "n": 26.0})])       # both: its push said
+def test_a_far_hand_whose_solve_misses_its_place_is_out_of_reach(misses, push, said):
+  """#837's lane D, a review: the wait held the out-of-reach stop off, and a
+  far hand touching nothing whose arm could not reach the place read ok."""
+  r, rc, _ = _arrived(0.09, push)
+  for i in range(round(rc.FAR_S / 0.01)):
+    miss = 0.05 if i < misses else 0.002
+    r.self_model.solve = lambda side, pos, rot=None, iters=None: (r.q_cmd[side].copy(), miss, 0.0)
+    assert r.phase["left"] == "approach", i
+    r._update(0.01)
+  assert r.phase["left"] == ("hold" if said is None else "blocked") and r.stopped["left"] == said
+
+
+@pytest.mark.parametrize("miss, push, said", [
+  (0.05, 10.0, {"by": "reach"}), (0.002, 52.0, {"by": "pushed", "n": 52.0})])
+def test_a_stop_due_as_a_far_hands_command_arrives_is_made(miss, push, said):
+  """...its last tick on the way, not the first of its wait."""
+  r, rc, _ = _arrived(0.09, push)
+  r.self_model.solve = lambda side, pos, rot=None, iters=None: (r.q_cmd[side].copy(), miss, 0.0)
+  n = round(rc.BLOCKED_S / 0.01) - 1
+  r._off["left"], r._pushes["left"] = n * 0.01, (n if push > rc.BLOCKED_N else 0, n, push)
+  r._update(0.01)
+  assert r.phase["left"] == "blocked" and r.stopped["left"] == said
+
+
+def test_a_far_hands_load_read_with_the_bodys_balance_open_is_none():
+  r, rc, _ = _arrived(0.09, 26.0)
+  r.closed["left"] = False
+  for _ in range(round(rc.FAR_S / 0.01)):
+    r._update(0.01)
+  assert r.phase["left"] == "hold" and r.stopped["left"] is None
+
+
+def test_a_procedures_reach_alone_is_judged_far_and_a_restart_carries_it():
+  from pluggybot.humanoid.arms import HandGoal
+  r = _standing_reach()
+  q = r.rest["left"].copy()
+  r._planned = lambda side, goal, approach, postures, flip, **kw: (((0.0, 0.0, 0.0), q, q, True),
+                                                                    goal, None, None)
+  r.way_out, r._returns = (lambda *a, **kw: [q]), (lambda *a, **kw: True)
+  for verb, armed in ((True, 0.0), (False, None)):
+    r.far_for["left"] = 0.2                 # what the last reach left
+    assert r.reach("left", HandGoal(np.array([0.45, 0.30, 0.90]), None, 1.0), verb=verb)
+    assert r.far_for["left"] == armed
+  assert {"far_for", "_far_run"} <= set(r.KEPT)
+
+
 def test_a_stop_on_its_way_in_says_the_cause_that_held_through_its_run():
   """#743's review: a stop's cause is judged on the run of ticks behind it
   (`_pushes`), never its last tick alone: a hand that pushed at 45-50 N for
@@ -2680,6 +2810,163 @@ def test_a_restart_keeps_a_hand_stopped_on_a_push():
   keeps them (`Reach.KEPT`)."""
   from pluggybot.humanoid import reach as rc
   assert {"push_stopped", "from_push", "_drag"} <= set(rc.Reach.KEPT)
+
+
+def _full_hand_out(side="left"):
+  """`_walking_out`'s arm on its way out with something in its hand, from no
+  push; its way long enough that no hold a test waits on ends it. `side`
+  "right": the other arm's, its hand 0.4 m ahead and 0.3 m to the right.
+  `press(nm)` has its arm read the body tipped that hard away from the hand."""
+  r, rc = _walking_out()
+  other = "right" if side == "left" else "left"
+  if side == "right":
+    for held in (r.goal, r.phase):
+      held["right"], held["left"] = held["left"], held["right"]
+    r.q_cmd["left"] = r.rest["left"].copy()
+    r.q_cmd["right"] = r.rest["right"] + 0.25
+  r.q_to[side] = r.q_cmd[side] + max(1.0, 3.5 * rc.HOME_TIP_S * rc.JOINT_RATE)
+  r.q_to[other] = r.q_cmd[other].copy()
+  r.sensed[r.self_model.arm[side]] = r.q_cmd[side] - 0.05
+  r.grippers[side].holding = True
+  r.d = NS(time=1.0)
+  r.stand = NS(trunk=NS(gravity=lambda: np.array([0.0, 0.0, -1.0])))
+  away = np.array([0.8, 0.6 if side == "left" else -0.6, 0.0])
+
+  def press(nm):
+    r.feel(np.zeros(3))
+    r.force[side] = nm / 0.9 * away                  # at the hand's height, 0.9 m
+    r._update(0.01)
+  return r, rc, press
+
+
+def _behind(r, side, rad):
+  """The arm's joints read `rad` behind what they are commanded."""
+  r.sensed[r.self_model.arm[side]] = r.q_cmd[side] - rad
+
+
+@pytest.mark.parametrize("side, pushed", [("left", False), ("right", False), ("left", True)])
+def test_a_full_hands_way_out_stops_where_its_arm_is_once_it_presses_on_what_it_met(side, pushed):
+  """#837 (the table cleared from the hall, draw 32405, the camera robot): a
+  plate in its hand, a jaw met the tray's side wall on the way out, the arm
+  drove on along its joints and the robot went over backward 1 s later. A
+  way out of a hand that holds something, by its gripper's reading, stops
+  once its arm's reading has tipped the body away past `HOME_TIP_NM` for
+  `FULL_TIP_S` running: held where its drivers read its arm, "pressed" --
+  its drivers close behind its command, and from no push (`_dragged`'s two
+  conditions) -- and marked, with what it read and the room left. `pushed`: a
+  push stopped that hand before, its arm 0.08 rad behind: stopped as soon,
+  where an empty hand walks on (`_dragged` asks 0.2 rad)."""
+  r, rc, press = _full_hand_out(side)
+  ticks = round(rc.FULL_TIP_S / 0.01)
+  first, last = 1.05 * rc.HOME_TIP_NM, 1.1 * rc.HOME_TIP_NM
+  if pushed:
+    first = last = 16.0
+    empty, _, press_empty = _full_hand_out(side)
+    empty.grippers[side].holding = False
+    for one in (r, empty):
+      one.from_push[side] = True
+    for k in range(round(2.5 * rc.HOME_TIP_S / 0.01)):
+      _behind(empty, side, 0.08)
+      press_empty(first)
+      assert empty.phase[side] == "move", k
+  for k in range(ticks - 1):
+    if pushed:
+      _behind(r, side, 0.08)
+    press(first)
+    assert r.phase[side] == "move" and r.stopped[side] is None, k
+  if pushed:
+    _behind(r, side, 0.08)
+  read = r.sensed[r.self_model.arm[side]].copy()
+  press(last)
+  assert r.phase[side] == "blocked" and r.stopped[side] == {"by": "pressed"}
+  assert np.allclose(r.q_cmd[side], read) and np.allclose(r.q_to[side], read)
+  (stop,) = r.full_outs["stops"]
+  assert (stop["hand"], stop["tipNm"]) == (side, round(last, 1))
+  # ...the room as it reads itself: its model posed at the senses, not at the
+  # commands the loop left it at
+  sm = r._planner_model()
+  sm.pose(r.sensed, r.stand.trunk.gravity())
+  com, soles = sm.balance()
+  assert stop["roomM"] == round(rc.inside(soles[:, :2].tolist(), com[:2].tolist())[0], 3)
+
+
+@pytest.mark.parametrize("case", ["empty", "under the line", "toward the hand", "breaks off", "lets go"])
+def test_a_way_out_that_holds_nothing_or_does_not_press_on_walks_on(case):
+  """...and no other: an empty hand's (our door's drags an open jaw over the
+  door's top: stopped there, #708's fresh doors passed fewer), one that reads
+  under the line or a tip toward the hand, and one whose reading breaks off,
+  or whose gripper reads empty for a tick, before the count is up."""
+  r, rc, press = _full_hand_out()
+  r.grippers["left"].holding = case != "empty"
+  ticks = round(rc.FULL_TIP_S / 0.01)
+  nm = {"under the line": 0.95, "toward the hand": -1.0}.get(case, 1.05) * rc.HOME_TIP_NM
+  for k in range(1, 3 * ticks):
+    gap = k % ticks == 0
+    if case == "lets go":
+      r.grippers["left"].holding = not gap
+    press(0.5 * nm if case == "breaks off" and gap else nm)
+    assert r.phase["left"] == "move" and r.stopped["left"] is None, k
+  assert not r.full_outs["stops"]
+
+
+@pytest.mark.parametrize("phase", ["approach", "carry", "retreat", "home"])
+def test_only_a_way_out_is_stopped_for_a_full_hands_press(phase, monkeypatch):
+  """...nor a full hand on its way in, carried, backing out or going home:
+  each has its own stops, and none counts here."""
+  if phase == "home":
+    r, rc = _walking_home()
+  elif phase == "retreat":
+    r, rc = _stopped_on_a_push("reach")
+    r.retreat("left", 0.3)
+  else:
+    r, rc = _coming_in(0.002, 0.0)
+    r.phase["left"] = phase
+  if phase == "carry":
+    r.pulls["left"] = {"pull": None}
+    monkeypatch.setattr(r, "_held", lambda *a: 1.0)
+  r.grippers["left"].holding = True
+  for _ in range(round(rc.FULL_TIP_S / 0.01) + 2):
+    r.feel(1.05 * rc.HOME_TIP_NM / 0.9 * AWAY)
+    r._update(0.01)
+    assert r.phase["left"] == phase and r._full["left"] == 0.0
+  assert r.full_outs["ways"] == 0 and not r.full_outs["stops"]
+
+
+def test_a_full_hands_count_is_a_moves_own_and_rides_a_restart():
+  """...the count begins afresh with each move of the arm (`_sent`), and a
+  restart in the middle of it goes on from where it was (`Reach.KEPT`)."""
+  from pluggybot.humanoid.arms import kept_value, value_back
+  r, rc, press = _full_hand_out()
+  short = round(rc.FULL_TIP_S / 0.01) - 1
+  for _ in range(short):
+    press(1.05 * rc.HOME_TIP_NM)
+  again, _, press_on = _full_hand_out()
+  assert "_full" in rc.Reach.KEPT
+  again._full = value_back(json.loads(json.dumps(kept_value(r._full))))
+  press_on(1.05 * rc.HOME_TIP_NM)
+  assert again.phase["left"] == "blocked"
+  r._sent("left", watched=True)
+  press(1.05 * rc.HOME_TIP_NM)
+  assert r.phase["left"] == "move"
+
+
+def test_the_ways_out_of_a_full_hand_are_counted_with_the_most_one_not_stopped_read():
+  """`Body.full_outs`, what the stop costs: each way out once, the most read
+  on those it did not stop, one still under way included -- never the
+  reading a stop ended on."""
+  from pluggybot.humanoid.body import HumanoidBody
+  r, rc, press = _full_hand_out()
+  body = NS(reach=r)
+  outs = lambda: HumanoidBody.full_outs.fget(body)      # noqa: E731
+  assert outs() == {"ways": 0, "mostNm": 0.0, "stops": []}
+  for nm in (4.0, 9.0, 2.0):
+    press(nm)
+  assert outs() == {"ways": 1, "mostNm": 9.0, "stops": []}
+  r._sent("left", watched=True)
+  for _ in range(round(rc.FULL_TIP_S / 0.01)):
+    press(40.0)
+  got = outs()
+  assert (got["ways"], got["mostNm"], len(got["stops"])) == (2, 9.0, 1)
 
 
 def test_a_way_home_begun_anew_has_its_whole_hold(monkeypatch):

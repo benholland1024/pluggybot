@@ -927,8 +927,8 @@ class Body(abc.ABC):
     the body truly stood), "caught" (on its way out, what its arm read
     would have tipped the body toward the hand) or "pressed" (on its way out
     from a hand a push stopped, what its arm read as it dragged on what it
-    pushed would have tipped the body away from the hand, #821) -- else
-    None."""
+    pushed would have tipped the body away from the hand, #821; or, a hand
+    that held something, on whatever it met, #837) -- else None."""
 
   @abc.abstractmethod
   def hand_swung(self, side: str) -> dict | None:
@@ -1089,9 +1089,16 @@ class Body(abc.ABC):
   #: off the posture its legs hold and off upright both, by its IMU, or its
   #: pelvis sunk (`humanoid.getup`), each the moment its get-up takes over.
   falls: int
-  #: How often a procedure's hand took, kept or swapped a grip half a turn round
-  #: from the one asked (#837, `humanoid.reach.HALVES`): a record, for rows.
+  #: How often a procedure's hand took or kept a grip half a turn round from the
+  #: one asked, or was refused one that turns what it holds over (#837,
+  #: `humanoid.reach.HALVES`): a record, for rows.
   half_turns: dict[str, int]
+  #: Its ways out (`reach`) of a hand that held something, a record for rows
+  #: (#837, `humanoid.reach.Reach._full_out`): `ways`, how many; `mostNm`, the
+  #: most the arm's reading tipped the body away on one the rule did not stop,
+  #: N m; `stops`, each it did: {t, hand, tipNm, roomM -- how far inside its
+  #: soles the body stood, as it reads itself}. No robot is told it.
+  full_outs: dict
   #: The ways home its arms went that were judged with the waist turning home
   #: beside them (#837, `humanoid.reach.Reach.homes_turned`), {} where none was,
   #: a question never counted: `read`, how many; `changed`, how many went another
@@ -1104,6 +1111,17 @@ class Body(abc.ABC):
   #: {t, side, did -- "drawn", "refused" or "held" --, n: the push read, N}.
   #: Evidence for the log alone (`HubLifecycle._draw_in_step`).
   draw_ins: list
+  #: Every time its posture stood still for a trunk something held down as it
+  #: came up (`humanoid.reach.TRUNK_HELD_RAD`), in the order they came: each
+  #: {t, s: how long, rise: how long so far in that rise, s}. Evidence for the
+  #: instruments' rows alone (`attempts.trunk_waited`).
+  trunk_waits: list
+  #: Every move of an empty hand ended because the body stood on its toes
+  #: (`humanoid.reach.TOES_ROOM_M`), in the order they came: each {t, side,
+  #: move: "carry" or "pull", room: to the nearest edge of its soles the hand
+  #: was out past, m, out: how far out the hand was, m}. Evidence for the
+  #: instruments' rows alone (`attempts.toes_stopped`).
+  toe_stops: list
   #: How long a fall may last before it is the `stuck` death, s: a body that
   #: rights itself, its get-up's MEASURED budget, timed from the get-up's
   #: start; one that cannot, `TOPPLE_HOLD_S` past `TOPPLE_TILT_RAD`.
@@ -1221,11 +1239,17 @@ class StubBody(Body):
   falls = 0
   #: (no hand's turn: a fresh dict each, so no stub shares one)
   half_turns = property(lambda self: {})
+  #: (no arm: no way out)
+  full_outs = property(lambda self: {})
   homes_turned = property(lambda self: {})
   #: (no legs: its feet read as reckoned -- a test sets a count)
   unplanted = None
   #: (no arm: nothing drawn in -- a tuple, so no stub shares a list)
   draw_ins = ()
+  #: (nor a trunk to hold down)
+  trunk_waits = ()
+  #: (nor a hand to stop)
+  toe_stops = ()
   stuck_after_s = 2.0
   held_pitch = 0.0
   head_camera = None

@@ -24,9 +24,10 @@ A CODE IS READ (`Scanner.sense`, every `CHECK_S`) when
   4. 1-3 have held `DWELL` checks running, a copy or another of the same
      symbol.
 A product's copies are ONE SYMBOL (the candle's band prints its code four
-times): it is read once, a LINE on the register's sale (`lines`, what a
-procedure's `register.lines` reads), and again only once no copy of it has
-passed 1-3 for `SAME_S` running. Nothing stands in for the part: a code
+times): it is read once, a LINE on the register's sale (`lines`; a procedure's
+`register.lines` counts those since the job was taken, as its grade does:
+`HubLifecycle.sale_since`), and again only once no copy of it has passed 1-3
+for `SAME_S` running. Nothing stands in for the part: a code
 facing away, under a finger or out of the field is not read, however near.
 `CHECK_S` and the field's apex at the window's middle are ours, not the
 sheet's (it gives no frame rate). ⚠ ONE `mj_ray` A RAY, never `mj_multiRay`
@@ -128,7 +129,7 @@ class Scanner(Activity):
   true poses and the world's geoms, never the robot's senses:
 
     lines   the register's lines for this sale: every read since the job
-            set the products out (`renew`), what `register.lines` reads
+            set the products out (`renew`), the wire's flag
 
   `log` is each read, in order: the time, the product, the copy of its code
   and how far out of the window and how turned it was. ⚠ A REREAD IS A LINE
@@ -172,7 +173,7 @@ class Scanner(Activity):
 
   @property
   def lines(self) -> int:
-    """The register's lines for this sale."""
+    """The register's lines since the products were set out."""
     return len(self.log)
 
   def kept_state(self) -> dict:
@@ -272,7 +273,7 @@ class Scanner(Activity):
 
   def reads(self, since: float | None = None, until: float | None = None) -> dict[str, list[float]]:
     """Each product's reads' times, from `since` to `until` (s), by its body
-    name: what the grader counts."""
+    name: what the grader and `register.lines` count."""
     out: dict[str, list[float]] = {p: [] for p in self.products}
     for r in self.log:
       if (since is None or r["t"] >= since - 1e-9) and (until is None or r["t"] <= until + 1e-9):

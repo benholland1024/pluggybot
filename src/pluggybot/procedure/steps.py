@@ -1121,7 +1121,8 @@ REACH_STOPPED_BY = {
   "reach": "your {hand} hand stopped short on its way in: out of reach from how you truly stand",
   "caught": "your {hand} hand stopped on its way out: it caught on something, which would have "
             "tipped you toward it",
-  # ...its way out from a hand a push stopped, dragging on what it pushed (#821)
+  # ...its way out from a hand a push stopped, dragging on what it pushed (#821),
+  # or a full hand's, pressing on what it met (#837)
   "pressed": "your {hand} hand stopped on its way out: it pressed on something and would have "
              "tipped you away from it"}
 #: ...and one whose every posture would swing an arm into what its depth
@@ -1504,7 +1505,9 @@ def _move_hand(life, args: dict) -> Routine:
   said = _said(guard, stopped, rep.get("why"))
   if rep.get("why") in (UNTIL, "arrived"):
     return {"ok": True, **out, **said}
-  kept_by = life.body.posture_kept_by(hand) if rep.get("why") == "out of reach" else None
+  # ...one its body's toes ended (`reach.TOES_ROOM_M`) was kept by no other hand
+  kept_by = (life.body.posture_kept_by(hand)
+             if rep.get("why") == "out of reach" and not rep.get("toes") else None)
   if kept_by and life.body.hand_reaches(hand, end, rot):
     # ...where another posture would reach its end (#719)
     return {"ok": False, **out, **said, "reason": MOVE_KEPT.format(hand=hand, other=kept_by)}

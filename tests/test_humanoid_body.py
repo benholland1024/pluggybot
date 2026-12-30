@@ -240,8 +240,9 @@ class _Homing:
     self.n, self.steps, self.sent = n, 0, False
     self.phase = {s: "rest" for s in hm.SIDES}
     self.grippers, self.log, self.at, self.on_step = grippers, log, at, on_step
-    #: ...its half-turned grips' counts, which a get-up carries over (#837)
-    self.halves, self.homes_turned = {}, {}
+    #: ...its half-turned grips' counts, its full hands' ways out and its ways
+    #: home beside a turning waist, which a get-up carries over (#837)
+    self.halves, self.full_outs, self.homes_turned = {}, {}, {}
     #: ...and what a walk carries (#682): none, until `carry_q` says
     self.carry_q = {s: None for s in hm.SIDES}
     #: ...its posture the stand's (#693: off it, the stand may wait for home)
@@ -250,6 +251,8 @@ class _Homing:
     self.homing = {s: False for s in hm.SIDES}
     #: ...nor a hand closed on what a pull pulls (#763)
     self.pace = 1.0
+    #: ...nor a trunk something holds down (`reach.TRUNK_HELD_RAD`)
+    self.trunk_held = False
 
   def carried(self, side) -> bool:
     return self.phase[side] == "carried" and self.carry_q[side] is not None

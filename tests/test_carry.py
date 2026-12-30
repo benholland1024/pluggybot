@@ -676,7 +676,7 @@ class _Hold:
     """The walk's lift, ended short on `why`, `push` N on the hand at its end."""
     assert self.r.pull("left", (0.0, 0.0, 1.0), hmis.CARRY_LIFT_N, hmis.CARRY_LIFT_M, give=False)
     n = self.r._mean_ticks() if ticks is None else ticks
-    self.r._pushes["left"] = [push] * (n - 1) + [push if closed else None]
+    self.r._pull_sizes["left"] = [push] * (n - 1) + [push if closed else None]
     self.at = self.at + np.array([0.0, 0.0, rise])
     self.r._end("left", why, self.at, np.eye(3))
     m = _Lifting({}, True)
@@ -697,7 +697,7 @@ def test_a_free_thing_a_pull_had_raised_is_carried_though_the_walks_lift_finds_n
   h = _Hold()
   h.pull(0.05)
   assert h.carried()
-  h.r._pushes["left"] = [2.5] * h.r._mean_ticks()
+  h.r._pull_sizes["left"] = [2.5] * h.r._mean_ticks()
   h.pull(0.0)
   h = _Hold()
   h.pull(0.03, why="out of reach")             # ...whatever ended the pull, but held fast
@@ -787,7 +787,7 @@ def test_the_reach_reads_each_grip_every_step_and_a_pulls_push_every_command(mon
     assert r.pushed("left") is None           # ...one command unclosed in its last 0.1 s
     r._update(dt)
     assert r.pushed("left") == pytest.approx(17.0)
-    assert len(r._pushes["left"]) == n
+    assert len(r._pull_sizes["left"]) == n
     # ...then the other way: the sizes' mean, never cancelled
     r.force = {"left": -(17.0 + n) / 17.0 * np.array([8.0, -15.0, 0.0]), "right": np.zeros(3)}
     r._update(dt)
