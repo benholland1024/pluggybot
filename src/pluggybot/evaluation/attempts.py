@@ -535,6 +535,7 @@ def attempt_in(world: World, skill, n: int = 1, *, budget_s: float | None = None
                 "metrics": verdict.public_metrics()},
     "secret": {k: verdict.metrics.get(k) for k in verdict.secret},
     "wallS": round(time.time() - wall, 1),
+    **({"homesTurned": body.homes_turned} if body.homes_turned else {}),
     "run": {k: info[k] for k in ("commit", "dirty", "seed") if k in info} | {
       "budgetS": budget_s, "holdS": hold_s} | (
       {} if world.noise is None else {"noise": world.noise}),

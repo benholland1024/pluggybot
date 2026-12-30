@@ -509,6 +509,11 @@ class HumanoidBody(Body):
   face_turns = property(lambda self: self.mission.face_turns)
 
   @property
+  def homes_turned(self) -> dict:
+    kept = self.reach.homes_turned
+    return {**kept, "ways": [dict(w) for w in kept["ways"]]} if kept["read"] else {}
+
+  @property
   def _station(self) -> RackPose | None:
     """The chosen station's frame (`activity.station`'s: +x into the wall),
     or None where the world has none."""
