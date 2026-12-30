@@ -17,7 +17,7 @@ from pluggybot.humanoid.mission import (FAR_FLOOR_M2, FRESH_M, LOW_CLAMP, LOW_MA
                                          LOW_MIN_Z, LOW_OCC, TURN_M, wall_floor)
 from pluggybot.mapping import optimistic
 from pluggybot.mapping.frontier import FREE_THRESH, OCC_THRESH
-from pluggybot.perception.depth import NOISE_K, SHEET_K, DepthFrame
+from pluggybot.perception.depth import NOISE_K, PRESETS, SHEET_K, DepthFrame
 
 
 def _body(scenery: str = "", **kw):
@@ -547,6 +547,51 @@ def test_a_9_cm_box_near_the_robot_is_laid_at_the_sheets_noise_and_stays_laid_fr
   for _ in range(10):
     mi._fold_low(far)
   assert mi.low[j, i] == LOW_CLAMP
+
+
+def _walk_low(body, draw: int, start: float, end: float, step: float = 0.08) -> int:
+  """Its camera's own frames folded into both maps as it is moved from
+  `start` to `end` m along x, noise drawn afresh for `draw`: the most cells
+  the low layer held at once (a flight is not needed: the claim is what the
+  frames lay)."""
+  m, d = body.mission, body.mission.data
+  m.depth.rng = np.random.default_rng(draw)
+  most = 0
+  for x in np.arange(start, end + 1e-9, step):
+    d.qpos[0] = x
+    mujoco.mj_forward(m.model, d)
+    m._set_pose(*m.true_pose())
+    points = m._levelled(m.depth.frame(d, m.waist_read())).points
+    m._fold_low(points)
+    m._fold_map(points)
+    most = max(most, int((m.low > LOW_OCC).sum()))
+  return most
+
+
+def test_a_9_cm_box_come_onto_seen_floor_is_laid_before_the_front_stop_at_the_sheets_noise():
+  """A box 0.09 m high on floor both maps hold as sure floor, the camera
+  reading long: laid by 0.45 m off (the front stop is 0.40). From -4 its
+  cells need 8 hits and get 3 or 4, so without the lift to 0 of a cell
+  holding a refused point it is never laid."""
+  body = _body('<geom type="box" size="0.15 0.15 0.045" pos="3.15 0 0.045"/>',
+               d435=PRESETS["datasheet"].first)
+  m = body.mission
+  for draw in range(3):
+    m.low[...], m.grid.grid[...] = -LOW_CLAMP, -5.0
+    assert _walk_low(body, draw, 1.6 + 0.01 * draw, 2.55) > 0, draw
+
+
+@pytest.mark.parametrize("preset", ["datasheet-", "flat-"])
+def test_bare_floor_walked_over_lays_no_low_cell_at_the_sheets_noise(preset):
+  """The camera reading short, bare floor stands over `LOW_MIN_Z`: neither
+  the points the layer takes nor the lift of a refused point's cell adds up
+  to a thing (from `LOW_MIN_Z` alone, or a refused point counted as a hit,
+  cells are laid)."""
+  body = _body(d435=PRESETS[preset].first)
+  m = body.mission
+  for draw in range(3):
+    m.low[...], m.grid.grid[...] = 0.0, 0.0
+    assert _walk_low(body, draw, 0.0, 3.0) == 0, draw
 
 
 def test_a_point_under_its_wall_floor_ends_its_ray_short_of_it_and_frees_no_box_behind(mi, monkeypatch):

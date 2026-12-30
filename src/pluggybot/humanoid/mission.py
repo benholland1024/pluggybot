@@ -3321,6 +3321,12 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       np.subtract.at(occupancy_grid.flat_view(self.low), fl, LOW_MISS)
     else:
       fl = cells[:0]
+    # ⚠ ...and a refused point's cell is floor no longer: from -4 a thing standing there now needs
+    # 8 hits, and under a raised height a 0.09 m one gets 3 or 4 before the robot is on it
+    refused = seen & ~hit
+    if refused.any():
+      held = np.unique(iy[refused] * cols + ix[refused])
+      self.low.flat[held] = np.maximum(self.low.flat[held], 0.0)
     if len(cells):
       cells = cells[~self._walls().flat[cells]]
       self.low.flat[cells] += LOW_HIT
