@@ -54,7 +54,7 @@ tell the two apart. The geometry, the maps and the pace do not move.
 goes home from where it is"). A `reach` that met something on its way out, before
 it came in along its fingers, left a hand that the next `withdraw` or `step`
 backed 8 cm along them, as if it had come in that way. At a chest that pushed
-into the lid's side, lifted the lid 9 to 19 deg and let it fall. The hand now
+into the lid's side, lifted the lid 9 to 23 deg and let it fall. The hand now
 goes home from where it was stopped. Only an empty hand sent out from rest; one
 that holds something, or was out already, comes home as it did.
 
