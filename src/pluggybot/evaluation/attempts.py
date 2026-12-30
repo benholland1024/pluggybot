@@ -451,6 +451,13 @@ def toes_stopped(stops) -> dict:
                           for s in stops]} if stops else {}
 
 
+def hands_behind(acts) -> list:
+  """A row's `handsBehind`, off `Body.hands_behind`: each hand that went in
+  from where its arm was as [sim s, side, how far behind its waiting point,
+  mm]."""
+  return [[a["t"], a["side"], a["mm"]] for a in acts]
+
+
 def own_word(said) -> dict:
   """What a skill said of itself, off what its routine returned: `ok` and
   `why` as a dict's keys or an object's attributes (the probe's `Probed`),

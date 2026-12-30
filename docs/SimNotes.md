@@ -19239,3 +19239,56 @@ as before.
 of a full hand, the most one the rule did not stop read, N m, and each stop's
 time, hand, reading and room. The marks read what the loop has read that tick,
 and draw no noise.
+
+## A reach's place carried through the turn (issue #837)
+
+**What goes wrong.** A procedure reads a place (a tag, a thing on a table), and
+its reach puts that place in the stance's frame once, as it is planned. Then the
+body bows and swivels a degree or two on its feet while the arm comes out, and
+the hand goes to the same numbers in front of a body that has turned: a few
+millimeters to a couple of centimeters beside the place. On the cube the nearer
+jaw meets it first and pushes it to the jaws' middle, the program still reckons
+with where the cube was read, and it is set down as far off its mat as it was
+pushed. The robot knows the turn: its legs' count was within 0.3 deg of the
+truth in the recorded flights.
+
+**The first rule** (`HumanoidBody.reach_routine`, `_Place`): until the hand goes
+in from its waiting point, the place asked for, and the turn asked of the hand,
+are turned back by what the stance's heading has moved since the plan, by the
+legs' own count (`reckoned`: a scan match or a station's look that corrects the
+belief turns no foot). Only a reach that asks a turn and follows no path; the
+loop's own (a charge's) as a procedure's. ⚠ It mends the turn alone. The feet's
+shift (0-29 mm back, along the fingers, where the pads forgive it) and the arm's
+own error (about as large as the turn's) stay, and so does whatever else the
+program read before the turn, the mat's place too.
+
+**The second rule** (`BEHIND_M`, `_goes_in`): where the body changes posture
+while the hand waits, the arm can fall behind the waiting point. Held to that
+point, the hand was stopped as out of reach as soon as it went in, at a place it
+reaches. So an arm more than 15 mm behind as the approach ends goes in from
+where it is. ⚠ The limit decides how often this acts: most acts lie just over it.
+
+**What was measured** (an instrument of both rules on 6e84cb6d; 168 cube draws
+on each robot, every arm on one pod):
+
+| | neither rule | the first | both |
+|---|---|---|---|
+| cubes passed, camera robot, of 168 | 152 | 159 | 160 |
+| cubes passed, LIDAR robot, of 168 | 153 | 159 | 160 |
+| reaches stopped as out of reach | 6 | 8 | 1 |
+| falls | 1 | 0 | 0 |
+
+Both against neither: 21 pairs won, 6 lost (one-sided sign test, p 0.003). Where
+the body turned over 2 deg the put-down's miss fell from 16.3 to 12.4 mm. The
+second rule acted in 53 of the 336 flights, the median hand 18 mm behind; every
+flight it did not act in was the first rule's row for row.
+
+**Every flight's path moves.** A standing body's count is never quite still: of
+the 342 reaches in that round one carried its place by less than 0.005 deg, and
+no row equalled its pair's with neither rule. A comparison across this change
+reads outcomes, never hashes.
+
+**What it did is on every row**: `placesCarried` (`Body.places_carried`), the
+reaches whose place was carried by a turn of any size and the largest, deg; and
+`handsBehind` (`Body.hands_behind`), each hand that went in from where its arm
+was as [sim s, side, mm behind]. Nothing decides on them, and no robot is told.

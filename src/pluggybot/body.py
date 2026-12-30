@@ -1115,6 +1115,16 @@ class Body(abc.ABC):
   #: was out past, m, out: how far out the hand was, m}. Evidence for the
   #: instruments' rows alone (`attempts.toes_stopped`).
   toe_stops: list
+  #: Its reaches whose place was carried through a turn the body counted
+  #: between planning them and the hand going in (#837,
+  #: `humanoid.body._Place`), a record for rows: `reaches`, how many, a turn of
+  #: any size; `mostDeg`, the largest turn, deg. No robot is told it.
+  places_carried: dict
+  #: Every hand that went in from where its arm was, its body having left it
+  #: behind its waiting point (#837, `humanoid.body.BEHIND_M`), in the order
+  #: they came: each {t, side, mm: how far behind}. A record for rows
+  #: (`attempts.hands_behind`). No robot is told it.
+  hands_behind: list
   #: How long a fall may last before it is the `stuck` death, s: a body that
   #: rights itself, its get-up's MEASURED budget, timed from the get-up's
   #: start; one that cannot, `TOPPLE_HOLD_S` past `TOPPLE_TILT_RAD`.
@@ -1242,6 +1252,9 @@ class StubBody(Body):
   trunk_waits = ()
   #: (nor a hand to stop)
   toe_stops = ()
+  #: (nor a reach that plans)
+  places_carried = property(lambda self: {"reaches": 0, "mostDeg": 0.0})
+  hands_behind = ()
   stuck_after_s = 2.0
   held_pitch = 0.0
   head_camera = None

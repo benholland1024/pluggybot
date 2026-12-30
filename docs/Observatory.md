@@ -10,6 +10,17 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### A reach's place is carried through the turn the body counts (#837, `loop-cam-carried`) — DRAFT, opens when a release holds it
+
+A `reach` that asks a turn of the hand now goes to its place turned back by what
+the body has turned, by its legs' own count, since the reach was planned; before,
+a body that swivelled as it bowed put the hand beside the place. A hand its body
+left over 15 mm behind its waiting point goes in from where its arm is; before,
+it was stopped as out of reach. Both stacks, every program, and a charge's
+reaches too. No word a robot reads moves. What to look for: things set down
+nearer their marks, fewer reaches stopped short as out of reach, and any change
+in how charges plug in.
+
 ### A full hand's way out stops where it presses on what it met (#837, `loop-cam-wayout`) — DRAFT, opens when a release holds it
 
 A `reach` of a hand that holds something now stops on its way out once the arm

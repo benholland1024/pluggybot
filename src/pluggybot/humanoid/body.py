@@ -570,6 +570,17 @@ def _nearest_along(p: np.ndarray, origin, ux: float, uy: float, reach: float, ha
   return (d, at) if which else d
 
 
+#: How far behind its waiting point a hand's arm may be as its approach ends,
+#: m, before it goes in from where its arm is (#837; `reach_routine`): the
+#: most the arm, solved on the body as its drivers and IMU read it, misses the
+#: point the hand was told to wait at. Held to that point, such a hand is
+#: stopped as out of reach of a place it reaches. ⚠ THE LIMIT DECIDES HOW
+#: OFTEN IT ACTS: in 53 of 336 cube flights, the median hand 18 mm behind, so
+#: most acts lie just over it (SimNotes, "A reach's place carried through the
+#: turn").
+BEHIND_M = 0.015
+
+
 class _Room:
   """WHAT A STEP'S WALK KEEPS OFF BESIDES ANOTHER ROBOT (#717; `STEP_WALL_M`):
   walls and what stands at its head's height, off its LIDAR's newest scan
@@ -741,6 +752,24 @@ def _along(at, start, ahead: float, left: float) -> float:
   return float((at[0] - start[0]) * way[0] + (at[1] - start[1]) * way[1])
 
 
+class _Place:
+  """Where a reach goes, as it was planned, stance frame (#837): carried
+  through each turn its stance has counted since (`HumanoidBody.reckoned`,
+  its heading `yaw0` as planned), the hand goes to the same place on the
+  world, not to the same place on a body that turned. No turn is the place
+  as planned, to the bit."""
+
+  def __init__(self, goal, yaw0: float):
+    self.pos, self.rot = np.array(goal.pos, dtype=float), np.array(goal.rot, dtype=float)
+    self.yaw0, self.turned = yaw0, 0.0
+
+  def carry(self, goal, yaw: float) -> None:
+    """`goal` moved to where the place lies from the heading `yaw`."""
+    self.turned = yaw - self.yaw0
+    back = _rz(self.turned).T
+    goal.pos, goal.rot = back @ self.pos, back @ self.rot
+
+
 def _rz(yaw: float) -> np.ndarray:
   c, s = math.cos(yaw), math.sin(yaw)
   return np.array([[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]])
@@ -890,6 +919,10 @@ class HumanoidBody(Body):
     self._kept: dict[str, dict] = {}
     #: The hands that held as its step began (`step_routine`, `_remembered`).
     self._step_grips: tuple[str, ...] = ()
+    #: `Body.places_carried` and `Body.hands_behind`: records for rows, kept
+    #: through stand-ups and by no restart -- nothing decides on them.
+    self._places = {"reaches": 0, "mostDeg": 0.0}
+    self.hands_behind: list[dict] = []
     self.docked = False
     self.head_camera = handle.el(HEAD_CAMERA)
     self.collision_steps = 0
@@ -1288,7 +1321,11 @@ class HumanoidBody(Body):
     and whether the other hand's way would); the loop's own reach -- a
     charge's -- waits for one, looking again every `ARM_LOOK_S`,
     `ARM_WAIT_S` at most, then goes the way out that comes least near it:
-    refused, a charge would fail, and a failed charge is a death."""
+    refused, a charge would fail, and a failed charge is a death. ⚠ A TURN
+    ASKED, ITS PLACE IS CARRIED THROUGH THE TURN ITS STANCE COUNTS until the
+    hand goes in (#837, `_Place`), and a hand its body left behind its waiting
+    point goes in from where its arm is (`_goes_in`): every such reach's, the
+    loop's own too, never a `path`'s."""
     yield from self.mission.to_stand_routine()
     p = self.to_stance(pos)
     r = None if rot is None else _rz(self.stance[2]).T @ np.asarray(rot, dtype=float)
@@ -1331,15 +1368,43 @@ class HumanoidBody(Body):
     if not went:
       return False
     falls = self.mission.falls
+    # (the goal as taken: half a turn round, where the hand goes in so)
+    place = (None if path is not None or rot is None
+             else _Place(self.reach.goal[side], self.reckoned[2]))
     for _ in range(int(round(patience / self._m.opt.timestep))):
       if self.mission.falls != falls or self.reach.done(side):
         break
+      if place is not None:
+        if self.reach.phase[side] == "move" or self.reach.looking[side]:
+          place.carry(self.reach.goal[side], self.reckoned[2])
+        elif self.reach.phase[side] == "approach":
+          self._goes_in(side, place)
+          place = None
       yield STILL
     held = self.mission.falls == falls and self.reach.phase[side] == "hold"
     self._why[side] = ("" if held else "fell" if self.mission.falls != falls
                        else "until" if side in self._halted
                        else "stopped short" if self.reach.done(side) else "out of time")
     return held
+
+  def _goes_in(self, side, place: _Place) -> None:
+    """`side`'s hand goes in from its waiting point, its place carried no
+    further: counted (`places_carried`), and, its arm over `BEHIND_M` behind
+    that point, told to go in from where its arm is (`hands_behind`)."""
+    if place.turned:
+      deg = abs(math.degrees(math.remainder(place.turned, math.tau)))
+      self._places["reaches"] += 1
+      self._places["mostDeg"] = max(self._places["mostDeg"], deg)
+    behind = self.reach.miss[side]
+    if behind > BEHIND_M:
+      at, turn = self.reach.self_model.grip_pose(side)
+      self.reach.cmd[side] = HandGoal(at, turn, self.reach.cmd[side].stiffness)
+      self.hands_behind.append({"t": round(float(self._d.time), 2), "side": side,
+                                "mm": round(1000 * float(behind), 1)})
+
+  @property
+  def places_carried(self) -> dict:
+    return {"reaches": self._places["reaches"], "mostDeg": round(self._places["mostDeg"], 2)}
 
   def _reached(self, side, goal, postures, follows, words, refuse=True, verb=False) -> bool:
     """A reach planned and begun off one look round (`look_round`, #678):

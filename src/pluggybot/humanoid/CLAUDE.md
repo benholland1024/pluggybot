@@ -210,6 +210,15 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   lag came too late (both off one flight).
   ⚠ Never an empty hand (a door's way out drags an open jaw over its top). Rows
   count every full hand's way out (`fullOuts`), a record that decides nothing.
+- ⚠ A reach that asks a turn and follows no path goes to its place CARRIED
+  THROUGH THE TURN ITS STANCE HAS COUNTED since it was planned, until the hand
+  goes in (#837, `body._Place`; "A reach's place carried through the turn"), the
+  loop's own too: by `reckoned`, never `stance` (a correction turns no foot) nor
+  the truth, and always from the place as planned, never from the last tick's.
+  ⚠ As the hand goes in, an arm over `BEHIND_M` (15 mm) behind its waiting point
+  goes in from where it is: held to the point, it was stopped as out of reach of
+  a place it reaches; judged once a reach. Rows count both (`placesCarried`,
+  `handsBehind`), records that decide nothing.
 - ⚠ A withdraw is ok once its arm is home (`Reach.home`: the rest commanded and
   read by its drivers), by the way `Reach.way_home` judges on the same model
   (straight in joint space, an arm raised before its shoulder came down on the
