@@ -657,13 +657,15 @@ def _bare_reach():
   # ...its trunk upright by its IMU, at the posture its legs hold (#693's
   # second path: every way home reads how far the trunk leans back, `_leaning_back`)
   r.stand, r.d = NS(trunk=NS(gravity=_UPRIGHT), settled=True, goal=np.zeros(2),
-                    posture=np.zeros(2)), None
+                    posture=np.zeros(2)), NS(time=0.0)
   r.trim = np.zeros(2)
   r._back = {s: 0.0 for s in hm.SIDES}
   # ...nor a hand tied to what a pull pulls (#763): its body's ramps whole
   r.tied, r.pace, r._com_was = {s: False for s in hm.SIDES}, 1.0, []
   # ...nor its trunk held down
   r.trunk_held, r._held_down, r._held_told, r.on_trunk_held = False, 0.0, None, None
+  # ...nor its arm, on a stop, solved again (`_follow`): its record, and its clock
+  r.on_solve_again, r._again = None, {s: None for s in hm.SIDES}
   return r
 
 
@@ -2315,9 +2317,9 @@ def test_a_hand_stopped_on_a_push_out_of_reach_of_its_turn_eases_nothing(miss):
   def solve(side, pos, rot=None, iters=None):
     calls.append((np.array(pos, dtype=float), r.self_model.q[arm].copy()))
     if len(calls) == 2:
-      return np.zeros(len(hm.ARM)), off[0], off[1]
-    return drove.copy(), 0.001, 0.0
-  r.self_model.solve = solve
+      return np.zeros(len(hm.ARM)), off[0], off[1], None
+    return drove.copy(), 0.001, 0.0, None
+  r.self_model.follow = solve
   r._update(0.01)
   assert r.phase["left"] == "blocked" and r.stopped["left"]["by"] == "pushed", "the premise"
   assert np.allclose(calls[1][0], at), "the premise: the ease aims where the hand is"

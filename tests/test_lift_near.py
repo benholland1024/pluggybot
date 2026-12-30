@@ -166,7 +166,8 @@ def _held(posture=PASS):
   hold = r.hold_posture
   r.hold_posture = lambda *p: (hold(*p), setattr(r, "posture", np.array(p)))[0]
   # ...the arm past its reach on its way
-  r.self_model = types.SimpleNamespace(solve=lambda side, pos, rot: (np.zeros(len(hm.ARM)), 2 * rc.REPLAN_M, 0.0))
+  r.self_model = types.SimpleNamespace(
+    follow=lambda side, pos, rot, turn: (np.zeros(len(hm.ARM)), 2 * rc.REPLAN_M, 0.0, None))
   r._on_stops = lambda side: []
   r.way = lambda: r._pulled("left", rc.REPLAN_S, at, np.eye(3))
   return r
@@ -232,6 +233,7 @@ class _Walk(hmis.HumanoidMission):
   def __init__(self, went: dict, told: dict, falls: bool = False):  # noqa: D107 -- the routine's members alone
     self.falls, self.data, self.lifts_near, self.lifts_kept = 0, types.SimpleNamespace(time=0.0), [], []
     self.draw_ins, self.trunk_waits, self.toe_stops, self.tips = [], [], [], falls
+    self.solves_again: list = []
     self.went, self.near = went, []
     mission = self
 

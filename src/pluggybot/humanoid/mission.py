@@ -1447,6 +1447,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: ...and every move of an empty hand it ended with the body on its toes
     #: (`Reach._toes_ended`), kept so too: `Body.toe_stops`.
     self.toe_stops: list[dict] = []
+    #: ...and every run of ticks it solved an arm again in (`Reach._follow`),
+    #: kept so too: `Body.solves_again`.
+    self.solves_again: list[dict] = []
     #: Whether the walking policy has the legs for a procedure's `step`
     #: (`HumanoidBody.verb_step_routine` says), told to the reach every step: a push
     #: at a hanging hand is read while walking only then (`Reach.stepping`).
@@ -1728,13 +1731,15 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     """A fresh reach's draw-in (#798, `Reach._draw_in`): its way kept off
     another robot ONE look sees as it is judged (#678: `look_round`,
     `keep_out` -- alone, no look at all), and each told to `draw_ins`, as each wait for a
-    trunk held down is to `trunk_waits`, each move ended on its toes to `toe_stops`
-    and each lift that left a posture as too far to `lifts_near`."""
+    trunk held down is to `trunk_waits`, each move ended on its toes to `toe_stops`,
+    each lift that left a posture as too far to `lifts_near` and each run of ticks an
+    arm was solved again in to `solves_again`."""
     self.reach.others_look = lambda: self.keep_out(self.look_round())
     self.reach.on_draw = self.draw_ins.append
     self.reach.on_trunk_held = self.trunk_waits.append
     self.reach.on_toe_stop = self.toe_stops.append
     self.reach.on_too_far = lambda said: self.lifts_near.append({**said, "up": None, "kept": False})
+    self.reach.on_solve_again = self.solves_again.append
 
   def _stood_up(self) -> None:
     """Stood again: the legs back to the standing policy at the stand, the
