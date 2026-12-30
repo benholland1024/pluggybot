@@ -1326,7 +1326,7 @@ STOCK_AGAIN = ("""  if not step(read("spot.x") - 0.62, read("spot.y") - 0.21): p
 #: BACK, never 8 cm to the left (#837): the robot stands too near the cart and
 #: the code lies under the picture (the far shelf's `FAR_UNREAD_BACK` is the
 #: same step). The trade: one standing far to the left is found by neither
-#: search. ⚠ The check's text stands a character under the language's cap:
+#: search. ⚠ The check's text fills the language's cap to the character:
 #: the last three spell the same tests a character shorter to make room.
 STOCK_UNREAD = (("d=o;b=0;q=1", "d=o;b=-w*(w<0.4)/4;q=1"),
                 ("0.21+0.015*i,0.05*(1-i)+0.08*i)", "0.21+0.015*i,0.05-i/20)"),
@@ -1509,8 +1509,8 @@ def _far_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
   one = shelf[shelf.index("def one(lab,i):"):shelf.index("\n\ndef side(d):")] + "\n"
   one = _rep(one, "def one(lab,i):", "def one(lab,i,bx,by):")
   one = _rep(one, 'gz=read("spot.z")-0.035*i;', f'gz=read("spot.z")-0.035*i+{FAR_FRAME_UP:g}*(1-i);')
-  one = _rep(one, "+tz;w=w+(0.19-w)",
-             f"+tz+{FAR_ALONG[0]:g}*(1-i)+{FAR_ALONG[1]:g}*i;w=w+(0.19-w)")
+  one = _rep(one, "+0.035*(lab>81);w=w+(0.19-w)",
+             f"+0.035*(lab>81)+{FAR_ALONG[0]:g}*(1-i)+{FAR_ALONG[1]:g}*i;w=w+(0.19-w)")
   one = _rep(one, "  side(my-0.87+0.36*i-0.25*k+tz)\n",
              "  if not drive_to(bx+%(px)g,by+%(py)g,300):pass\n"
              "  if not drive_to(bx+%(lx)g,by+%(ly)g-0.25*k+tz,300):pass\n"
