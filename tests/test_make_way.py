@@ -334,6 +334,32 @@ def test_with_no_lidar_a_robot_making_way_finishes_that_before_its_own_walk():
   assert walked(60.0, shut_at=0.0, sensors="lidar")[1:] == ("peer", 0.0)
 
 
+def test_a_front_stop_armed_as_the_wait_wakes_is_the_step_asides_own_to_back_off_from():
+  """The same wait, the front stop armed when the walk wakes from it (#837's
+  review): the step aside backs off by itself, and a command of the walk's own
+  ended it there (13 of 415 on painted doors), so the walk stands until it is
+  over. With no step aside under way the walk backs off, as it did."""
+  over = 5.0
+
+  class Aside(_Cut):
+    steps_aside, moved = True, ()
+
+    @property
+    def making_way(self):
+      return "r2_pluggybot" if self.steps_aside and self.data.time < over and not self.moved else None
+    _backoff_routine = nav.Navigator._backoff_routine
+
+    def _nav_routine(self, v, w):
+      if v or w:
+        self.moved += (round(self.data.time, 2),)
+      yield from super()._nav_routine(v, w)
+  for steps_aside in (True, False):
+    drive = Aside([_resting(resting=False)])
+    drive.steps_aside, drive.backoff_until = steps_aside, OTHER_WAIT_S + 0.5
+    tick.run(STEPPER, drive.drive_to_routine(*GOAL, 60.0))
+    assert (drive.moved[0] >= over) is steps_aside, (steps_aside, drive.moved[:3])
+
+
 class _Stood(_Round):
   """`_Round` spent at its stand-in: its plan ends where it stands, so its
   waypoints are spent at every step and it replans every step (#439's case);

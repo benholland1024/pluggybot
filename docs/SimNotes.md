@@ -17472,7 +17472,11 @@ itself what starts two walks together. Now a drive with no LIDAR whose way
 another robot's disc alone cuts stands while its own body is making way
 (`Navigator.making_way`; `ASIDE_BUDGET_S`, 30 s, at most), and is planned round
 that robot only after it. Of 55 starts in five rooms none leaves both standing,
-and both arrive in all 44 where there is a way for both.
+and both arrive in all 44 where there is a way for both. The walk's own front
+stop was one more way to end the step aside: armed as the walk woke from its
+wait, it backed off, and that is a command of the walk's (13 of 415 steps aside
+on painted doors, 4 of the 480 starts left standing for it). The step aside
+backs off by itself, so the walk stands there too.
 
 **Why both halves, and why 15.** Taking the lone cells away opens 9 of the 18
 doors, one cell less keep-off 16, both together all 18. Over the 784 plans of S
@@ -17487,8 +17491,8 @@ the door makes the saving larger, one walked away smaller. Where the lone cell
 itself goes to and fro between one hit and two it does: staged so, the walks
 changed doors 5 to 14 times in 51 to 82 s, and all arrived.
 
-**What was measured** (on saved maps, through this code; nothing of it flown
-yet). Over the 720 first plans of the 40 chains' walks it acts in 5, all of
+**What was measured before any flight** (on saved maps, through this code).
+Over the 720 first plans of the 40 chains' walks it acts in 5, all of
 them plans that find no way today, and the other 715 are today's to the
 waypoint; it is made in 129. Three of the five cross something solid, each time
 a wall the map has not seen; none crosses a wall the map holds. On three
