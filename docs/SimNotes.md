@@ -15035,6 +15035,14 @@ bin on the floor beyond the table's south-east corner, by our reference
   load walked its sidesteps' whole length (before it, stopped short, in
   none). From 9.5 and 4.5 cm to their left every stand is aimed 0.20 m off or
   more: 0 and 2 of 20 touched it, and 16 and 13 passed where 14 and 11 had.
+- **The clear's look over the bin** (#837, loop-1228's lane A). After reading
+  the bin's tag the run steps 15 cm further back before it turns to the table,
+  so that the depth camera sees over the bin's wall and the floor memory of the
+  camera robot reads those cells free. From 0.3 m back it did not: the 12 cm
+  step aside to the bin was refused on a mark 78 s old, the hand reached for
+  the bin from too far left, and on its way home it caught on the table's top,
+  or between the table's leg and the bin's wall. ⚠ The memory then holds nothing that keeps a leg off the bin: the nearest passed
+  8-11 cm from it.
 - **Its things cost the pace while a robot works beside them** (C14,
   `loop-offer2`: one pod, a Xeon E5-2697 v4, four rounds rotated, 60 sim s
   each, one robot pacing the dining room south of table 0 and the other the

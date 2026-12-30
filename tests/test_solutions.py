@@ -402,6 +402,24 @@ def test_the_clear_turns_square_to_its_first_look_before_each_step_aside(monkeyp
         (a0, turn, made)
 
 
+def test_the_clear_steps_back_from_the_bin_before_it_turns_back_to_the_table(monkeypatch):
+  """#837 (loop-1228's lane A): turned to the bin's tag, the run steps 15 cm further back before it turns back
+  square, so the turn looks over the bin's wall. From 0.3 m back alone the depth camera passed just over it, the
+  bin stayed in the floor's memory, and a later step aside toward it was refused: the hand then reached for the
+  bin 12 cm short and caught on the table, or between it and the bin, on its way home. The run's own verbs, from its look at the bin's tag to its turn back,
+  worked out by the language."""
+  from types import SimpleNamespace
+  from pluggybot.procedure import axes
+  monkeypatch.setitem(axes.SENSORS, "step.turn", SimpleNamespace(read=lambda life: -0.49))
+  card = {"x": 0.78, "y": 0.02, "z": 0.775, "nx": -1.0, "ny": 0.0, "ex": 0.0, "ey": 1.0}
+  made = _clear_walk(monkeypatch, "clear_table", (), [card], until="trash", tags={99: [card]})
+  bin_look = made.index(("spot", {"tag": 99}))
+  steps = [got for verb, got in made[bin_look:] if verb == "step"]
+  back = next(i for i, got in enumerate(steps) if got.get("turn"))
+  assert math.isclose(steps[back]["turn"], 0.49), steps
+  assert sum(got["ahead"] for got in steps[:back]) <= -0.15, steps
+
+
 def test_the_clear_squares_every_step_aside_to_the_run_s_first_look():
   """...and the run hands each of its seven `at` calls the card's edge as its first look read it (`f`), never the
   second look's (`f2`, which turns only the second plate's offset): one heading the stance is held to all the

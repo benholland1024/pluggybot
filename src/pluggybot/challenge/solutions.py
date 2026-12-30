@@ -2117,7 +2117,10 @@ def _clear_approach() -> str:
 #: dish into the tray by the left -- the fork, the plates, the second onto the
 #: first, and the cup last, which a plate's way to the stack knocked over --
 #: each from a stance stepped to it and carried to the tray by a step aside.
-#: Every tag read from 0.3 m back, the bin's turned to it; each hand placed
+#: Every tag read from 0.3 m back, the bin's turned to it (⚠ and 15 cm more
+#: back before the turn from it: without, the floor's memory keeps the bin's
+#: wall, a later step to the bin is refused, and the hand is caught by the
+#: bin and the table: SimNotes, "The clear's look over the bin"); each hand placed
 #: at its hover off the piece's own tag where `spot` reads it there, else a
 #: dish off the card carried through the reach's reckoning of the stance's
 #: move and the trash off the card as read before the reach. ⚠ AN OFFSET
