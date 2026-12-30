@@ -25,7 +25,7 @@ look after each) from each viewpoint `next_viewpoint` picks, the frontiers
 of its own map nearest `near` and then a lattice round it -- inside the
 address's building, as its own map holds it (`building`), its rooms it has
 not seen first (#796); with no LIDAR, what a look-around had in open sight is
-no such room (`_looked_at`), and an open edge it reached is a way on, passed
+no such room (`_looked_at`), and an open edge it walks for is a way on, passed
 with no look-around (#837) -- until the tag is in view or its patience runs out.
 Every walk stops the moment the tag is seen, on or off an errand. A search
 whose walks to its viewpoints took it nowhere new to look from gave up, in
@@ -658,12 +658,14 @@ class HumanoidPlaces:
     as floor the map knows, never as a room it has not seen, and an open edge
     there is no way on: both wait with the rest of its floor inside.
 
-    ⚠ AS A LIDAR'S MAP HAS IT: the depth camera maps 4 m round a look and a
-    LIDAR 8, so the far end of a room the camera robot had looked round in
-    ranked as a room not seen, ahead of the shop's (SimNotes, "With no LIDAR,
-    what a look round had in open sight is no unseen room"). ⚠ ONLY WITH NO
-    LOOK-AROUND AT AN OPEN EDGE REACHED (`find_routine`): with one, each edge
-    down a corridor is in sight of the last one's, and none is a way on."""
+    ⚠ THE DEPTH CAMERA MAPS 4 m ROUND A LOOK AND A LIDAR 8, so the far end of
+    a room the camera robot had looked round in ranked as a room not seen,
+    ahead of the shop's (SimNotes, "With no LIDAR, what a look round had in
+    open sight is no unseen room"). ⚠ Not all of it as a LIDAR's map has it: a
+    wall its map does not hold yet is open floor here, and the room behind it
+    waits. ⚠ ONLY WITH NO LOOK-AROUND AT AN OPEN EDGE (`find_routine`): with
+    one, each edge down a corridor is in sight of the last one's, and none is
+    a way on."""
     in_sight = self._sight()
 
     def looked_at(x: float, y: float) -> bool:
@@ -870,20 +872,20 @@ class HumanoidPlaces:
                    patience: float, stop=None, resume: bool = False) -> Routine:
     """Find the place `tag` marks (the module docstring). Returns its
     record: `found`, `why` ("found", "not found" -- every viewpoint looked
-    from --, "gave up" -- every viewpoint walked for, and no walk to one
-    took it anywhere new to look from, the last its `walk` --, "out of
-    time" after `patience` s, or "interrupted" by `stop`, which says the
-    robot's own interrupt is due: its verb asks it, #692), the `seconds` it
-    took, whether it was `remembered`, how many `guesses`, `viewpoints` and
-    look-`arounds`, where the place is (`at`) once found, and its `trail`,
-    in order: each walk -- what to (`to`: "guess", where the place should
-    be; "address"; "floor", the floor it has seen by the address that a
-    walk for it went to instead, #787; "viewpoint") and how it ended (its
-    `last_drive`) -- and
-    each look round (`lookedAt`) and each wait for the other robot across a
-    look (`waitedFor`); then where the belief stood (`err`
-    against the truth, a trace's). Out of time, a walk ends where it stands
-    and a look-around at its next look.
+    from, or `passed` --, "gave up" -- every viewpoint walked for, and no
+    walk to one took it anywhere new to look from, the last its `walk` --,
+    "out of time" after `patience` s, or "interrupted" by `stop`, which says
+    the robot's own interrupt is due: its verb asks it, #692), the `seconds`
+    it took, whether it was `remembered`, how many `guesses`, `viewpoints`
+    and look-`arounds`, whether it `passed` a way on with no look round there
+    (#837; else unsaid), where the place is (`at`) once found, and its
+    `trail`, in order: each walk -- what to (`to`: "guess", where the place
+    should be; "address"; "floor", the floor it has seen by the address that
+    a walk for it went to instead, #787; "viewpoint") and how it ended (its
+    `last_drive`) -- and each look round (`lookedAt`) and each wait for the
+    other robot across a look (`waitedFor`); then where the belief stood
+    (`err` against the truth, a trace's). Out of time, a walk ends where it
+    stands and a look-around at its next look.
 
     `resume` goes on with the search its `stop` last ended, for this tag
     and address, `patience` s more: where it has walked and looked, the
@@ -955,12 +957,17 @@ class HumanoidPlaces:
     guessed: list[tuple[float, float]] = []     # ...and where it was expected
     tried: list = []                            # viewpoints walked to
     began = 0                                   # ...and the looks before the first
-    passed = None           # where it stands having reached a way on (#837)
+    passed, at_edge = None, False   # where a walk to a way on left it (#837)
     went_near = near is None
     if kept:
       looked, guessed, tried = kept["looked"], kept["guessed"], kept["tried"]
       began, went_near = kept["began"], kept["wentNear"]
+      # ...and stopped on the way to a viewpoint, with no LIDAR, it goes on as
+      # from a way on: looked round from there, a corridor's next edges would
+      # wait. A look round its stop cut short is taken again.
+      passed = self.pose_xy() if kept["walking"] else None
     cut = None              # the step its stop cut short: what it had booked before it
+    walking = False         # ...and whether that was a walk to a viewpoint, with no LIDAR
 
     def booked() -> tuple:
       return (len(guessed), len(tried), went_near, began,
@@ -1057,8 +1064,8 @@ class HumanoidPlaces:
           break
         continue
       here = self.pose_xy()
-      if here != passed and not any(math.hypot(here[0] - lx, here[1] - ly) < LOOKED_M
-                                    for lx, ly in looked):
+      fresh = not any(math.hypot(here[0] - lx, here[1] - ly) < LOOKED_M for lx, ly in looked)
+      if fresh and here != passed:
         rec["arounds"] += 1
         if (yield from self._look_around_routine(halt)):
           cut = mark
@@ -1080,6 +1087,8 @@ class HumanoidPlaces:
         # looked round from after all, before its own floor is gone over
         passed = None
         continue
+      if fresh and at_edge:
+        rec["passed"] = True
       if vp is None:
         # ⚠ NOT FOUND MEANS LOOKED (#439): the other robot resting in front
         # of the dock with nowhere to step, every walk gave up where it
@@ -1099,14 +1108,15 @@ class HumanoidPlaces:
                                                  timeout=min(left(), VIEWPOINT_PATIENCE_S))
       walked("viewpoint", *vp)
       if ended():
-        cut = mark
+        cut, walking = mark, open_edge is not None
         break
-      # ⚠ A WAY ON IT HAS REACHED IS PASSED, NOT LOOKED ROUND FROM (#837,
-      # `_looked_at`): the next pick is made from there, and only one that is
-      # nothing new has it look round first. It took the search somewhere, so
-      # this one never "gave up" (`began`).
-      passed = self.pose_xy() if way_on and arrived else None
-      if passed is not None:
+      # ⚠ A WAY ON IS PASSED, NOT LOOKED ROUND FROM (#837, `_looked_at`), WHERE
+      # A WALK SHORT OF IT ENDED TOO: a look round in a corridor makes its next
+      # edges wait. The next pick is made from there, and only one that is
+      # nothing new has it look round first. One reached took the search
+      # somewhere, so this one never "gave up" (`began`).
+      passed, at_edge = self.pose_xy() if way_on else None, way_on
+      if way_on and arrived:
         began = -1
     why = ended()
     if why == "interrupted":
@@ -1119,7 +1129,7 @@ class HumanoidPlaces:
       self._find_kept = {"tag": tag, "near": near, "rec": rec, "t": began_t,
                          "searched": searched + float(self.data.time) - t0,
                          "looked": looked, "guessed": guessed, "tried": tried,
-                         "began": began, "wentNear": went_near}
+                         "began": began, "wentNear": went_near, "walking": walking}
     return done(why)
 
   def guess_patience(self, x: float, y: float) -> float:

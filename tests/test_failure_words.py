@@ -663,6 +663,31 @@ def test_a_find_whose_walks_took_it_nowhere_says_the_last_walk(monkeypatch):
     "-> gave up after 23 s, belief off +6,-2 mm +0.1 deg")
 
 
+@pytest.mark.parametrize("passed, been", (
+  ({}, "looked from"),                  # every stop looked round from: with a LIDAR, always
+  ({"passed": True}, "been to")))
+def test_a_find_that_passed_a_way_on_does_not_say_it_looked_from_every_place(monkeypatch, passed,
+                                                                             been):
+  """#837's review: a search with no LIDAR walks past an open edge with no look round there, and
+  in 17 empty searches of 40 on paper it was then told it had looked from every place. It says
+  where it has been; one that looked round at every stop says what it always did. Its trace says
+  where each walk that ARRIVED went, the passed edges among them, however many in a row: only
+  walks that fell short alike are told as one."""
+  life = _life()
+
+  def find(tag, near, patience, stop=None):
+    walks = [{"to": "viewpoint", "why": "", "goal": (x, -5.0), "seconds": 9.0, "shortM": 0.1}
+             for x in (20.0, 16.0, 12.0)]
+    return tick.result({"tag": tag, "found": False, "why": "not found", "seconds": 95.0,
+                        "remembered": False, "arounds": 2, "trail": walks, **passed})
+  monkeypatch.setattr(life.body, "find_tag_routine", find)
+  out = life.body.run(st.run_verb(life, st.VERBS["find"], {"tag": 36, "x": 25.2, "y": -2.4}))
+  assert out["reason"] == (f"did not find tag 36 round (25.2, -2.4) in 95 s, having {been} every "
+                           "place near there (2 looks round)")
+  assert out["trace"].startswith("find tag 36: " + ", ".join(
+    f"to viewpoint ({x}.00, -5.00) arrived after 9 s" for x in (20, 16, 12))), out["trace"]
+
+
 # ---- 4. `mapDone` is what it means ----------------------------------------------
 
 
