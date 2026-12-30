@@ -663,31 +663,13 @@ class HumanoidBody(Body):
 
   @property
   def stance(self) -> tuple[float, float, float]:
-    """Where it believes its stance is, (x, y, heading): its pelvis where it
-    believes it, less where its legs' encoders put the pelvis over its feet
-    (its odometry's model of itself, posed every tick)."""
-    x, y, yaw = self.mission.pose
-    sm = self.mission.odo.sm
-    rot = np.zeros(9)
-    mujoco.mju_quat2Mat(rot, sm.d.qpos[3:7])
-    syaw = yaw - _yaw(rot.reshape(3, 3))
-    c, s = math.cos(syaw), math.sin(syaw)
-    px, py = float(sm.d.qpos[0]), float(sm.d.qpos[1])
-    return x - (c * px - s * py), y - (s * px + c * py), syaw
+    """Where it believes its stance is (`HumanoidMission.stance`)."""
+    return self.mission.stance
 
   @property
   def reckoned(self) -> tuple[float, float, float]:
-    """Its stance by its legs' own reckoning (#746): `stance` less every
-    correction from outside it -- a scan match, a station's look -- summed
-    (`StanceOdometry.corrected`), as a step's walk is measured (`_by_legs`).
-    ⚠ NEVER THE PELVIS'S PLACE OVER THE FEET TURNED BY THE SUMMED TURN: the
-    odometry moves the pelvis in the believed heading, and so turned, a bow
-    read as the feet moving. A turn corrected while a verb runs leaves that
-    place turned by it, at most the place times the turn (mm). Off the
-    odometry's state as it last ticked: nothing read afresh."""
-    x, y, yaw = self.stance
-    c = self.mission.odo.corrected
-    return x - float(c[0]), y - float(c[1]), yaw - float(c[2])
+    """Its stance by its legs' own reckoning (`HumanoidMission.reckoned`)."""
+    return self.mission.reckoned
 
   @property
   def unplanted(self) -> int:

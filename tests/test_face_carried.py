@@ -10,9 +10,9 @@ import pytest
 
 from pluggybot.evaluation.attempts import face_carried
 from pluggybot.humanoid import model as hm
-from pluggybot.humanoid.mission import (FACE_AGAIN_M, FACE_AGAIN_RAD, FACE_CARRIED_M,
-                                        FACE_CAUGHT_RAD, FACE_HELD_S, FACE_LEANT_RAD,
-                                        HumanoidMission)
+from pluggybot.humanoid.mission import (FACE_AGAIN_M, FACE_AGAIN_RAD, FACE_AGAIN_TURN_RAD,
+                                        FACE_CARRIED_M, FACE_CAUGHT_RAD, FACE_HELD_S,
+                                        FACE_LEANT_RAD, SETTLE_S, HumanoidMission)
 
 DT = 0.01
 #: The steps a reading takes to have been held.
@@ -37,7 +37,8 @@ def _turning(at=lambda k: (0.0, 0.0), start=(3.0, -2.0), rise=0.0, arms=lambda k
   m = NS(legs="stand" if rise else "walk",
          model=NS(opt=NS(timestep=DT)), data=NS(time=5.0), pose=(*start, 0.0), steps=0,
          FACING_TOLERANCE=HumanoidMission.FACING_TOLERANCE, face_turns=[],
-         _ended_turn=None, _walk_asked=False, true_pose=lambda: pytest.fail("the truth was read"))
+         _ended_turn=None, _walk_asked=False, _shift_asked=False, _handing_over=False,
+         last_motion_t=0.0, reckoned=(0.0, 0.0, 0.0), true_pose=lambda: pytest.fail("the truth was read"))
   began = 1 if rise else 0
   m.reach = NS(arm_errors=lambda: arms(m.steps) if m.steps > began else _arms(),
                q_cmd=_arms(), drawn=dict.fromkeys(hm.SIDES))
@@ -50,6 +51,9 @@ def _turning(at=lambda k: (0.0, 0.0), start=(3.0, -2.0), rise=0.0, arms=lambda k
     yield None
   m._twist_routine = twist
   m.face_routine = lambda *a, **kw: HumanoidMission.face_routine(m, *a, **kw)
+  m._sent = lambda: HumanoidMission._sent(m)
+  m._gone = lambda: HumanoidMission._gone(m)
+  m._away = HumanoidMission._away
   return m
 
 
@@ -309,28 +313,50 @@ def _ended(**kw):
   return m, m.steps
 
 
-def _ticks(m, *legs, walk=True, sent=None):
-  """The odometry's ticks, its legs reckoning the body on by each of `legs`, m
-  (ahead, or (ahead, across)), `walk` whether they were asked to; then its arms sent `sent`, and then back."""
-  m._walk_asked = walk
-  for leg in legs:
-    HumanoidMission._leave_ended_turn(m, *(leg if isinstance(leg, tuple) else (leg, 0.0)))
-  m._walk_asked = False
-  if sent is not None:
-    was, m.reach.q_cmd = m.reach.q_cmd, sent
-    HumanoidMission._leave_ended_turn(m, 0.0, 0.0)
-    m.reach.q_cmd = was
-    HumanoidMission._leave_ended_turn(m, 0.0, 0.0)
+def _tick(m, planted=True):
+  HumanoidMission._leave_ended_turn(m, planted)
+
+
+def _stands(m, *at):
+  """The odometry's ticks with no walk asked, its legs reckoning its stance at
+  each of `at`, (x, y, heading), or where it was."""
+  m._walk_asked = m._shift_asked = False
+  for place in at or (m.reckoned,):
+    m.reckoned = place
+    _tick(m)
+
+
+def _walks(m, *at, on_the_spot=False, rest=True):
+  """...with a walk asked (a turn on the spot alone, `on_the_spot`), and then,
+  `rest`, come to rest where the last of them left it."""
+  m._walk_asked, m._shift_asked = True, not on_the_spot
+  for place in at:
+    m.reckoned, m.last_motion_t = place, m.data.time
+    _tick(m)
+  m._walk_asked = m._shift_asked = False
+  if rest:
+    m.data.time += SETTLE_S + DT
+    _tick(m)
+
+
+def _sends(m, sent):
+  """...its arms sent `sent`, and then back."""
+  was, m.reach.q_cmd = m.reach.q_cmd, sent
+  _stands(m)
+  m.reach.q_cmd = was
+  _stands(m)
 
 
 @pytest.mark.parametrize("legs", ["walk", "stand"])
 @pytest.mark.parametrize("heading", [2.0, -2.0])
 def test_a_turn_ended_is_not_begun_again_in_place(legs, heading):
   """...whichever legs have the body and whatever heading is asked: no at once,
-  no step, however often; walked and sent just under the lines too."""
+  no step, however often; walked, turned and sent just under the lines too."""
   m, steps = _ended()
   m.legs = legs
-  _ticks(m, 0.03, FACE_AGAIN_M - 0.031, sent=_arms(right_elbow=FACE_AGAIN_RAD - 0.001))
+  _stands(m)
+  _walks(m, (FACE_AGAIN_M - 0.001, 0.0, 0.3))
+  _sends(m, _arms(right_elbow=FACE_AGAIN_RAD - 0.001))
   for _ in range(2):
     assert _ran(HumanoidMission.verb_face_routine(m, heading)) is False
   assert m.steps == steps and m.legs == legs
@@ -338,28 +364,114 @@ def test_a_turn_ended_is_not_begun_again_in_place(legs, heading):
     {"by": "again", "hand": "left", "joint": "elbow", "rad": 0.0, "m": 0.0, "s": 0.0}]
 
 
-@pytest.mark.parametrize("left", [
-  dict(legs=(0.03, FACE_AGAIN_M - 0.029)),
-  dict(legs=(FACE_AGAIN_M + 0.001, -FACE_AGAIN_M)),        # ...gone and come back
-  dict(legs=((0.0, FACE_AGAIN_M + 0.001),)),               # ...sideways
-  dict(legs=(), sent=_arms(right_wrist_roll=-FACE_AGAIN_RAD - 0.001))])
-def test_walked_or_an_arm_sent_elsewhere_it_turns_again(left):
+FAR = FACE_AGAIN_M + 1e-6
+
+
+@pytest.mark.parametrize("walks", [
+  [(FAR, 0.0, 0.0)],
+  [(0.0, -FAR, 0.0)],                                      # ...sideways
+  [(0.03, 0.0, 0.0), (FAR, 0.0, 0.0)],                     # ...in two walks
+  [(FAR, 0.0, 0.0), (0.0, 0.0, 0.0)],                      # ...rested there, and come back
+  [(0.0, 0.0, FACE_AGAIN_TURN_RAD)],
+  [(0.0, 0.0, -FACE_AGAIN_TURN_RAD)]])
+def test_a_stance_walked_or_turned_away_turns_again(walks):
   m, steps = _ended()
-  _ticks(m, *left["legs"], sent=left.get("sent"))
+  _stands(m)
+  for at in walks:
+    _walks(m, at)
+  assert m._ended_turn is None
   m.reach.arm_errors = _arms
   assert _ran(HumanoidMission.verb_face_routine(m, 2.0)) is True
   assert m.steps > steps and m.face_turns[-1]["ended"] is None
 
 
-def test_what_its_legs_reckon_with_no_walk_asked_is_no_move():
-  """...a bow or a sway over planted soles, however far, and none of it is
-  counted toward the walk that follows."""
+def test_an_arm_sent_elsewhere_turns_again():
   m, _ = _ended()
-  _ticks(m, 0.04, 0.04, 0.04, walk=False)
-  _ticks(m, 0.03)
-  assert m._ended_turn is not None
-  _ticks(m, 0.03)
+  _sends(m, _arms(right_wrist_roll=-FACE_AGAIN_RAD - 0.001))
   assert m._ended_turn is None
+
+
+def test_walks_that_end_where_they_began_keep_it():
+  """...by where each came to rest: neither its ticks summed, nor its furthest,
+  nor steps out and back."""
+  m, _ = _ended()
+  _stands(m)
+  _walks(m, *((0.04 * (k % 2), 0.0, 0.0) for k in range(9)))
+  _walks(m, (0.2, 0.0, 1.0), (0.01, 0.0, 0.1))
+  _walks(m, (0.04, 0.0, 0.0))
+  _walks(m, (0.0, 0.0, 0.0))
+  assert m._ended_turn["gone"] == pytest.approx((0.0, 0.0, 0.0))
+
+
+def test_standing_counts_nothing_before_a_walk_or_after():
+  """...its legs reckoning the stance 10 cm and 0.6 rad on over planted soles."""
+  m, _ = _ended()
+  _stands(m, (0.0, 0.0, 0.0), (0.1, 0.0, 0.6))
+  _walks(m, (0.12, 0.0, 0.6))
+  _stands(m, (0.22, 0.0, 1.2))
+  _walks(m, (0.24, 0.0, 1.2))
+  assert m._ended_turn["gone"] == pytest.approx((0.04, 0.0, 0.0))
+  _walks(m, (0.26, 0.0, 1.2))
+  assert m._ended_turn is None
+
+
+def test_a_stride_still_coming_to_rest_as_the_turn_ended_is_no_walk():
+  m, _ = _ended()
+  m.last_motion_t = m.data.time
+  _stands(m, (0.0, 0.0, 0.0), (0.03, 0.0, 0.0), (0.06, 0.0, 0.0))
+  _walks(m, (0.10, 0.0, 0.0))
+  assert m._ended_turn["gone"] == pytest.approx((0.04, 0.0, 0.0))
+
+
+def test_a_walk_asked_on_the_tick_after_the_end_is_read_from_there():
+  m, _ = _ended()
+  _walks(m, (0.01, 0.0, 0.0), (0.05, 0.0, 0.0))
+  assert m._ended_turn["gone"] == pytest.approx((0.04, 0.0, 0.0))
+
+
+def test_a_turn_on_the_spot_counts_by_its_heading_alone():
+  """...its legs reading 8 cm that its feet did not go; with a way walked before
+  the rest, by both."""
+  m, _ = _ended()
+  _stands(m)
+  _walks(m, (0.08, 0.0, 0.3), on_the_spot=True)
+  assert m._ended_turn["gone"] == pytest.approx((0.0, 0.0, 0.3))
+  _walks(m, (0.10, 0.0, 0.1), rest=False)
+  _walks(m, (0.12, 0.0, 0.1), on_the_spot=True)
+  assert m._ended_turn["gone"] == pytest.approx((0.04, 0.0, 0.1))
+  _walks(m, (0.12, 0.0, 0.5), on_the_spot=True)
+  assert m._ended_turn is None
+
+
+@pytest.mark.parametrize("legs, planted, after, read", [
+  ("walk", True, SETTLE_S + DT, True), ("walk", True, SETTLE_S - DT, False),
+  ("walk", False, SETTLE_S + DT, False), ("stand", True, DT, True), ("stand", False, DT, False)])
+def test_a_walk_is_read_once_its_legs_have_come_to_rest(legs, planted, after, read):
+  m, _ = _ended()
+  _stands(m)
+  _walks(m, (0.06, 0.0, 0.0), rest=False)
+  m.legs = legs
+  m.data.time += after
+  _tick(m, planted)
+  assert (m._ended_turn is None) is read
+
+
+@pytest.mark.parametrize("gone, again", [(0.04, False), (FAR, True)])
+def test_asked_before_its_walk_has_come_to_rest_it_is_read_as_it_is(gone, again):
+  """...and a no commits nothing: the walk is read again at its rest."""
+  m, steps = _ended()
+  _stands(m)
+  _walks(m, (gone, 0.0, 0.0), rest=False)
+  m.reach.arm_errors = _arms
+  was = dict(m._ended_turn)
+  assert _ran(HumanoidMission.verb_face_routine(m, 2.0)) is again
+  assert (m.steps > steps) is again
+  if not again:
+    assert m._ended_turn == was
+    m.data.time += SETTLE_S + DT
+    m.reckoned = (0.06, 0.0, 0.0)               # ...its coast
+    _tick(m)
+    assert m._ended_turn is None
 
 
 @pytest.mark.parametrize("side", hm.SIDES)
@@ -367,26 +479,28 @@ def test_a_hand_its_own_reflex_drew_in_is_not_compared_and_one_sent_out_is(side)
   m, _ = _ended()
   m.reach.q_cmd = _arms(**{f"{side}_shoulder_pitch": 0.2})
   m.reach.drawn[side] = m.reach.q_cmd[side].copy()
-  _ticks(m, 0.0)
+  _stands(m)
   assert m._ended_turn is not None
   m.reach.drawn[side] = None                   # ...as the reach sends it out
-  _ticks(m, 0.0)
+  _stands(m)
   assert m._ended_turn is None
   m, _ = _ended()                              # ...nor does it hide the other hand's
   other = next(s for s in hm.SIDES if s != side)
   m.reach.drawn[side] = m.reach.q_cmd[side].copy()
-  _ticks(m, sent=_arms(**{f"{other}_elbow": 0.2}))
+  _sends(m, _arms(**{f"{other}_elbow": 0.2}))
   assert m._ended_turn is None
 
 
-def test_a_step_aside_is_a_walk_asked():
-  """...beneath a routine that commands none: the command its legs are given."""
-  m = NS(_aside=object(), _aside_command=lambda command, t: (0.0, 0.2, 0.0), legs="walk",
+@pytest.mark.parametrize("command, shifts", [((0.0, 0.2, 0.0), True), ((0.0, 0.0, 0.5), False)])
+def test_a_step_aside_is_a_walk_asked(command, shifts):
+  """...beneath a routine that commands none: the command its legs are given,
+  a turn on the spot told from one that goes somewhere."""
+  m = NS(_aside=object(), _aside_command=lambda _, t: command, legs="walk",
          data=NS(time=5.0), getup=None, _steps=1, stepping=False,
          walker=NS(ask=lambda *c: None, step=lambda carrying: None),
          reach=NS(carried=lambda s: False, step=lambda: None))
   HumanoidMission._before_step(m, (0.0, 0.0, 0.0))
-  assert m._walk_asked
+  assert m._walk_asked and m._shift_asked is shifts
 
 
 @pytest.mark.parametrize("more", [0, 20, None])
@@ -432,34 +546,60 @@ def _bodied():
   body = body_for(model, data)
   m = body.mission
   body.run(body.hold_routine(0.1))      # ...its arms read at their rest
-  m._ended_turn = {"went": (0.0, 0.0), "sent": {s: q.copy() for s, q in m.reach.q_cmd.items()},
-                   "hand": "left", "joint": "elbow"}
+  m._ended_turn = {"at": None, "gone": (0.0, 0.0, 0.0), "walked": False, "shifted": False,
+                   "sent": m._sent(), "hand": "left", "joint": "elbow"}
   return body, m
 
 
 def test_standing_keeps_it_through_a_bow_and_any_correction_and_a_walk_lets_it_go():
-  """...a bow to a look's deepest, up again, its belief put 10 cm off as a scan
-  or a station's fix does; then its own legs, asked to walk 5 cm; and what
-  they reckon once they stand still again is no walk's."""
+  """...a bow to a look's deepest, up again, its belief put 10 cm and 0.5 rad off
+  as a scan or a station's fix does; then its own legs, asked to walk, once they
+  rest and not on the way."""
   body, m = _bodied()
-  ended = dict(m._ended_turn)
   body.run(body.gaze_routine(0.45))
   assert m.reach.posture[1] == pytest.approx(0.45)
   body.run(body.gaze_routine(0.0))
   x, y, yaw = m.pose
-  m._set_pose(x + 0.1, y, yaw)
+  m._set_pose(x + 0.1, y, yaw + 0.5)
   body.run(body.hold_routine(0.1))
-  assert m._ended_turn["went"] == (0.0, 0.0)
-  x, y, _ = m.pose
-  for _ in range(2000):
+  assert m._ended_turn["gone"] == (0.0, 0.0, 0.0) and not m._ended_turn["walked"]
+  for _ in range(round(1.0 / body.model.opt.timestep)):
     body.run(m._twist_routine(0.3, 0.0, 0.0))
-    if m._ended_turn is None:
-      break
-  assert m._ended_turn is None
-  assert np.hypot(m.pose[0] - x, m.pose[1] - y) == pytest.approx(FACE_AGAIN_M, abs=0.02)
-  m._ended_turn = ended
+  assert m._ended_turn["walked"] and m._gone()[:2] != (0.0, 0.0)
+  assert math.hypot(*m._gone()[:2]) > FACE_AGAIN_M
+  body.run(m.to_stand_routine())
   body.run(body.hold_routine(0.1))
-  assert m._ended_turn["went"] == (0.0, 0.0)
+  assert m._ended_turn is None
+
+
+def test_the_hand_overs_own_arm_keeps_it_and_a_programs_after_it_does_not():
+  """...an arm left out, sent home by the walk that takes the legs."""
+  body, m = _bodied()
+  r = m.reach
+  r.set_joints("right", r.rest["right"] + 0.3)
+  body.run(body.hold_routine(1.5))
+  assert m._ended_turn is None                    # ...a program's own
+  m._ended_turn = {"at": None, "gone": (0.0, 0.0, 0.0), "walked": False, "shifted": False,
+                   "sent": m._sent(), "hand": "left", "joint": "elbow"}
+  out = m._sent()
+  body.run(m.to_walk_routine())
+  assert m.legs == "walk" and np.abs(r.q_cmd["right"] - out["right"]).max() > 0.2
+  body.run(body.hold_routine(0.1))
+  assert m._ended_turn is not None
+  body.run(m.to_stand_routine())
+  r.set_joints("right", r.rest["right"] + 0.3)
+  body.run(body.hold_routine(0.2))
+  assert m._ended_turn is None
+
+
+def test_a_hand_over_cut_off_takes_what_it_sent_as_it_ends():
+  body, m = _bodied()
+  over = m.to_walk_routine()
+  next(over)
+  m.reach.q_cmd["right"] = m.reach.q_cmd["right"] + 0.02      # ...between two ticks
+  over.close()
+  assert np.array_equal(m._ended_turn["sent"]["right"], m.reach.q_cmd["right"])
+  assert not m._handing_over
 
 
 @pytest.mark.parametrize("blocked", [False, True])
@@ -486,10 +626,20 @@ def test_a_hand_the_body_draws_in_for_a_push_keeps_it_and_one_reached_out_does_n
   assert m._ended_turn is None
 
 
-def test_a_turn_in_place_that_is_no_face_is_a_walk_asked():
+@pytest.mark.parametrize("heading, again", [(1.0, True), (0.25, False)])
+def test_a_turn_in_place_that_is_no_face_is_a_walk_asked(heading, again):
+  """...read at the next ask, by its heading."""
   body, m = _bodied()
-  assert body.run(m.face_routine(1.0)) is True
-  assert m._ended_turn is None
+  assert body.run(m.face_routine(heading)) is True
+  assert m._ended_turn["walked"] and not m._ended_turn["shifted"]
+  steps = m._steps
+  asked = m.verb_face_routine(heading + 0.5)
+  if again:
+    next(asked)
+    assert m._ended_turn is None
+    asked.close()
+  else:
+    assert _ran(asked) is False and m._steps == steps
 
 
 def test_a_fall_and_a_stand_up_each_clear_it():
@@ -503,24 +653,33 @@ def test_a_fall_and_a_stand_up_each_clear_it():
 
 
 def test_a_restart_keeps_it():
-  """...through the save's own JSON, to the bit; and a save from before it, or
-  with none, brings none."""
+  """...through the save's own JSON, to the bit, a walk begun and all; one from
+  the build before, which kept the metres its legs had gone, from where it
+  stands; and a save from before that, or with none, brings none."""
   import json
   _, was = _bodied()
-  was._ended_turn["went"] = (0.03, 0.01)
+  x, y, turn = was.reckoned
+  was._ended_turn.update(at=(x - 0.03, y, turn), gone=(0.03, 0.0, 0.1), walked=True, shifted=True)
   state, arrays = was.kept_state()
   state = json.loads(json.dumps(state))
-  _, now = _bodied()
+  # ...what the build before reads at its restore, a box rolled back
+  assert state["endedTurn"]["went"] == [0.0, 0.0]
+  body, now = _bodied()
   now._ended_turn = None
   now.restore_kept(state, arrays)
-  assert now._ended_turn["went"] == (0.03, 0.01)
-  assert {k: now._ended_turn[k] for k in ("hand", "joint")} == {"hand": "left", "joint": "elbow"}
+  assert {k: v for k, v in now._ended_turn.items() if k != "sent"} == {
+    k: v for k, v in was._ended_turn.items() if k != "sent"}
   for s in hm.SIDES:
     assert np.array_equal(now._ended_turn["sent"][s], was._ended_turn["sent"][s])
+  body.run(body.hold_routine(0.2))                 # ...the walk it had begun read at its rest
+  assert now._ended_turn is None
+  old = {k: state["endedTurn"][k] for k in ("sent", "hand", "joint")}
+  now.restore_kept({**state, "endedTurn": {**old, "went": [0.04, 0.0]}}, arrays)
+  assert now._ended_turn["gone"] == (0.0, 0.0, 0.0) and now._ended_turn["at"] is None
   steps = now._steps
   assert _ran(now.verb_face_routine(2.0)) is False and now._steps == steps
-  _ticks(now, 0.03)                                # ...the walk it had begun counted on
-  assert now._ended_turn is None
+  body.run(body.hold_routine(0.2))
+  assert now._ended_turn["gone"] == (0.0, 0.0, 0.0)
   del state["endedTurn"]
   now.restore_kept(state, arrays)
   assert now._ended_turn is None
