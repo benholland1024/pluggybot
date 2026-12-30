@@ -16485,6 +16485,79 @@ from the hall at draw 50005, on the LIDAR robot; and on the camera robot, in
 4,673 reaches more with its depth camera at the D435's datasheet error, the chest
 from the store at draw 50201 and the door from the hall at draw 50205.
 
+## A hand that let go of a lid goes home elbow first
+
+**What happened.** The robot's own programs set a chest's lid down well: they
+pull it shut by its knob, open the hand and withdraw. The hand backs out 8 cm
+along its fingers, and from there the arm went home straight or out to its side,
+whichever dips less ("The way home"). Both begin by carrying the open hand on,
+ahead or aside. At a shut lid the lid's own handle is there: the hand went
+through it and threw the lid open again. So it went in 6 of 80 flights of one
+robot's chest program, and the lid fell back at up to 6 rad/s, where the job
+allows 1.0.
+
+**What is true now** (`Reach.gave`, `_elbow_way`, `_judged`;
+`tests/test_let_go.py`). That hand goes home elbow first. The elbow bends to
+`TUCK_ELBOW` where the arm stands, which draws the hand back toward its
+shoulder, away from what it held; from there the arm goes home by the side. The
+8 cm before it are as they were. At the 134 let-gos of a shut lid the flights
+had recorded, on the robot's model of itself with its body rising and turning
+beside the arm:
+
+| way home | goes through the lid's handle | takes |
+|---|---|---|
+| straight | 95 % | 2.1 s |
+| by the side | 48 % | 3.7 s |
+| elbow first, then by the side | 1.5 % | 4.1 s |
+
+**When.** The hand's last move was a procedure's `pull`, begun with its gripper
+closed on something, in which the hand gave across its way (`give`, the verb's
+default: how a lid, a door or a drawer is moved). Every other call that sends
+the arm takes the mark (`_sent`), so what is put down with a `move_hand` or with
+`give=0` is left as it was, and so is what the loop itself pulls: a charge's
+plug, the lift a walk begins with. The mark outlives the 8 cm and a restart, and
+ends as the way home is chosen. A flight's row tells each way home gone so
+(`handEased`, `elbow`); no robot reads it.
+
+- ⚠ Not with none of the arm ahead of the robot's front: at a drawer pulled
+  close the side way swept a jaw into its face and pushed it 4 cm back in
+  (#560). That arm goes straight home, as it did.
+- ⚠ Not for a way to a carry pose, nor for the question a reach asks before it
+  goes, whether its hand could come home from there (`_returns`): that reach
+  takes the mark, so its hand will never go home so.
+- ⚠ `_turning_home` ("A way home judged on the posture going home beside it") is
+  not asked of it: that picks between straight and the side way, and a way it has
+  no name for raises, which would end the flight.
+- With another robot by, this way is the first asked to keep off it and the ways
+  the arm had before are asked after it.
+- No geometry is asked. "Does this way come back at the place the hand let go
+  of?" missed a third of the ways that went through the handle.
+- ⚠ Nor is it asked of the robot's own trunk, as no way home is, and no flight
+  would show it: a robot does not meet itself in the simulation. On its model of
+  itself, at 129 recorded let-gos of a lid and 8 of a drawer the arm came no
+  nearer the trunk than it had begun or hangs at rest, but for 3 mm in one whose
+  hand had pulled the drawer up to the trunk. Of 400 arms drawn at random over
+  the space ahead, 3 went through it as the elbow bent, the hand close before the
+  chest and the upper arm turned far in; the way drawn in (`_tucked_way`) does so
+  there too.
+
+**Flown** on the LIDAR robot with the rule as built, two flights. The chest whose
+shut lid the arm had thrown open at 6 rad/s passes: the hand meets nothing on its
+way home and the lid stays down (its pulls differ too, by the arm's new solver).
+One of a robot's own drawer jobs, beside the same flight without the rule: let go
+of at the same moment, the hand comes home 0.9 s later, meets nothing and moves
+nothing, and both pass.
+
+Over 80 flights of one robot's own chest program, with the caught hand's rule and
+the arm's new solver beside this one, 62 pass where 33 did as deployed. In them
+the hand let go of 68 shut lids, and its way home lifted one.
+
+**What it leaves.** An elbow that stands past `TUCK_ELBOW` already is bent no
+further, so that arm goes by the side as it did. Of those 68 one stood so, at
+1.92, and that was the lid lifted: by 11 degrees, a jaw's pad coming up under its
+handle's bracket as the shoulder rolled out. A hand first moved off the lid by a
+`move_hand` goes home as it did too: its last move is no pull.
+
 ## Depth from the cameras alone, scored (issue #816)
 
 Stage 1 asked whether a learned depth model reading the cameras the robot
