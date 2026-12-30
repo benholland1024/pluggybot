@@ -14283,11 +14283,11 @@ OUTWARD, the fingers would have to point to the robot's left to meet its face sq
   flights with the first form and the 400 without it, one that both share once, the frame placed by where the step
   truly ended. At the shop's shelf the LIDAR robot comes to 0.372 m from the frame, the camera robot to 0.404: the LIDAR
   robot alone lost jobs by it.
-- **What it is worth, off those rows** (a flight is the old program's up to the look the rule acts at, and the first
-  form's after it): 357 jobs of 400, for 345 without it and 354 in its first form; the frame down in 13, for 23 and 14.
-  ⚠ Worked out, not flown. Six of the keys were flown and ended so: two the first form lost pass, the old program's flights
-  to the bit; two it won pass, its flights to the bit; `shelf.kitchen.50314`, which neither row could tell (its frame
-  taken 0.246 m left, where the old program steps left), passes; and `shelf.garden.50207` is lost.
+- **What it is worth**, flown on the same 400 set-ups on 6d3ff01a: 356 jobs passed, for 345 without it (13 won, 2 lost: the
+  shop's shelf 81 for 77 by camera and 86 for 84 by LIDAR, the far shelf 95 for 92 and 94 for 92); the frame down in 13
+  flights, for 23 (12 spared, 2 new); a fall in 2 on both. It acted in 52, and the 348 others were the old program's to the
+  bit. The two lost: `shelf.garden.50207` by camera (below) and `far.lab.50503` by LIDAR. ⚠ The set-ups are the ones it was
+  built on.
 - **Its room**: 2,999 characters. Three terms are spelt shorter, and `near`'s own test before its step is gone: it was
   true wherever it was reached, as long as every search asks more than the 3.5 cm `near` accepts
   (`tests/test_hands_check.py` reads every call of the three programs).
