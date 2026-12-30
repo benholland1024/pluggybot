@@ -17396,7 +17396,8 @@ cm too. The touch's, on the development tree: the five doors lost to it open
 again, each the same flight, to the last figure, as with the way judged on the
 body held still. So does set-out 53's on both robots, which the first form lost
 at its lever: pressed 30 to 34 degrees in every flight there, where the latch
-lets go at 32.
+lets go at 32. On this tree the LIDAR robot opens the doors of 53, 103, 136 and
+165, flown once each.
 
 A row says what it did (`homesTurned`, `Body.homes_turned`): how many ways home
 an arm went were read on the body going home, how many went another way for it,
@@ -17407,22 +17408,25 @@ such key.
 
 **Its limits.** ⚠ What stands at the robot's side is judged by neither way: at
 the store straight is taken because it dips little, never because the cart was
-seen. The commands are not the body: held back by something, the arm would come
-down over the work, and the way home's guards (its stall, its shove, its hold)
-are what is left. While something holds down the trunk of a body coming up, the
-waist's command itself stands still, for up to 10 s (`TRUNK_HELD_S`), and the
-arm's walks on. With the waist still all the way, on the robot's model, an arm
-the rule sent out to its side dips as the straight way would have, and one it
-sent straight comes 7 to 12 cm lower than the side way would have. No trunk was
-held in any of the 795 development flights with the waist's rule, of eight jobs.
-Two arms go home beside a body going to the stand and are judged on it held: one
-on its way to its carry pose, and the first home of two hands out together. The
-sweep against another robot (`_swept_clear`) takes the arm to be on its command,
-where a reach's swing allows it 0.2 s of lag: of 482 made-up places of a robot,
-one fell short of its bar so, by under 0.5 mm. A way judged with the posture
-going home too is kept where the other hand is sent out before the arm sets off,
-so an arm can go home by that pick beside a body that holds still: read in the
-code, not seen to happen.
+seen. A hand that a touch stopped goes home no better than it did: at the
+store's shelf, the body bowed low, it would still go out to its side. In the
+flights read each hand there had arrived, or pulled, last. The commands are not
+the body: held back by something, the arm would come down over the work, and the
+way home's guards (its stall, its shove, its hold) are what is left. While
+something holds down the trunk of a body coming up, the waist's command itself
+stands still, for up to 10 s (`TRUNK_HELD_S`), and the arm's walks on. With the
+waist still all the way, on the robot's model, an arm the rule sent out to its
+side dips as the straight way would have, and one it sent straight comes 7 to 12
+cm lower than the side way would have. No trunk was held in any of the 795
+development flights with the waist's rule, of eight jobs. Two arms go home
+beside a body going to the stand and are judged on it held: one on its way to
+its carry pose, and the first home of two hands out together. The sweep against
+another robot (`_swept_clear`) takes the arm to be on its command, where a
+reach's swing allows it 0.2 s of lag: of 482 made-up places of a robot, one fell
+short of its bar so, by under 0.5 mm. A way judged with the posture going home
+too is kept where the other hand is sent out before the arm sets off, so an arm
+can go home by that pick beside a body that holds still: read in the code, not
+seen to happen.
 
 ## A replan's waypoint beside the robot (issue #835)
 
