@@ -6,6 +6,7 @@ reason: made-up frames, cast as the part sees, read by a direct call; one
 body on a bare floor where the claim is about its wiring.
 docs/SimNotes.md, "The heading from the walls", has the story."""
 
+import copy
 import math
 
 import mujoco
@@ -374,6 +375,15 @@ def test_a_fix_that_agrees_keeps_the_axes_and_one_that_does_not_forgets_them():
   # ...0.2 s after a wall, the station says 8 deg: the axes were wrong
   assert not wh.fixed(0.4, math.radians(8.0), 0.0)
   assert wh.axis is None and wh.known_t == 0.4
+
+
+def test_agrees_answers_as_a_fix_would_and_changes_nothing():
+  # BR5 (#837 lane B): the dock's look under `doubt` asks before it moves
+  for wh, t, before, want in ((_gap(), 60.0, math.radians(1.5), True),
+                              (_taught(0.0), 0.4, math.radians(8.0), False)):
+    held = wh.kept_state()
+    assert copy.deepcopy(wh).fixed(t, before, 0.0) is want, "the premise"
+    assert wh.agrees(t, before, 0.0) is want and wh.kept_state() == held
 
 
 # ---- the wiring, on a body on a bare floor ----------------------------------

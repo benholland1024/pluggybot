@@ -349,6 +349,14 @@ DEPTH_REACH_M = 3.0
 #: fix; SimNotes, "A station's fix that moves the belief drops the map").
 FIX_TOL_M = 0.10
 FIX_TOL_RAD = math.radians(2.0)
+#: ...but with no LIDAR under `fix_keeps` `doubt` the DOCK's look moves it
+#: past this, m (#837 lane B, BR4): MEASURED in lapsB's camera chains, the
+#: look is good to 1.5 cm at the median and 4.4 at worst (93 fixes, against
+#: the truth), and 25 of the 28 docks that fixed nothing left the belief
+#: 5-11 cm off -- two grew to 26-28 cm and shut a door with a second copy
+#: of its jamb. A fix forgets the walls: `doubt` keeps them priced, under
+#: `floor` the forgetting opens its slides, so FIX_TOL_M stays there.
+DOUBT_FIX_TOL_M = 0.05
 #: With no LIDAR the dock's fix keeps the map (`_fix_at`) only to here, m:
 #: past it the map was laid by a belief that far off and goes. MEASURED in
 #: the camera chains (c71-judge-cam, c70-legs): the dock's fixes 0.10-0.70 m,
@@ -2746,7 +2754,8 @@ class HumanoidBody(Body):
 
   def _fix_at(self, seen, dock: bool = False, unplug: bool = False) -> dict | None:
     """The belief put where the station, seen as `seen`, says it stands
-    (`_fixed_to`), as the dock is (#476). Past `FIX_TOL_*` the
+    (`_fixed_to`), as the dock is (#476). Past `FIX_TOL_*` (the dock's
+    under `doubt` past `DOUBT_FIX_TOL_M` where it keeps the map, BR4, BR5) the
     belief moves, and the map laid on the old belief goes, its places with
     it (`forget_world`, #681); the dock's fix lays it afresh round the seat
     (`anchor_at_dock`) -- ⚠ but with no LIDAR (#837) the dock's fix (`dock`)
@@ -2763,11 +2772,20 @@ class HumanoidBody(Body):
     where the map went, or None where the look agreed with the belief."""
     x, y, yaw = self.pose
     tx, ty, tyaw, moved, turned = _fixed_to(self._station, (x, y, yaw), seen)
-    if moved < FIX_TOL_M and turned < FIX_TOL_RAD:
-      # ...the belief where the station says: a placing window has its answer
-      self.mission._close_placing("station")
-      return None
     mi = self.mission
+    tol = FIX_TOL_M
+    if (dock and mi.sensors != "lidar" and mi.fix_keeps == "doubt"
+            and mi.walls is not None and mi.walls.taught
+            and moved <= KEEP_FIX_MAX_M and turned < KEEP_FIX_MAX_RAD
+            and mi.walls.agrees(float(self._d.time), yaw, tyaw, walls.FIX_SD_RAD)):
+      # ...under `doubt` the dock's look moves it from its own tolerance, but
+      # only where `keep` below will keep the map (BR5): the axes taught, and
+      # agreeing, asked on a copy, as `fixed` weighs them for good
+      tol = DOUBT_FIX_TOL_M
+    if moved < tol and turned < FIX_TOL_RAD:
+      # ...the belief where the station says: a placing window has its answer
+      mi._close_placing("station")
+      return None
     mi._set_pose(tx, ty, tyaw)
     told = {}
     heading = mi.walls

@@ -91,6 +91,15 @@ def test_a_leg_the_flights_bound_closes_still_writes_its_end_map_and_verdicts():
   assert len(ends) == 1 and ends[0]["result"] == "budget" and ends[0]["i"] == 0
   assert {"grid_0", "plan_0"} <= set(maps)
   assert [r["counts"] for r in rec.trace.rows if r.get("e") == "counts"] == [{"walls_turn": 2}]
+  # ...and the walls a `doubt` fix forgot, only where the mission holds some
+  assert not any(k.startswith("marks_") for k in maps)
+  me.body.mission.forgotten = np.zeros((3, 3), dtype=bool)
+  lf._leg_end(me, rec, maps, 1, 0.0, True, "")
+  assert "marks_1" not in maps
+  me.body.mission.forgotten[1, 2] = True
+  lf._leg_end(me, rec, maps, 2, 0.0, True, "")
+  assert maps["marks_2"][1, 2] and maps["marks_2"].sum() == 1
+  assert maps["marks_2"] is not me.body.mission.forgotten
 
 
 def test_a_walks_budget_is_the_longer_of_its_planned_one_and_the_one_from_where_it_stands():

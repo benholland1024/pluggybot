@@ -1036,13 +1036,30 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   drop). ⚠ A wall it forgot and has not
   seen since reads as a gap between kept floors: a walk past one can plan
   through it until it sees it (lap 2's shop walk, 178 s against drop's
-  108). ⚠ Nothing explores by itself after one (`floorExplored` stays
-  true); a decided `explore` finds a frontier at every forgotten wall and
-  walks to them, each laid again as it is seen (drop left the whole house
-  frontier). ⚠ The scripts' `--keep` defaults to the robot's own
-  (`test_long_flight.py`). ⚠ Only on axes taught BEFORE the fix that keep
-  through it, a move up to `KEEP_FIX_MAX_M` (0.5 m; 2 of 114 measured dock fixes past it) and a
-  turn under `KEEP_FIX_MAX_RAD` (2 deg; dock turns measured 0.0-1.2): the
+  108), and every lap's fix forgets it again. ⚠ `doubt`, a fourth value
+  and not the default (#837 lane B; SimNotes, same section): floor's, and
+  every cell the plan held solid, the layer's too, that the map is left
+  holding unseen is marked (`forgotten`): the plain plan, the doubting
+  plan and the walks' estimates price it as an old wall (`_marked`,
+  `optimistic.doubted_costs`; `mapping/CLAUDE.md`: a walk's length in
+  metres leaves the marks' price out),
+  never impassable, until a hit (the map's or the layer's: law) or the
+  map's floor there ends it for good; `forget_map` clears every mark, a
+  restart keeps them (`forgotten` saved only when any), a placing window
+  holds them as the fall left them (`_plan_low`), and the unplug's kept fix
+  marks too. ⚠ Under `doubt` the DOCK's look moves the belief past
+  `DOUBT_FIX_TOL_M` (5 cm, BR4: two doors shut after looks 10 cm off moved
+  nothing) only where that fix keeps the map, the axes taught and agreeing
+  (BR5, asked on a copy, `WallHeading.agrees`; elsewhere past `FIX_TOL_M`,
+  since there the fix drops the map), the unplug's and the lost search's
+  past `FIX_TOL_*` as under the rest. ⚠ Nothing explores by itself after one
+  (`floorExplored` stays true); a decided `explore` finds a frontier at
+  every forgotten wall and walks to them, each laid again as it is seen
+  (drop left the whole house frontier). ⚠ The scripts' `--keep` defaults to
+  the robot's own (`test_long_flight.py`). ⚠ Only on axes taught BEFORE the
+  fix that keep through it, a move up to `KEEP_FIX_MAX_M` (0.5 m; 2 of 114
+  measured dock fixes past it) and a turn under `KEEP_FIX_MAX_RAD` (2 deg;
+  dock turns measured 0.0-1.2): the
   map is never turned nor moved. ⚠ The lost search's fix, one past a bound,
   on axes untaught or forgotten, and every fix under the LIDAR drop it as
   above. ⚠ A kept fix closes a placing window and drops a step aside and the
@@ -1087,7 +1104,8 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   than 0.5 s (`LOOK_MOVED_M`, `LOOK_TURNED_RAD`, `LOOK_EVERY_S`).
 - ⚠ The walk to where it should be is given what a walk that long needs (#698,
   `places.guess_patience`): 10 s (`GUESS_WALK_S_M`) a metre of the walk there
-  as the planner prices it over its own map (`Navigator.walk_m`), at least a
+  over its own map (`Navigator.walk_m`: the way the planner prices, in
+  metres, a cell a `doubt` fix marked adding nothing), at least a
   viewpoint's 90 s.
 - ⚠ A look from where it should be that the other robot stands across waits for
   it (#783, `HumanoidPlaces._wait_across_routine`): a robot its LIDAR sees
@@ -1102,8 +1120,9 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   seen nearest the address, on its own side (#787,
   `HumanoidPlaces.address_floor`): where its map holds that no body stands on
   the address (its lattice cell no floor, the map's doing, never a disc), has
-  seen the address's own cell, and prices the walk to its stand-in more than
-  `ADDRESS_DETOUR_M` (15 m) longer than the walk to that floor; asked of the
+  seen the address's own cell, and finds the walk to its stand-in more than
+  `ADDRESS_DETOUR_M` (15 m) longer than the walk to that floor (each the way
+  the planner prices, measured in metres: `Navigator.ways_m`); asked of the
   walk's first plan and of its stand-ins as it walks, each again once
   `ADDRESS_REJUDGE_S` (10 s) has passed, taken once (a sign's coordinates 5 cm
   off the storeroom's east wall stood in outside it, and the walk went 53-89 m
