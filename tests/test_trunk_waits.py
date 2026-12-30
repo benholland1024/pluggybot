@@ -376,7 +376,7 @@ def test_the_waits_are_in_the_rows_both_flyers_write(monkeypatch, tmp_path):
     return run
   body = NS(falls=0, step_hooks=[], run=ran, close=lambda: None, pose=(0.0, 0.0, 0.0),
             true_pose=lambda: (0.0, 0.0, 0.0), mission=NS(last_find=None), trunk_waits=waits,
-            toe_stops=[], solves_again=[], face_turns=[])
+            toe_stops=[], solves_again=[], face_turns=[], homes_turned={})
   life = NS(data=NS(time=5.0), body=body, tasks=NS(seq=0))
   monkeypatch.setattr(solve, "hand_life", lambda *a, **k: (life, None))
   monkeypatch.setattr(solutions, "job_routine", lambda *a: iter(()))

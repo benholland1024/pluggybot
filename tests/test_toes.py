@@ -405,7 +405,8 @@ def both_flyers(monkeypatch, **records):
     return run
   body = NS(falls=0, step_hooks=[], run=ran, close=lambda: None, pose=(0.0, 0.0, 0.0),
             true_pose=lambda: (0.0, 0.0, 0.0), mission=NS(last_find=None),
-            **{**{"trunk_waits": [], "toe_stops": [], "solves_again": [], "face_turns": []},
+            **{**{"trunk_waits": [], "toe_stops": [], "solves_again": [], "face_turns": [],
+                  "homes_turned": {}},
                **records})
   monkeypatch.setattr(hc, "facts", dict)
   monkeypatch.setattr(hc, "compiled", lambda job, k: None)

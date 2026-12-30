@@ -1015,6 +1015,13 @@ class Body(abc.ABC):
   #: the hand's, n: how many solves, kept: in how many the arm was left as it
   #: was}. Evidence for the instruments' rows alone (`attempts.solved_again`).
   solves_again: list
+  #: The ways home its arms went that were judged with the waist turning home
+  #: beside them (`humanoid.reach.Reach.homes_turned`), {} where none was, a
+  #: question never counted: `read`, how many; `changed`, how many went another
+  #: way than judged on the waist held still; and `ways`, each the turning waist
+  #: picked otherwise, `by` saying whose way it went: "turning", or "held" where
+  #: another robot stood in that pick. A record, for rows (`homesTurned`).
+  homes_turned: dict
   #: Every turn of a procedure's `face`, in the order they came: each {t, m:
   #: the furthest its pelvis was from where the turn began, by its belief,
   #: rad: the most a joint of its arms grew further off its command since the
@@ -1140,6 +1147,8 @@ class StubBody(Body):
   toe_stops = ()
   #: (nor an arm to solve again)
   solves_again = ()
+  #: (nor a way home)
+  homes_turned = property(lambda self: {})
   #: (nor carried anywhere as it turns)
   face_turns = ()
   stuck_after_s = 2.0

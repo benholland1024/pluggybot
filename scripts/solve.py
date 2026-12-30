@@ -389,7 +389,8 @@ def hand_job(feature: str, start: str, draw: int | None, view: bool = False,
            "beliefM": round(math.hypot(x - tx, y - ty), 3), "steps": run["steps"],
            "where": run["where"], "trunkWaited": trunk_waited(body.trunk_waits),
            **toes_stopped(body.toe_stops), **face_carried(body.face_turns),
-           **solved_again(body.solves_again)}
+           **solved_again(body.solves_again),
+           **({"homesTurned": body.homes_turned} if body.homes_turned else {})}
     if WALKER:
       row["walker"] = os.path.basename(WALKER)
   if view and viewer is not None:
