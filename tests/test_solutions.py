@@ -1451,8 +1451,8 @@ def test_the_shelf_reference_is_a_library_the_served_language_takes():
 
 def test_the_shelf_lays_each_piece_as_the_pass_lays_it():
   """Each run of the shelf's, from its walk to the place on, is the pass's
-  run byte for byte but its check that the piece is still held: the shelf
-  changes how a piece is fetched. The fork's step before its put-down is the
+  run byte for byte but its check that the piece is still held, and how far
+  short of the card the fork goes: the shelf changes how a piece is fetched. The fork's step before its put-down is the
   same on both (`SHELF_FORK_STEP`, `PASS_FORK_STEP`: past one line, held to
   it again after the step), and so are the plate read again once laid
   (`PASS_PLATE_CHECK`, its run's tail, and `fix`) and the cup's re-set slid on
@@ -1475,6 +1475,9 @@ def test_the_shelf_lays_each_piece_as_the_pass_lays_it():
       assert pass_.endswith(check) and lay.endswith(check)
     if run == 2:
       assert lay.count(step) == 1 and pass_.count(step) == 1, step
+      # ...but its aim, by whether its last look at the fork was followed (the test after)
+      assert lay.count('read("spot.x") - k, ') == 1
+      lay = lay.replace('read("spot.x") - k, ', f'read("spot.x") - {solutions._aim(solutions.PASS_FORK_AT[0])}, ')
     assert lay.replace(solutions.SHELF_HELD % hand, "") == pass_[pass_.index("  to_place("):]
   # ...and the procedures it calls the pass's, but its walk's and its `near`
   shelf, pass_ = solutions.LIBRARY["set_table_shelf"], solutions.LIBRARY["set_table_pass"]
@@ -1835,17 +1838,17 @@ def test_the_shelf_fork_s_stow_asks_little_only_where_its_tip_stands_at_the_boar
   assert solutions.SHELF_FORK_STOW_N < 20
 
 
-@pytest.mark.parametrize("kind", ["set_table_pass", "set_table_shelf"])
-def test_the_fork_is_gripped_where_its_reach_ends_and_put_down_by_one_aim(monkeypatch, kind):
+def test_the_pass_fork_is_gripped_where_its_reach_ends_and_put_down_by_one_aim(monkeypatch):
   """The put-down stops the hand 2 cm short of the fork's place on purpose,
   which cancels only where the fork sits 1.3 cm ahead of the hand in the
   jaws, as the reach and the walk leave it. A look at the fork with the hand
-  already over it read in about half the flights and moved the hand onto the
-  fork, often past it: all 18 of the forks past the grade's 2.5 cm, of 582, were
-  among those (#837; SimNotes, "No look at the fork with the hand over it"). Off
-  each reference's own source: between that reach and the grip the fork's run
+  already over it, where it read, moved the hand onto the fork, often past it:
+  12 of 207 such forks lay past the grade's 2.5 cm, none of the 84 whose look
+  missed (#837; SimNotes, "The fork's aim follows its last look"). Off the
+  pass reference's own source: between that reach and the grip the fork's run
   lowers the hand and does nothing else, no look at the fork comes after it, and
-  its one aim is `PASS_FORK_AT`."""
+  its one aim is `PASS_FORK_AT` (the kitchen's shelf takes that look and has two
+  aims: the test after)."""
   from types import SimpleNamespace
   from pluggybot.challenge import solutions
   from pluggybot.lifecycle import HUMANOID_HOME, world_facts
@@ -1853,7 +1856,7 @@ def test_the_fork_is_gripped_where_its_reach_ends_and_put_down_by_one_aim(monkey
   from pluggybot.procedure import library as lib
   facts = world_facts(HUMANOID_HOME)
   library = lib.Library(facts)
-  for source in (*solutions.LIBRARY[kind], solutions.PROCEDURES[kind][2]):
+  for source in (*solutions.LIBRARY["set_table_pass"], solutions.PROCEDURES["set_table_pass"][2]):
     library.define(solutions._def_name(source), source)
   body = library.entries["lay_fork"].procedure.body
   pick, put = [i for i, st in enumerate(body) if st[0] == "verb" and st[1] == "reach"]
@@ -1864,6 +1867,62 @@ def test_the_fork_is_gripped_where_its_reach_ends_and_put_down_by_one_aim(monkey
   x, y = (lang._eval(body[put][2][k], {}, SimpleNamespace(), facts) for k in ("x", "y"))
   assert math.isclose(x, 0.45 - 0.20) and math.isclose(y, -0.02 + 0.163), (x, y)   # the numbers, not the constant
   assert "spot(92)" not in library.entries["lay_fork"].source.split("reach(", 1)[1]
+
+
+@pytest.mark.parametrize("look, followed", [
+  ((0.0, 0.0), True), ((0.2, -0.2), True),     # flat, and tilted 16 deg
+  ((0.3, 0.2), False), ((0.71, 0.59), False),  # tilted 21 deg, and the 67 deg one that was followed 3.2 cm off
+  (None, False)])                              # missed
+def test_the_shelf_fork_is_aimed_by_whether_its_last_look_was_followed(monkeypatch, look, followed):
+  """The put-down stops 2 cm short of the fork's place on purpose, which
+  cancels only where the run's last look at the fork, the hand over it,
+  missed and left the fork ahead of the hand in the jaws; followed, the fork
+  landed 1.8 cm too near the robot (SimNotes, "The fork's aim follows its
+  last look"). Off the reference's own source, run by the language: the hand
+  goes to the fork only where that look reads it flat, and is then put down
+  `SHELF_FORK_SEEN_AT` short of the card, else `PASS_FORK_AT`'s."""
+  from types import SimpleNamespace
+  from pluggybot.challenge import solutions
+  from pluggybot.lifecycle import HUMANOID_HOME, world_facts
+  from pluggybot.procedure import axes, lang
+  from pluggybot.procedure import library as lib
+  facts = world_facts(HUMANOID_HOME)
+  library = lib.Library(facts)
+  for source in (*solutions.LIBRARY["set_table_shelf"], solutions.PROCEDURES["set_table_shelf"][2]):
+    library.define(solutions._def_name(source), source)
+  body = library.entries["lay_fork"].procedure.body
+  seen = {"x": 0.45, "y": 0.2, "nx": (look or (0, 0))[0], "ny": (look or (0, 0))[1]}
+  for k in seen:
+    monkeypatch.setitem(axes.SENSORS, f"spot.{k}", SimpleNamespace(read=lambda life, k=k: seen[k]))
+  env, went = {"gz": 0.99}, []
+
+  def value(expr):
+    return lang._eval(expr, env, SimpleNamespace(), facts)
+
+  def walk(stmts):
+    for st in stmts:
+      if st[0] == "set":
+        env[st[1]] = value(st[2])
+      elif st[0] == "call":
+        went.append(st[1])
+      else:
+        assert st[0] == "if", st
+        for cond, then in st[1]:
+          if cond[0] == "try":
+            assert cond[2][1] == "spot" and not cond[1], cond
+            held = look is not None
+          else:
+            held = lang._truth(value(cond))
+          if held:
+            walk(then)
+            break
+  pick, put = [i for i, st in enumerate(body) if st[0] == "verb" and st[1] == "reach"]
+  lower = next(i for i in range(pick, put) if body[i][:2] == ("verb", "pull"))
+  walk(body[pick + 1:lower])
+  assert went == (["go"] if followed else []), went
+  short = solutions.SHELF_FORK_SEEN_AT if followed else solutions.PASS_FORK_AT[0]
+  assert abs(value(body[put][2]["x"]) - (0.45 - short)) < 1e-12
+  assert solutions.SHELF_FORK_SEEN_AT == 0.18 and solutions.PASS_FORK_AT[0] == 0.20
 
 
 def test_the_shelf_fork_steps_left_where_its_put_down_goes_past_the_shelf_s_line(monkeypatch):

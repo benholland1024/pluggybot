@@ -255,21 +255,23 @@ reference is `evaluation/CLAUDE.md`'s.
   m, the pass's too since the loop of 11-30: aimed 0.17-0.18 m and unstepped,
   18 of 83 failed, its pull down out of reach or the stance turning under it),
   and is held to that line again after its step, with one more (a step goes
-  about half its way: `SHELF_FORK_STEP`), ⚠ no look at the fork with the hand
-  over it, the pass's neither (read, in 322 of 582 flights, it moved the hand
-  onto the fork, often past it: 18 of those lay past the grade's 2.5 cm, the
-  kitchen's 6 in spite of an aim of its own, and none of the others; #837,
-  SimNotes, "No look at the fork with the hand over it"), and ⚠ a put-down waits
-  on its hand reading held (from the hanging arm the reach fell). ⚠ ITS BAR (the
-  pass's) IS MET, BOTH HALVES: 24 of 32 over the tour and 27 of 32 on 32 draws
-  sealed by bd98064e, no fall -- the bar's 24 round 10's own flights replayed,
-  the sealed 27 round 10's too on a kind pool, its own gain +8 -0 over 256 fresh
-  draws (SimNotes has each round); ⚠ ON THE RELEASE TREE, WITH THE PASS'S TWO
-  LEVERS,
+  about half its way: `SHELF_FORK_STEP`), ⚠ goes 0.18 m short of the card where
+  the last look at the fork, the hand over it, read it flat and was followed,
+  else 0.20 (`SHELF_FORK_LOOK`; ⚠ THE PASS'S RUN TAKES NO SUCH LOOK and goes
+  0.20 always: there the look moved the hand onto the fork, often past it, and
+  12 of the 207 forks it read lay past the grade's 2.5 cm, none of the 84 it
+  missed; the shelf's keeps it, for its run already aims by whether the hand
+  followed it, and lost jobs flown without it; #837, SimNotes, "The fork's aim
+  follows its last look"), and ⚠ a put-down waits on its hand
+  reading held (from the hanging arm the reach fell). ⚠ ITS BAR (the pass's) IS
+  MET, BOTH HALVES: 24 of 32 over the tour and 27 of 32 on 32 draws sealed by
+  bd98064e, no fall -- the bar's 24 round 10's own flights replayed, the sealed
+  27 round 10's too on a kind pool, its own gain +8 -0 over 256 fresh draws
+  (SimNotes has each round); ⚠ ON THE RELEASE TREE, WITH THE PASS'S TWO LEVERS,
   IT MEETS ITS BAR AGAIN: 25 and 25 of 32 sealed by 11240b13, no fall
   (SimNotes, "Round 12"; its slowest pass 603 s, past three times its minutes'
-  580 s: Ben's call), ⚠ that count flown with that look, before #837 left it out
-  (its own, on fresh draws, is owed): 29 minutes, 163 points,
+  580 s: Ben's call), ⚠ that count flown on the fork's old aim, always 0.20 m
+  (`SHELF_FORK_LOOK`'s owes its own on fresh draws): 29 minutes, 163 points,
   25.164 Wh from the dearest station, offered (Ben's word of 11-30) -- the
   dearest job, which sizes the tests' pack (`humanoid.world.DEMO_WH`, 50 Wh); the plate's wall is #771 -- ⚠
   on the served plate the reference cannot steer the pinch that lets a heavy

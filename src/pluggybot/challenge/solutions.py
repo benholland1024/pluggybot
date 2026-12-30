@@ -422,11 +422,13 @@ PASS_CUP_AT = (0.081, 0.24)
 #: ⚠ The fork's has its grip in it: the reach comes to rest 0.6-1.0 cm short
 #: of the handle's middle, the fork creeps on through the jaws on the walk, and
 #: at the let-go it sits a median 1.3 cm ahead of the hand, which is put down
-#: short of the fork's place for that. SO NO LOOK AT THE FORK WITH THE HAND
-#: OVER IT, on either trip: where it read, in about half the flights, it moved
-#: the hand onto the fork, often past it, and this aim laid the fork too near
-#: the robot (18 of 322 past the grade's 2.5 cm, none of the 260 where it missed;
-#: #837; SimNotes, "No look at the fork with the hand over it").
+#: short of the fork's place for that. SO THE PASS'S RUN TAKES NO LOOK AT THE
+#: FORK WITH THE HAND OVER IT, and this is its one aim: where that look read, it
+#: moved the hand onto the fork, often past it, and this aim then laid the fork
+#: too near the robot (12 of 207 past the grade's 2.5 cm, none of the 84 where
+#: it missed). The kitchen's shelf keeps the look, for its run already aims by
+#: whether the hand followed it (`SHELF_FORK_LOOK`; #837; SimNotes, "The fork's
+#: aim follows its last look").
 PASS_PLATE_AT = (0.20, 0.073)
 PASS_FORK_AT = (0.20, 0.163)
 #: Where the fork's pull-back off the pass ends, m ahead, in one pull: one
@@ -883,7 +885,8 @@ PASS_LIBRARY, PASS = _pass_job()
 #:    cup's re-set slid on the table (`PASS_CUP_SLIDE`), since round 12;
 #:  - the fork's put-down stepped toward the middle first past the shelf's own
 #:    line, `SHELF_FORK_PUT`, and held to it again after its step
-#:    (`SHELF_FORK_STEP`);
+#:    (`SHELF_FORK_STEP`), and aimed by whether its last look at the fork was
+#:    followed, a look the pass's run does not take (`SHELF_FORK_LOOK`);
 #:  - no plate turn after the walk (`PASS_PLATE_TURN`'s reason is the pass's
 #:    `face`, which stopped short turning the other way).
 SHELF_TO = '''def to_shelf(s, t, a, b):
@@ -1047,6 +1050,31 @@ SHELF_FORK_STEP = ('''  if read("spot.y") + %(fork_at_b)s > %(fork_left)g:
       if not spot(93):
         spot(93)
 ''')
+#: The fork's put-down is aimed by whether the run's last look at the fork, the
+#: hand already over it, was followed (#837; SimNotes, "The fork's aim follows
+#: its last look"). `PASS_FORK_AT`'s 0.20 m stops the hand 2 cm short of the
+#: fork's place on purpose, which cancels only where that look missed and the
+#: fork sits 1.3 cm ahead of the hand in the jaws. Followed, `go` puts the hand
+#: on the fork, and it is put down `SHELF_FORK_SEEN_AT` short of the card.
+SHELF_FORK_SEEN_AT = 0.18
+#: ...and the look is followed only where it reads the fork flat: the tag's
+#: normal's level part, squared, under this (18 deg). One read 68 deg tilted
+#: stood 3.2 cm off, and the hand went there.
+SHELF_FORK_FLAT = 0.1
+#: The look, put in where the pass's run takes none: between its reach over the
+#: fork and its pull down to it. ⚠ The pair looks for those two lines side by
+#: side: with anything between them, such as the look put back into the pass's
+#: own run, it finds nothing and the import fails (`_shelf_job`).
+SHELF_FORK_LOOK = ('''  reach("left", px, py, gz + 0.06, 0.5 * c, 0.5 * e, -0.866, e, -c, 0)
+  pull("left", 0, 0, -1, 12, read("left.z") - gz, give=0)
+''', '''  reach("left", px, py, gz + 0.06, 0.5 * c, 0.5 * e, -0.866, e, -c, 0)
+  k = %(fork_at_a)s
+  if spot(92):
+    if read("spot.nx") * read("spot.nx") + read("spot.ny") * read("spot.ny") < %(fork_flat)g:
+      go("left", read("spot.x"), read("spot.y"), gz + 0.06, 20, 0)
+      k = %(fork_seen_at)s
+  pull("left", 0, 0, -1, 12, read("left.z") - gz, give=0)
+''')
 #: Each shelf run's put-down only while its hand still holds the piece, the
 #: run ended otherwise: after the step at the table let the plate go, the
 #: put-down's reach from the hanging arm bowed the robot 1.10 rad and it fell.
@@ -1058,8 +1086,9 @@ SHELF_HELD = '''  if read("%s.held") < 0.5:
 #: cup's and the fork's looks (the fork's after `near` and after its
 #: pre-pose, and `near`'s own where all three miss), the cup's retries and
 #: its re-set slid as the pass's is (`PASS_CUP_SLIDE`), each thin piece's
-#: stow before the walk, the fork's put-down held to its line after its step,
-#: and each put-down's check that its piece is still held.
+#: stow before the walk, the fork's last look put in and its put-down aimed by
+#: it, that put-down held to its line after its step, and each put-down's check
+#: that its piece is still held.
 SHELF_FROM_PASS = {
   "cup": (("  to_pass(-0.10)\n", "  to_shelf(%(cup_s)g)\n"),
           ("  to_place(%(cup_facing)g)\n", "  to_place(%(cup_facing)g)\n" + SHELF_HELD % "right"),
@@ -1145,7 +1174,8 @@ SHELF_FROM_PASS = {
             "      if not step(x, y):\n        pass\n"
             "  if not spot(92):\n    if not step(0, 0, %(look_turn)g):\n      pass\n    spot(92)\n"),
            ("  to_place(%(facing)g)\n", "  to_place(%(facing)g)\n" + SHELF_HELD % "left"),
-           SHELF_FORK_STEP,
+           SHELF_FORK_STEP, SHELF_FORK_LOOK,
+           ('read("spot.x") - %(fork_at_a)s, ', 'read("spot.x") - k, '),
            ('  move("left_shoulder_roll", 0.9)\n  move("left_elbow", 1.4)\n',
             '  move("left_shoulder_roll", %(left_roll)g)\n  move("left_elbow", %(left_elbow)g)\n'),
            ('  if spot(92):\n    px = read("spot.x")\n    py = read("spot.y")\n',
@@ -1187,6 +1217,7 @@ def _shelf_terms() -> dict:
                 "shelf_fork_left": SHELF_FORK_LEFT,
                 "fork_edge": SHELF_FORK_EDGE, "stow_n": SHELF_FORK_STOW_N,
                 "shelf_fork_put": SHELF_FORK_PUT,
+                "fork_seen_at": _aim(SHELF_FORK_SEEN_AT), "fork_flat": SHELF_FORK_FLAT,
                 "stow_z": SHELF_STOW_Z, "stow_above": round(SHELF_STOW_Z + 0.01, 4),
                 "cup_slide_up": PASS_CUP_SLIDE_UP})
   return terms
