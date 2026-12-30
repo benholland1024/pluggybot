@@ -14973,11 +14973,12 @@ bin on the floor beyond the table's south-east corner, by our reference
 - **A piece is placed best by a look at its own tag from the hover; without
   one, by the reach's reckoning of the stance's move (`reach.dx`, `reach.dy`,
   `reach.turn`), never uncorrected -- though that move reads the reach's bow
-  as the feet moving (#803).** On four dev draws from the set-out's
-  start, the cup's tag read from the hover over it every time, and that look
-  put the cup within 0.5-3.2 mm of the truth, where the reckoning put it 3-9
-  mm off and no correction 2-4 mm. The cup's jaws have 1 cm a side (a 70 mm
-  cup in 90 mm jaws). Over the tour it is otherwise: a cup whose look from the
+  as the feet moving (#803).** ⚠ The cup goes 1.2 cm to the right of the place
+  so reckoned ("The cup whose look read nothing"). On four dev draws from the
+  set-out's start, the cup's tag read from the hover over it every time, and
+  that look put the cup within 0.5-3.2 mm of the truth, where the reckoning put
+  it 3-9 mm off and no correction 2-4 mm. The cup's jaws have 1 cm a side (a 70
+  mm cup in 90 mm jaws). Over the tour it is otherwise: a cup whose look from the
   hover read was placed 34 times of 39, one whose look read nothing and was
   aimed uncorrected 0 of 17 (rounds 9-10); and the plates, which have no look
   of their own there, were placed less often unreckoned than reckoned (29 and
@@ -19474,6 +19475,45 @@ turned bow on its way (#795). Neither came in the 16 home flights (set-outs
 began in. The stance's turn is left as it is: over the lid the near jaw then
 clears the cup by about 5 mm (sd 3-4; centred, it would be 10), where before it
 cleared it by none.
+
+## The cup whose look read nothing (issue #837, lane B, B126 and E4)
+
+Our program that clears a table takes the cup last: the open left hand stands
+over it, the colour camera looks at its tag once more, and the hand goes down
+where that look puts it. In 87 of 300 development flights the look read nothing
+(mostly with the waist turned 45 deg by the far reach: "Clearing a table"), and
+the hand went where the reach's reckoning puts the cup. In 19 of the 87 it was
+held back on the way down, a jaw on the lid, and every one of those cups was
+lost. Where the look read (194 flights) none was held back.
+
+**The hand came down to the left of the cup.** The aim is fixed as the reach
+ends, and the feet go on turning left under the robot: 1.3 deg in the 3 s until
+the jaws are at the cup, in every one of 86 flights recorded for scoring (no
+rule reads it). Half a metre ahead that is 1.2 cm, where the open jaws leave the
+cup 1.0 cm a side. The reckoning adds 0.2 cm the same way; the hand itself was
+where it was sent, to 0.2 cm.
+
+**What is true now**: where that look reads nothing, and only there, the cup is
+aimed 1.2 cm further to the robot's right (`solutions.CLEAR_TAKE`). Flown on
+the 87, no hand was held back, no jaw touched a cup before the hand closed, and
+81 jobs passed where 63 had: 18 won, none lost, no fall. (The one cup still lost
+was gone from its place before the hand came.) As the jaws pass the lid the cup
+stands 0.2 cm to the hand's right on the average, at the least 0.6 cm from the
+left jaw and 0.3 from the right. Thirteen flights whose look read were the same
+flights as before.
+
+⚠ The 1.2 cm is this take's own, never a rule for a hand: it is how fast the
+feet turn, times the seconds until the touch, times the distance ahead. A slower
+way down, another reach or the other hand has its own. `stance.heading` follows
+the turn to 0.2 deg, so a program could measure it instead: untried.
+
+⚠ Where the look reads, the feet turn after it all the same: the cup then stands
+0.8 cm to the hand's right (13 flights), and in 4 of them a jaw touched it on
+the way down, and slid past.
+
+Also flown, not kept: the hand brought in level from 9 cm short of the cup won
+16 jobs and lost 1, with no fall, but a jaw pushes the cup ahead of it, and
+three cups were at fault, the one already gone among them.
 
 ## A lift that finds no way up (issue #837, lane C, C113-C117)
 
