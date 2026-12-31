@@ -369,10 +369,9 @@ def _put_aside(s, t):
 @pytest.mark.parametrize("ended", [
   _asked_a_step, _asked_one_between_two_frames, _put_elsewhere, _put_aside,
   lambda s, t: s.monkeypatch.setattr(s.mi, "maps", lambda: False),
-  lambda s, t: s.monkeypatch.setattr(s.mi, "placing", placing.Window(s.mi.grid, (0.0, 0.0), 1.0, t, s.mi.walked_m)),
   lambda s, t: s.monkeypatch.setattr(s.mi, "plugged_in", lambda: True),
   lambda s, t: s.body.start_at(0.0, 0.0, 0.0)],
-  ids=["a step asked", "a step between two frames", "put elsewhere", "put aside", "off its feet", "being placed", "plugged in",
+  ids=["a step asked", "a step between two frames", "put elsewhere", "put aside", "off its feet", "plugged in",
        "stood up"])
 def test_what_ends_a_stand_drops_its_faces(stood, monkeypatch, ended):
   """...and what they had read and no look had taken out yet with them."""
@@ -386,6 +385,18 @@ def test_what_ends_a_stand_drops_its_faces(stood, monkeypatch, ended):
   # ...and the next stand's are its own: the wall where it is seen now
   for k in range(2, 6):
     assert stood.look(t + k, 0.97) == x
+
+
+def test_being_placed_after_a_fall_ends_no_stand(stood):
+  """Up from a fall it stands for minutes at a counter with a placing window
+  open, its feet sliding as any other's. ⚠ What the window saw stays where it
+  was: laid before the slide, at a belief that was right."""
+  mi = stood.mi
+  mi.placing = placing.Window(mi.grid, (0.0, 0.0), placing.WIDE_HALF_M, mi.walked_m)
+  mi.placing.add(np.array([[1.0, 0.0]]))
+  t = _three(stood)
+  assert stood.look(t, 0.97) == pytest.approx(0.01, abs=5e-4)
+  assert np.array_equal(mi.placing.points, [[1.0, 0.0]]) and not mi.placing.moved.any()
 
 
 def test_a_stand_begins_half_a_second_after_the_last_step(stood):

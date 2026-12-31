@@ -352,8 +352,8 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   where the belief was, a wall stood a second time beside the way, where
   nothing clears it); the next frames lay again only what is in view. ⚠ So an
   obstacle first laid in the window stops the walk and the plan comes back
-  through it, until the window's bound (`placing.BOUND_S` 60 s or `BOUND_M` 10
-  m walked) or the walk's own `STAGNATION_S` (10 s, no map growth while the
+  through it, until the window closes (after 4 m of walk at the least, 10 at
+  the most) or the walk's own `STAGNATION_S` (10 s, no map growth while the
   fold is held) ends it.
 - ⚠ **A window's wall point stands above the frame's OWN floor, never above
   the IMU's level** (`placing.above_floor`, in `_placing_step` alone): a
@@ -382,11 +382,22 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   get-up**, applied only where `placing.typical` reads the get-up as that
   kind off the robot's own IMU and clock (`_fallen_at`, set in `_fell`),
   never off the fall row; its numbers are draws 0-9's, never a judgment's.
-- ⚠ It closes when both ways are fixed, at a station's look (one that agrees,
+- ⚠ **It ends by METRES walked, never by a clock, and two ways fixed end
+  nothing** (C148): from `AGAIN_M` (4 m) on, its second look fits all it saw
+  from where the window opened, as if no way had been fixed (`Window.fit`'s
+  `again`), and is taken only where it fixes both ways at once; else `BOUND_M`
+  (10 m) ends it as it stands. A served robot up from a fall stands 5-11 min
+  for its mind before one view: 60 s ended every window there unplaced, and a
+  way the first wall fixed wrong was never judged again (53 falls: 26 ended
+  over 0.30 m off, 8 now). ⚠ Metres its legs walked: neither the fall's turn
+  and the get-up's move (2 m as a fold counts them) nor a fix's jump
+  (`_walked_here`). ⚠ One definition of the bound (`Window.ends`), read where
+  frames are fitted and as the robot stands (`_hold_step`: a hand's work fits
+  none). ⚠ An open window ends no stand: the place and the heading
+  are held in it. It closes too at a station's look (one that agrees,
   `HumanoidBody._fix_at`'s no-move branch; one that moves the belief, through
-  `forget_map`, or closed where it keeps the map), or at its bound
-  (`BOUND_M`, `BOUND_S`), and the map is laid
-  again. A second fall closes it (`fell`) and opens it afresh, and a warp
+  `forget_map`, or closed where it keeps the map). However it closes, the map
+  is laid again. A second fall closes it (`fell`) and opens it afresh, and a warp
   (`HumanoidBody.start_at`: `unclip` keeps the map) closes it and forgets
   the fall it read: its points were placed at the old belief. ⚠ None opens
   over a map with fewer wall cells round it than `MIN_ON_WALLS` (the move

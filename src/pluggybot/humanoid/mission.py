@@ -492,6 +492,9 @@ DEPTH_PERIOD = 0.2
 #: The judge's casts kept for an instrument to read (`HumanoidMission.
 #: judge_log`): an hour of them at the LIDAR's 10 Hz.
 JUDGE_KEPT = 36_000
+#: ...and the placing window's entries (`HumanoidMission.placing_log`), one a
+#: fit, a second at the most: the last hour's of a stand with one open.
+PLACING_LOG_MOST = 3_600
 #: A turn the walls make of the belief's heading this large or larger is a
 #: belief event (#837, cameras only): every frame's would be five rows a
 #: second, and the gyro's offset alone turns it a degree in 20-60 s.
@@ -2024,7 +2027,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     off its IMU: the seconds since the count, the gyro's turn, the lean at the
     count), and a window opened round where that puts it -- the typical's
     narrow, any other's wide round where the fall began -- in which its frames are fitted
-    to the map the fall left, and none laid in, until both ways are fixed, a
+    to the map the fall left, and none laid in, until its second look places it, a
     station fixes it, or the bound (`_placing_step`); none where that map
     holds too little wall round it to fit (`placing.MIN_ON_WALLS`). A second
     fall closes one open and opens it afresh."""
@@ -2045,18 +2048,26 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       x, y = x + dx, y + dy
     entry["after"] = [round(x, 4), round(y, 4)]
     win = placing.Window(self.grid, (x, y), placing.TYPICAL_HALF_M if kind else placing.WIDE_HALF_M,
-                         t, self.walked_m)
+                         self._walked_here())
     entry["walls"] = win.walls
     self.placing_log.append(entry)
     self.placing = win if win.walls >= placing.MIN_ON_WALLS else None
     self._placing_low = None if self.placing is None else self.low.copy()
 
+  def _walked_here(self) -> float:
+    """`walked_m` as the next frame's fold has it with the belief where it is
+    (`_count_walk`): a window's metres begin there, and a fit's move of the
+    belief moves where they began. ⚠ Counted from `walked_m` itself, the fall's
+    turn and the get-up's move were 2 m of its walk."""
+    gone = 0.0 if self._walk_from is None else walk_between(self._walk_from, self.pose)
+    return self.walked_m + (gone if gone > WALK_GRAIN_M else 0.0)
+
   def _placing_step(self, points: np.ndarray) -> None:
-    """A level frame's wall points into the open window, at the belief; a
-    fit once in `FIT_EVERY_S`, the belief moved along the ways it fixes (a
-    `relocated` belief event, as the LIDAR's matcher's), a narrow window
-    widened where its best lands on its edge, and the window closed once
-    both ways are fixed or at its bound."""
+    """A level frame's wall points into the open window, at the belief; once
+    in `FIT_EVERY_S` a fit (`_placing_look`), which moves the belief along each
+    way it fixes, and from `placing.AGAIN_M` of walk on the second look before
+    it, which ends the window as it is taken; else the bound does. ⚠ BOTH WAYS
+    FIXED BEFORE THAT END NO WINDOW: the first walls seen fixed them."""
     win, t = self.placing, float(self._frame_t)
     x, y, th = self.pose
     # ...above the frame's own floor (`placing.above_floor`): above the IMU's
@@ -2065,34 +2076,56 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     if len(wall):
       c, s = math.cos(th), math.sin(th)
       win.add(np.stack([x + c * wall[:, 0] - s * wall[:, 1], y + s * wall[:, 0] + c * wall[:, 1]], axis=1))
+    placed = False
     if win.due(t):
-      half = win.half_m
-      fit = win.fit(t, about=(x, y))
-      if fit is not None:
-        d = fit.correction()
-        fixed = [e for e, _, _, f in fit.ways if f]
-        if fixed:
-          self._set_pose(x + float(d[0]), y + float(d[1]), th)
-          win.placed(d, fixed)
-          # ⚠ ...and what the window laid at the belief as it was goes: beside the
-          # way no floor point clears it, and no plan sees it (`_plan_low`)
-          if self._placing_low is not None and np.abs(d).max() > self.grid.resolution / 2:
-            self.low[...] = self._placing_low
-          self.belief_event("relocated", (x, y, th), inliers=int(fit.n))
-        elif fit.edge and win.half_m < placing.WIDE_HALF_M:
-          win.widen()
-        self.placing_log.append({
-          "t": round(t, 3), "kind": "fit", "n": int(fit.n), "score": round(float(fit.score), 4),
-          "edge": bool(fit.edge), "halfM": half, "widened": win.half_m > half,
-          "offset": [round(float(v), 3) for v in fit.offset], "turnDeg": round(math.degrees(fit.turn), 2),
-          "ways": [[round(float(e[0]), 3), round(float(e[1]), 3), round(sd, 3), rival, f]
-                   for e, sd, rival, f in fit.ways],
-          "before": [round(x, 4), round(y, 4)], "after": [round(v, 4) for v in self.pose[:2]],
-          "truth": [round(v, 4) for v in self.true_pose()[:2]]})
-    if len(win.fixed) >= 2:
+      placed = win.again(self.walked_m) and self._placing_look(t, again=True)
+      if not placed and len(win.fixed) < 2:
+        self._placing_look(t)
+    if placed:
       self._close_placing("placed")
-    elif win.ends(t, self.walked_m):
+    elif win.ends(self.walked_m):
       self._close_placing("bound")
+
+  def _placing_look(self, t: float, again: bool = False) -> bool:
+    """One fit of the open window, and the belief moved along the ways it
+    fixes (a `relocated` belief event, as the LIDAR's matcher's): whether it
+    fixed any. `again`: the second look (`placing.AGAIN_M`), the belief put
+    where it lies from where the window opened, ⚠ both ways at once or not at
+    all. A narrow window whose best lies on its edge widens."""
+    win, half = self.placing, self.placing.half_m
+    x, y, th = self.pose
+    fit = win.fit(t, about=(x, y), again=again)
+    if fit is None:
+      return False
+    fixed = [e for e, _, _, f in fit.ways if f]
+    if again and len(fixed) < 2:
+      fixed = []
+    if fixed:
+      d = fit.correction()
+      if again:
+        d, win.fixed = d - win.moved, []
+      walked = self._walked_here()
+      self._set_pose(x + float(d[0]), y + float(d[1]), th)
+      win.placed(d, fixed)
+      win.walked0 += self._walked_here() - walked        # ...a jump is no metre walked
+      # ⚠ ...and what the window laid at the belief as it was goes: beside the
+      # way no floor point clears it, and no plan sees it (`_plan_low`)
+      if self._placing_low is not None and np.abs(d).max() > self.grid.resolution / 2:
+        self.low[...] = self._placing_low
+      self.belief_event("relocated", (x, y, th), inliers=int(fit.n))
+    elif fit.edge and win.half_m < placing.WIDE_HALF_M:
+      win.widen()
+    self.placing_log.append({
+      "t": round(t, 3), "kind": "fit", "again": again, "n": int(fit.n), "score": round(float(fit.score), 4),
+      "edge": bool(fit.edge), "halfM": half, "widened": win.half_m > half,
+      "offset": [round(float(v), 3) for v in fit.offset], "turnDeg": round(math.degrees(fit.turn), 2),
+      "ways": [[round(float(e[0]), 3), round(float(e[1]), 3), round(sd, 3), rival, f]
+               for e, sd, rival, f in fit.ways],
+      "before": [round(x, 4), round(y, 4)], "after": [round(v, 4) for v in self.pose[:2]],
+      "truth": [round(v, 4) for v in self.true_pose()[:2]]})
+    # ...an instrument's list, bounded: a stand of hours fits once a second
+    del self.placing_log[:-PLACING_LOG_MOST]
+    return bool(fixed)
 
   def _close_placing(self, why: str) -> None:
     """The window closed: its frames laid in again from the next -- and the
@@ -3829,9 +3862,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     it never moved is the flight without it, to the last digit.
 
     ⚠ The stand is over, and its faces dropped, at a step asked, off its feet
-    (`maps`), while it is being placed after a fall (`placing`), and where
-    anything else moves its place (a station's fix, a stand-up:
-    `odo.corrected`). With its plug in its place is its station's: its dock
+    (`maps`), and where anything else moves its place (a station's fix, a
+    placing window's, a stand-up: `odo.corrected`) -- ⚠ never for a placing
+    window being open: it reads no map, and a robot up from a fall stands for
+    minutes with one. With its plug in its place is its station's: its dock
     and its unplug read the creep of a charge by it (`HumanoidBody._fix_at`),
     and nothing is held. ⚠ What the last look read and left, up to two
     thirds of the slide it saw, is let go with the faces, and what the body
@@ -3841,13 +3875,14 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     if self._frame_t <= hold.read_t:
       return
     hold.read_t = float(self._frame_t)
-    if self.placing is not None and self.placing.ends(hold.read_t, self.walked_m):
-      # ...a window's end too: read where its frames are fitted alone, it
-      # stood open all through a hand's work, which books no step
+    if self.placing is not None and self.placing.ends(self.walked_m):
+      # ...a window's end too: read where its frames are fitted alone, a walk
+      # whose last look passed it left it open all through a hand's work,
+      # which books no step
       self._close_placing("bound")
     t = float(self.data.time)
     if (t - self.last_motion_t < facehold.STOOD_S or not self.maps()
-        or self.placing is not None or self.plugged_in()):
+        or self.plugged_in()):
       hold.drop()
       return
     hold.of(self._stand_key())
