@@ -17619,7 +17619,9 @@ hangs over the camera there stands over something seen that reaches the number.
 | 90 hand jobs: far, kitchen, shelf, checkout, door | 81 won, no fall | 82 won, no fall; 86 flights the same to the digit, in the other four a look's bow cut, six times in all |
 
 So our own programs hardly meet the rule: they stand further off. The falls came
-in the robots' own, which creep up on a shelf in short steps.
+in the robots' own, which creep up on a shelf in short steps. A charge does not
+meet it either: seven dockings (`station_spike.py --approach`) are the same to the
+digit from either number.
 
 ⚠ It holds a step and a look, never a hand's posture: a `reach` that bows the
 head into a top board still can (one of 140 shelf jobs fell so). ⚠ What the
