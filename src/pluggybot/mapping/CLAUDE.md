@@ -52,7 +52,10 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   stays until a ray passes through its cell, ⚠ nearer than a bearing's first
   return (the blind strip: about 0.57 m ahead of the pelvis) a cell is freed
   by rays passing over it, never measured, and a wall there never cleared,
-  and ⚠ another robot's pixels never reach it (the sim's word); `plan_frontier`
+  and ⚠ the points found to be another robot's (`_found_peers`: a body's shape
+  near where it says it is, never the sim's word) never reach it, while one
+  farther off its word than the gate is laid in as walls (SimNotes, "The other
+  robot by camera"); `plan_frontier`
   reads the planning grid (`only-near` before any floor is freed); and
   `_walls()` is keyed on the frame folded, never `_next_scan`, which no scan
   moves.
@@ -219,29 +222,36 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   the frame the place hold reads, bowed or level, never one a booked look took:
   without it the gyro's offset ran a working stand 12 deg off. ⚠ A turn the
   offset explains (`_ran_on`: `imu.BIAS_MAX` times the time since the heading
-  was put right, `WallHeading.right_t`, or a step was asked, `RAN_ON_MAX_RAD` 1
-  deg at most) is a DRIFT TAKEN BACK (`odo.take_back`, into `odo.offset`), never
-  a correction: ⚠ what is counted in `odo.corrected` is summed by every near
-  memory, which empties at 3 deg of it in small turns as in one. A larger one is
-  a correction, counted. ⚠ Such a look opens no doubt (`see(doubting=)`: a
-  door's leaf stood before for three seconds would turn the belief), and with no
-  wall in view nothing moves: no drift is guessed.
-- ⚠ **With its plug in, and only then, a run of `PLUGGED_RUN_M` (0.5 m) is a
-  wall** (D50; `see(least=)`): the balancer creeps the body round until no
-  longer one is in view, the heading hold takes the creep for its gyro's
-  offset, and the belief stood 1.4-7.7 deg off after 25 minutes (0.1-0.4 with
-  it). ⚠ Within the gate alone (outside it it is `short`, and opens no doubt),
-  only where no run of `RUN_MIN_M` speaks, and it teaches no axes: a cart's
-  side, an open leaf or the other robot's front 4 deg askew turns nothing. ⚠
-  The gate keeps them out only while walls are taken: with none in view it is
+  was put right, `WallHeading.right_t`, or a step was asked, `RAN_ON_MAX_RAD`
+  0.5 deg at most: it moves a hand on its way in one tick) is a DRIFT TAKEN
+  BACK (`odo.take_back`, into `odo.offset`), never a correction: ⚠ what is
+  counted in `odo.corrected` is summed by every near memory, which empties at 3
+  deg of it in small turns as in one. A larger one is a correction, counted. ⚠
+  The place hold reads the pose AFTER that turn, or gives the old heading back
+  as a correction. ⚠ Such a look opens no doubt (`see(doubting=)`: a door's leaf
+  stood before for three seconds would turn the belief), and with no wall in
+  view nothing moves: no drift is guessed.
+- ⚠ **As it stands with its plug in, and only then (never in the step back that
+  pulls it out), a run of `PLUGGED_RUN_M` (0.5 m) is a wall** (D50;
+  `see(least=)`): the balancer creeps the body round until no longer one is in
+  view, the heading hold takes the creep for its gyro's offset, and the belief
+  stood 1.4-7.7 deg off after 25 minutes (0.1-0.4 with it). ⚠ Within
+  `GATE_MIN_RAD` alone, however wide the gate (outside it it is `short`, and
+  opens no doubt), only where no run of `RUN_MIN_M` speaks, and it teaches no
+  axes: a cart's side or an open leaf turns it by a degree at most, which its
+  station's own wall turns back; the other robot's front is `crooked`. ⚠ A
+  thing of 0.8 m goes through the whole gate, as anywhere: with no wall in view
   4 deg wide after five minutes, 10 after ten.
 - ⚠ **At a plain rest the walls' filter is TOLD its heading is held** (D50;
   `see(held=)`: the heading hold still, no plug in): the error it expects
   stays within `GATE_MIN_RAD`, or what it was, and its gate alone widens. It
   reckoned on with the offset it had wrong while the belief turned by nothing,
   and after 20 min to 2 h with no wall in view the true walls were refused
-  until the next charge. ⚠ `HELD_RAD` never told it in a flight. Plugged in it
-  reckons on: the body creeps there.
+  until the next charge. ⚠ Plugged in it is told that too (`see(plugged=)`),
+  and time passes whatever the heading does: the body creeps there. `HELD_RAD`
+  may tell neither: a heading is the last frame's to the bit where a robot's
+  frames fall on its odometry's ticks (one place of five, kept from one arm's
+  move to the next), and there a charge of 25 minutes ended 0.9-7.6 deg off.
 - ⚠ **It rests on an ASSUMPTION: a building's walls are square to each
   other** (every wall of the served house is, `home/world.py` `_wall_run`, so
   this world cannot refute it). A face off the axes is refused (`off_axis`,

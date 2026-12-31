@@ -178,9 +178,10 @@ LOW_BURN = OCC_THRESH + 2.0
 #: about 0.57 m ahead of the pelvis) cells are freed by rays passing over
 #: them, never measured, as the LIDAR's near rule freed them
 #: (`OccupancyGrid.update`'s `free_from`): nothing measures that floor until
-#: it bows. ⚠ ANOTHER ROBOT IS NO WALL: its pixels never reach a frame's
-#: `points` (`DepthCamera.exclude_robot`, the sim's word until a camera can
-#: tell a robot), so no ray ends on it, nor clears a wall behind it.
+#: it bows. ⚠ ANOTHER ROBOT IS NO WALL WHERE IT IS FOUND: the points that
+#: have a body's shape near where that robot says it is leave the frame
+#: (`_found_peers`, never the sim's word), so no ray ends on it, nor clears a
+#: wall behind it; one farther off its word than the gate is laid in as walls.
 MAP_BIN_RAD = math.radians(1.0)
 #: THE MAP'S WALL FLOOR IN THE CAMERA'S OWN FIGURES (#837's B54; `wall_floor`;
 #: SimNotes, "The D435 at its datasheet's error"): one hit lays a wall, and a
@@ -497,9 +498,11 @@ JUDGE_KEPT = 36_000
 WALLS_TOLD_RAD = math.radians(1.0)
 #: What its gyro ran on by, taken back by a look as it stands
 #: (`HumanoidMission._ran_on`), is no correction up to this at once, rad: past
-#: it, 10 s and more with no wall in view, what its near memories laid
-#: meanwhile may lie too far round to be kept.
-RAN_ON_MAX_RAD = math.radians(1.0)
+#: it, 5 s and more with no wall in view, what its near memories laid
+#: meanwhile may lie too far round to be kept. ⚠ And a turn taken back moves
+#: the command of a hand on its way in ONE TICK (`humanoid.body._Move.carry`):
+#: 4.1 mm at this, 8.2 at a degree, 0.6 its ramp's own.
+RAN_ON_MAX_RAD = math.radians(0.5)
 #: What a flight's row says of it (`HumanoidMission.taken_back`), at first.
 NOTHING_TAKEN = {"turns": 0, "rad": 0.0, "mostRad": 0.0, "corrected": 0}
 
@@ -1066,7 +1069,7 @@ class FloorMemory:
   says where it stands and another how high it is. ⚠ SOMETHING TALL WHOSE FOOT
   A FRAME HELD AND NOT ITS HEAD'S HEIGHT, within those 5 cm of a thing known
   low, IS PASSED LIKE THE LOW THING: not a post alone, a door's leaf or a board
-  0.8 m wide, flat before it, met at a picture's side. A step goes its whole
+  of any width, flat before it, met at a picture's side. A step goes its whole
   length toward it and its pelvis's middle ends about 0.2 m from the leaf
   (`body.STEP_LOW_M`, where a wall is kept `body.STEP_WALL_M` off): its arms
   are not clear of it there). Forgotten where the belief jumps
@@ -1904,7 +1907,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     ⚠ NEVER THE PELVIS'S PLACE OVER THE FEET TURNED BY THE SUMMED TURN: the
     odometry moves the pelvis in the believed heading, and so turned, a bow
     read as the feet moving. A turn corrected while a verb runs leaves that
-    place turned by it, at most the place times the turn (mm). Off the
+    place turned by it, at most the place times the turn: mm, and 3 cm at the
+    widest turn its walls make (10 deg) in the deepest bow. Off the
     odometry's state as it last ticked: nothing read afresh. Under `exact`
     moved as the step's count by height has moved, never the belief's by load
     (`odometry.HeightCount`)."""
@@ -2828,11 +2832,12 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     the gains they set in the model, its senses' noise, its reach (`Reach.
     kept_state`), the depth frame it last took, the plan it last made, its
     clocks, who its LIDAR saw (#675); the grid, the camera's layer and the
-    walls it is kept off as arrays. A periodic save waits for a hand out, a
-    get-up and a step aside (`continuation.Keeper.busy`); a run's end and a
-    stop past its bound save them (#804): a get-up goes on from its
-    driver's state, but a hand's move is a routine's, which the restore
-    ends, and a step aside (`_aside`) is not kept. ⚠ The walker that
+    walls it is kept off as arrays. A periodic save waits for a hand out (one
+    its program left out, `HAND_OUT_S` at most), a get-up and a step aside
+    (`continuation.Keeper.busy`); a run's end and a stop past its bound save
+    them (#804): a get-up goes on from its driver's state, but a hand's move
+    is a routine's, which the restore ends, and a step aside (`_aside`) is
+    not kept. ⚠ The walker that
     sees the ground (not served) keeps no scan: it starts its ground anew,
     as after a fall. ⚠ Nor is the hands' depth cloud's noise kept
     (`HumanoidBody.depth_cloud`, `measure`): nothing served measures until
@@ -3184,6 +3189,11 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     self.knee.forget()
     self.swing.forget()
     self.seen_floor.forget()
+    if self.sensors != "lidar":
+      # ...nor its last picture: a hand's work books no step, so no look may
+      # have read it yet. Read from here, the wall it worked at taught the
+      # building's axes askew, and turned the heading with them (#837)
+      self._frame, self._frame_t = None, -math.inf
 
   def waist_read(self) -> dict:
     """The waist's angle as its driver last read it, bare name -> rad: the
@@ -3831,6 +3841,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     if self._frame_t <= hold.read_t:
       return
     hold.read_t = float(self._frame_t)
+    if self.placing is not None and self.placing.ends(hold.read_t, self.walked_m):
+      # ...a window's end too: read where its frames are fitted alone, it
+      # stood open all through a hand's work, which books no step
+      self._close_placing("bound")
     t = float(self.data.time)
     if (t - self.last_motion_t < facehold.STOOD_S or not self.maps()
         or self.placing is not None or self.plugged_in()):
@@ -3841,9 +3855,12 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       return
     hold.next_t = float(self._frame_t) + facehold.LOOK_S
     points = _held_out(self._frame.points, self._held_drop(HELD_LOW_M))
-    if self._frame_t != self._frame_used_t:
-      self._walls_turn(points, stands=True)
-    found = walls.runs(self._faces(points))
+    # ...its walls' look first, whose runs it reads too; none on a frame a
+    # booked look has read
+    found = (walls.runs(self._faces(points)) if self._frame_t == self._frame_used_t
+             else self._walls_turn(points, stands=True).runs)
+    # ⚠ ...and the pose as the walls left it: the heading before their turn,
+    # given back here, is counted as a correction
     x, y, th = self.pose
     dx, dy = hold.see([r for r in found if walls.judge(r, None) == "wall"], (x, y, th),
                       th - float(self.odo.corrected[2]))
@@ -3855,9 +3872,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
   def _no_jump(self, dx: float, dy: float) -> None:
     """The hold's move of the belief, (dx, dy), as no jump of it: what it
     keeps of what it saw was laid before its feet crept, and is right again
-    where the move puts the belief. Its near memories and the other robots'
-    tracks forget on the SUM of `odo.corrected` since they last read it
-    (`KNEE_JUMP_M`, `peers.BELIEF_JUMP_M`), and a hand's pulls read none of
+    where the move puts the belief, toward the faces it is held by (a creep
+    along one seen alone nothing reads). Its near memories and the other
+    robots' tracks forget on the SUM of `odo.corrected` since they last read
+    it (`KNEE_JUMP_M`, `peers.BELIEF_JUMP_M`), and a hand's pulls read none of
     them: past 10 cm in one stand its trunk was judged against nothing for
     two minutes (#763). So what each last read moves too, and a jump from
     elsewhere is as far off as it was. ⚠ Never the move left out of
@@ -3913,9 +3931,13 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     axis = None if self.walls.unit_bias is None else self._eye_axis()[1]
     ran_on = self._ran_on() if stands else 0.0
     plug = self.plugged_in()
+    # ...half a metre is a wall only as it stands: in the step back that pulls
+    # its plug out, one 1.1 deg askew left the belief 1.2 deg off, and the
+    # whole wall was refused for three seconds
+    stood = float(self._frame_t) - self.last_motion_t >= facehold.STOOD_S
     seen = self.walls.see(self._faces(points, axis), th, float(self._frame_t), (x, y), doubting=not stands,
-                          least=walls.PLUGGED_RUN_M if plug else walls.RUN_MIN_M,
-                          held=self.odo.hold.still and not plug)
+                          least=walls.PLUGGED_RUN_M if plug and stood else walls.RUN_MIN_M,
+                          held=self.odo.hold.still and not plug, plugged=plug)
     if seen.turn and abs(seen.turn) <= ran_on:
       self.odo.take_back(seen.turn)
       r = self.taken_back

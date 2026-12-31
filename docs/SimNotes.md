@@ -1832,7 +1832,8 @@ aside, with no touch and no fall.
   the plan that finds it there, within `PAST_M` of it, and waits while it
   steps off;
 - the way it is asked off is told relative to its body (`make_way`:
-  `Body.from_seen`, then `Body.as_seen`);
+  `Body.from_seen`, then `Body.as_seen`) -- with no LIDAR, relative to where
+  the asker's camera places it (`Body.placed`), against its own word;
 - a dead robot is never waited on, held for or asked;
 - a robot further off than `PAST_M` (3 m) whose disc alone cuts a walk's
   way is planned past (`Navigator._plan_to`); nearer, it is the wall it was;
@@ -4374,9 +4375,10 @@ its day was IDENTICAL through its whole explore (`determinism_spike.py
 --resume-at 1`: 509 state samples to t = 260 s, 2026-11-11). ⚠ A
 test saving on a step every controller's period divides read a fresh reach
 as a kept one: 685 steps are the reach's 5 and the policies' 10 alike, so
-the parity tests save on 687. Never saved with a hand out (`Body.working`):
-a hand's move is a routine's. The walker that sees the ground (not served)
-keeps no scan, and starts its ground anew as after a fall.
+the parity tests save on 687. No periodic save with a hand at work
+(`Body.working`): a hand's move is a routine's; one its program left out is
+saved after `HAND_OUT_S` (Webserver.md). The walker that sees the ground (not
+served) keeps no scan, and starts its ground anew as after a fall.
 
 **A save in the middle of a walk (#780).** The keeper saves inside a step's
 hooks (#749) wherever the day loop is, and a restore begins the loop again at
@@ -10662,7 +10664,8 @@ LIDAR sees, fewer refusals would come where the arms would have passed --
 Ben's later step, if live refusals show it. Whether the minds act on the
 words -- the other hand, a step away, a `tell` -- is the live world's to
 show. And a hand stranded out (a withdraw refused, nothing walking) holds
-the world's saves, as any hand out does (`Keeper.busy`).
+the world's saves, as any hand left out does, two minutes at most
+(`Keeper._left_out`).
 
 ## The cube from the tour (issue #560)
 
@@ -14443,14 +14446,26 @@ OUTWARD, the fingers would have to point to the robot's left to meet its face sq
   label. Taken 15 deg or more askew 6 of 7 were lost, at 13 to 15 one of 3, under 13 none of 35. One held by its corners
   creeps to the pads' tips at 0.18 to 0.32 mm/s, one held square at 0.02 to 0.13. The angle is a sum: the frame's slant,
   how far the robot stands turned right of square, the hand's 5.7 deg inward. The rule saved 4 of the 5 it flew.
-- **The squaring that saw nothing** (`square` in `solutions.STOCK_APPROACH`, both walks'). In 3 of the 45 the second squaring at
-  the cart, the frame 0.35 m ahead, found its code past the picture's left edge and did nothing; the robot stood 12, 11 and
-  7 deg off square at the take, where the 42 others stood 2 in the middle and 9 at most, and 2 of the 3 lost the frame. It
-  now steps 8 cm back, looks once more and squares off that. Flown alone, a text that looked twice at every squaring
-  stepped back in one of its three flights, `far.station.50300` by camera: it then stood square, and was taken 16.3 askew
-  for the hand's turn inward, which the rule takes away. `far.station.50000` by LIDAR passed, 9.8 askew for 18.9, but by
-  the extra looks alone: they made another walk of it from the first squaring on, and its second squaring read the code at
-  once. (The step back itself saved that one in the next flights.)
+- **The squaring that saw nothing** (`square` in `solutions.STOCK_APPROACH`, both walks'). In 3 of the 45 the far walk's
+  second squaring at the cart, the frame 0.35 m ahead, found its code past the picture's left edge and did nothing; the
+  robot stood 12, 11 and 7 deg off square at the take, where the 42 others stood 2 in the middle and 9 at most, and 2 of
+  the 3 lost the frame. It now steps 8 cm back, looks once more and squares off that. Flown alone, a text that looked
+  twice at every squaring stepped back in one of its three flights, `far.station.50300` by camera: it then stood square,
+  and was taken 16.3 askew for the hand's turn inward, which the rule takes away. `far.station.50000` by LIDAR passed, 9.8
+  askew for 18.9, but by the extra looks alone: they made another walk of it from the first squaring on, and its second
+  squaring read the code at once. (The step back itself saved that one in the next flights.)
+- **The shop's walk looks again as well.** In 300 flights its second squaring had been blind in 6, on four set-ups, three
+  of them lost: two frames met 24 deg askew and dropped, one never read again. Its first had been blind in 4, on two
+  set-ups, both lost: the walk ended at its next look. Flown again all six passed, no fall, but the second look ran in
+  three alone (f0ed8741). Those were the old flight to the digit up to the blind squaring, and it read the code:
+  `shelf.hall.50505` by LIDAR met its frame 17.2 deg askew for 23.6 (9.5 of it the frame's own slant),
+  `shelf.start.50512` by LIDAR read and took the frame it had never read again, and `shelf.checkout.50500` by camera,
+  passed before too, stood 2.1 deg off square for 11.7. The other three, all by camera, were new flights from their
+  first step on, every squaring read at once: `shelf.store.50209`, and on 3aca3daa the two whose FIRST squaring had been
+  blind, `shelf.hall.50505` and `shelf.start.50304`. ⚠ So a blind first squaring has not been met with the second look.
+  After a second look the frame stands 0.40 to 0.46 m ahead at the take, for 0.34 to 0.43 in the 293 flights before.
+  (Both walks together, the text as it stands has looked again in 8 flights: it read the code in all 8, and all 8 jobs
+  passed.)
 - **The two together**, on the same 45 set-ups (e5d8611a, its base another first walk): 43 passed for 38, the frame
   down in 2 for 7, no fall, the LIDAR robot 24 of 24. 21 flights were the old ones verb for verb; in 11 the first
   thing that differed was the change, 4 won and none lost: the rule's step in 9, the second look in 2, both by LIDAR
@@ -14461,11 +14476,15 @@ OUTWARD, the fingers would have to point to the robot's left to meet its face sq
   onto the upper board's edge and out of the jaws; `far.store.50001`'s press down sprang up 7 cm in a quarter second
   with the frame, its board reached, and dropped it back onto the board, `shelf.garden.50207`'s way.
 - **The step asked past a step's length** (`solutions.FAR_STEP_IN`, the far walk's alone). The walk steps in twice, to
-  0.62 m of the frame and to 0.35. The look at the floor refused the first in 35 of 652 flights, all by camera, and the
-  second was then asked for all of the way: past the 0.5 m a step goes in 11 of them (0.503 to 0.52), and refused unread.
-  The robot squared and reached from half a metre too far out (`near` steps never ahead to a frame), no posture held its
-  hand there, and all 11 jobs were lost. The second is now asked no longer than a step goes, and from there stops 2 cm
-  short. (A walk whose first squaring is blind too, never met, stands 8 cm further back and stops up to 10 cm short.)
+  0.62 m of the frame and to 0.35. The look at the floor refused the first in 35 of 652 flights, all by camera ("A
+  step's look after `face`"), and the second was then asked for all of the way. 24 of those robots stood 0.70 to 0.82 m
+  from the frame, and it went. The other 11 stood 0.85 to 0.86 m out: asked for 0.503 to 0.514 m, past the 0.5 a step
+  goes, it was refused unread. The robot squared and reached from half a metre too far out (`near` steps never ahead to
+  a frame), no posture held its hand there, and all 11 jobs were lost. The second is now asked no longer than a step
+  goes, which leaves those 11 up to 1.4 cm short. Flown on eada6cd3 by camera, the cap has acted twice: in
+  `far.cart.33401` (its depth told short) by itself, and in `far.lab.50203`, whose first step an instrument refused. Both
+  steps went, 0.50 and 0.48 m by the legs' count, and both jobs passed. (A walk whose first squaring is blind too, never
+  met, stands 8 cm further back and stops up to 10 cm short.)
 - **Tried and left.** The hand turned out to the slant, on the same head: held within 11.5 deg of the frame's face 14 of
   19 passed (3 won, 1 lost), within 5.7 deg 17 of 21 (4 won, 1 lost), its outward reach refused in 11 of the 21. And
   harder pads (`PAD_SOLIMP`'s 0.99 and 0.999 at 0.9999): on a bench they held the frame 60 s at 16 and 18 deg, creeping
@@ -17622,6 +17641,7 @@ plan's lane and task that builds the real answer.
 | a step's stop for another robot's body (`peer_returns`) | the same: the found body's points laid flat from the pelvis | lane B, task 2 |
 | a hand's first look for the other robot (`look_round`) | the same: the newest D435 frame's finding, one taken now if the last is a period old; alone, none. ⚠ A robot first seen in that look is named by nothing (a first sighting is named after three frames running), so the arm keeps off no one (`keep_out`): owed before a deploy, the sighting's own place kept off while its track is untaught | lane B, tasks 2 and 3 |
 | a robot down, resting or dead, kept clear of (`keep_clear`'s `footprint_centre` → `as_seen`) | (a) placed where the camera found it, carried by its word (`Body.placed`), in every posture, never its body; never seen, at its word alone. Under the LIDAR, unchanged: its body | lane B, task 2; a robot beside or behind, task 3 |
+| the way a resting robot is asked off (`make_way`: `from_seen` → `as_seen`) | (a) by the two robots' words: the asker's way against where its camera places the other (`Body.placed`), laid against where that one says it stands. Until 12-31 it went through both bodies' true poses, the last thing that steered by them. Asked by a robot that has not seen it, one whose word is off may step aside too little (#455) | lane D |
 | a step's room at the head's height (`_Room`, `look_scan`) | (a) the step looks first (lane B, round 2): a D435 frame taken where it stands (`_camera_look`), and its walk goes only over a way that frame saw, every cell out to where it would stop plus `STEP_WALL_M` met or passed by a ray at some height (`unseen_along`), and keeps `STEP_WALL_M` off what its arms' memory holds from `OVER_SEEN_Z` (0.93 m) up, taken to go on up to the head (`_camera_over`, `keptOff` `head`); a walk more than 10 deg off the way it then faces is refused before it moves, `unseen` (`STEP_VIEW_RAD`: past it no look sees the way's near edge, and such a step was refused only after its turn had moved it); a step refused at its look says `unseenWalk`, and a look taken off level, which its memories do not keep, sees no way; what a hand holds is no point of the look. ⚠ The house's word: what stands at head height stands over what the camera sees below it; AN OVERHANG BETWEEN 1.26 AND 1.48 M WITH NOTHING UNDER IT IS SEEN BY NO CAMERA OF TODAY'S BUILD (the four shelves' top boards are the only things there, flush over boards it sees, the highest of which counts: "A shelf's top board" below; `tests/test_step_look.py`); the pair of colour cameras, pitched 15 degrees down, would see it (a later round). The seat step aims at the window's middle and faces a way more than 0.15 rad off first (`_seat_step_routine`): 9 of 9 development charges docked at the first dock (9c5c96f6), 0 of 9 before. The unplug's step back and back-off, its plug in, walk unseen back over the way in (F3: "The unplug's step back with no LIDAR") | lane B round 2 |
 | a bow's room (`bow_room`) | (a) the bow looks first, as the step, and goes no deeper than leaves its head's front `BOW_CLEAR_M` short of what the camera saw from `OVER_SEEN_Z` up (`by: camera`); a look that saw nothing there holds it where it stands, `unseen` (`steps.BOW_UNSEEN`) | lane B round 2 |
 | the pressed step: the matcher's move against the legs' (`steps._pressed`) | (c) its record carries no `mdx`/`mdy` and says `pressed: "unjudged"`: with no matcher the two would be one and read "not pressed" | lane C, task 1 |
@@ -18342,10 +18362,33 @@ error riding it). Never one down or dead, as for one seen. Pinned on made-up
 frames; the pair set flies no hand work beside a robot, so none of its
 numbers show it.
 
+**What it can name nobody's holds no walk beside a robot on its charger**
+(D52, 12-31; the fault and its numbers are whole_D's). What is kept off the map
+with no name goes to the drive all the same, and a drive stands still, and may
+not turn, for any such point within 0.75 m ahead. A robot at its charger is one
+piece with its station: of 200 pictures from 0.55 to 2.2 m before one, 74 kept
+points off with its name and 104 with none. And while its place is not known,
+a piece of wall up to 0.45 m wide within 1.5 m of its word is taken for it. So
+a walk in the house begun 0.92 m from a charging robot, a wall 0.45 m ahead of
+it, stood from its first step for as long as it was watched (15 s), asked the
+other off its way and heard that it was plugged in. Where every other robot's
+plug is in, by its port's word, such points hold no drive
+(`HubLifecycle._near_field_step`): the same walk turned at once and arrived
+after 6.5 s, 0.75 m from the other at the nearest. The front stop reads them
+as before. ⚠ Beside a robot at work, resting or dead in the open they hold it
+still: left out there too, 37 of 146 walks (without physics) passed nearer than
+0.54 m from middle to middle, against 13.
+
 **Where it is blind.** A robot side on within 0.14 m of a wall joins it in one
 cluster and is not found (mapped, unless it is plugged in). A word off by more
 than the gate with no fall said (a slide, a pressed step, a robot lost) is
-not ruled: the pair instrument counts the cells it lays (`leakCells`). A robot
+not ruled: the pair instrument counts the cells it lays (`leakCells`). The
+gate is 0.6 m round one seen before, 5 cm more for every metre either has
+walked since, 1.5 m at most. So a robot that is lost, 0.8-1.1 m off its word,
+and was seen a short while before stands outside it, and its body is laid in
+the map and the low layer as walls. ⚠ They stay after it has left, until rays
+have passed through their cells in a dozen frames: where this robot seldom
+looks, its plans go round them until a dock's fix forgets its walls. A robot
 beside or behind the camera is never seen: placed at its word and the last
 offset. One coming from further off is found where the D435's 3 m range
 first holds it (3.3-3.8 m pelvis to pelvis, in the frame that first holds it
@@ -18442,7 +18485,11 @@ forget the axes with the map (`Body.forget_world`); a true death also puts
 the gyro's offset and scale back to the datasheet's, a new robot's; a
 station's fix that drops the map keeps both when it agrees with them within
 three of its and their deviations, and forgets the axes when it does not
-(`wallAxes` on its row).
+(`wallAxes` on its row). A warp (`fresh_drivers`: a stand-up's, an admin's
+reset) drops the last picture too. A hand's work books no step and may leave
+one no look has read; read from the start pose just after the axes went, the
+wall the robot had worked at taught them askew, and in a made room the
+heading stood 5.2 and 8.7 deg off from the fourth second on.
 
 **What it refuses, and what it cannot.** A round room's wall bows past its
 gate (`crooked`); a face of stepped boxes too. A slanted wall alone after a
@@ -18704,10 +18751,12 @@ have been judged against nothing (#763); none was. Nor is it a jump: what they
 hold was laid before the feet crept, and the hold puts the belief back to
 where it lies right. In the three flights whose hold moved the most, 9-11 cm
 in a stand, a point laid half a metre ahead as the stand began was placed
-0.6-1.2 cm off at its end, and without those moves 9-11 cm off (the heading
-held, the next section). So with each of its moves what each of them last read
-is moved as far, and a station's fix among them is as big a jump as it ever
-was. ⚠ The move itself stays in `odo.corrected`, where a heading's run-on does
+0.6-1.2 cm off at its end (2.8-4.1 at the worst moment before it), and without
+those moves 9-11 cm off (the heading held, the next section). Along a face
+seen alone the hold measures nothing, and the points end as far off as the
+feet crept: 4.9 cm in one drawer's stand. So with each of its moves what each
+of them last read is moved as far, and a station's fix among them is as big a
+jump as it ever was. ⚠ The move itself stays in `odo.corrected`, where a heading's run-on does
 not: what the legs alone walked is the belief less that sum
 (`HumanoidBody.reckoned`, `_held_routine`), and would read it as the feet
 moving.
@@ -18770,12 +18819,17 @@ one, as after the 2,042 level ones). Two things differ from a booked look:
 - **A small turn is a drift taken back, and no correction** (`_ran_on`,
   `StanceOdometry.take_back`). Small is what the gyro's offset can have run up
   since a wall, a fix or a start last put the heading right, or since the last
-  step asked: 0.1 deg/s of it (`imu.BIAS_MAX`, twice the part's bound), 1 deg
-  at most (`RAN_ON_MAX_RAD`). It goes where the heading hold's share at a rest
-  goes, into `odo.offset`. A larger turn is a correction, counted, as before.
+  step asked: 0.1 deg/s of it (`imu.BIAS_MAX`, twice the part's bound), half a
+  degree at most (`RAN_ON_MAX_RAD`), for it moves the command of a hand on its
+  way in one tick, 4 mm at that. It goes where the heading hold's share at a
+  rest goes, into `odo.offset`. A larger turn is a correction, counted, as
+  before.
 - **It opens no doubt.** The walls' doubt lets three seconds of a slanted face
   reopen the heading, and a robot at work may stand before an open door's leaf
-  for minutes.
+  for minutes. The price is a slanted face alone in view after a gap, the
+  gyro's offset not learnt yet: it may be taken, and the true walls are then
+  refused for the rest of the stand (made up: 10 s with no wall and 30 s of a
+  face 3 deg askew end 5.3 deg off, 3.0 without the rule). No flight met one.
 
 ⚠ **THE TRAP: the near memories forget on the SUM of the corrections since
 they laid a thing (`odo.corrected`), never on a jump.** Turned back a little a
@@ -18810,10 +18864,11 @@ of a stand, or of a charge, and restored goes on the same to the last digit.
 lost all the same. The balancer creeps the body round on the charger, 10 to 15
 deg in 25 minutes here. The heading hold takes so slow a turn for its gyro's
 offset, and the wall its station hangs on shrinks in its view under the 0.8 m
-a wall must have: none was taken for the last 8 to 21 minutes. So with its
-plug in half a metre is a wall too (`walls.PLUGGED_RUN_M`): only within the
-gate, only where no run of 0.8 m speaks, and it teaches no axes; one off the
-gate is too short to say so, and opens no doubt. One charge at each station,
+a wall must have: none was taken for the last 8 to 21 minutes. So as it
+stands with its plug in half a metre is a wall too (`walls.PLUGGED_RUN_M`):
+only within a degree of what the walls' filter expects, only where no run of
+0.8 m speaks, and it teaches no axes; one further off is too short to say so,
+and opens no doubt. One charge at each station,
 walked to, held 25 minutes, unplugged and walked back from; the heading's
 worst after the first five minutes, deg:
 
@@ -18823,13 +18878,19 @@ worst after the first five minutes, deg:
 | house | 6.6 | 0.41 | 1.22 |
 | facility | 1.4 | 0.12 | 0.14 |
 
-Each came unplugged at the first try, and none fell. What keeps out a cart's
-side, an open leaf or the other robot's front is the gate, a degree wide while
-walls are taken. With none taken it widens, to 1.2 deg after two minutes, 4
-after five and 10 after ten, and the house's charge had no face at all in view
-for its last 8.6: a thing half a metre long and as far askew, brought before
-it then, would be taken for the wall, as one of 0.8 m would have been without
-this.
+Each came unplugged at the first try, and none fell. The house's 1.22 is the
+step back that pulls the plug out: with no face in view for 8.6 minutes, a side
+of 0.64 m, 1.1 deg askew, was taken through a gate grown to 9.4 deg. These were
+flown before half a metre counted only as it stands, and only within a degree;
+replayed with both, the house's is 0.44 and the others' are as they were.
+
+What keeps out a cart's side or an open leaf is that degree. One less askew
+turns the heading by no more than it, and its station's own wall, inside it
+still, turns it back. The other robot's front, 0.50-0.53 m long, is kept out by
+its shape: its points lie 11-18 mm off their line, where a wall's may lie 8. A
+thing 0.8 m long goes through the whole gate, with its plug in as elsewhere:
+1.2 deg wide after two minutes with no wall taken, 4 after five and 10 after
+ten.
 
 **A long rest with no wall in view.** At rest the heading hold keeps the
 believed heading still, and the walls' filter reckoned on all the same with
@@ -18839,21 +18900,45 @@ after 20 minutes of that (the larger) to two hours (the smaller) the error it
 expected was past its widest gate, 10 deg. The true walls were refused then,
 at rest and walking, until a charge or a stand-up; and after three hours the
 first one lay a quarter turn off what it expected, on the next axis, and
-turned the belief by 90 deg at once. No flight has rested so. The guard it had
-(`walls.HELD_RAD`) never fires in one: a frame falls between two of the
-odometry's ticks, and reads what the gyro turned since the last. So the
-mission tells it (`see(held=)`): at a rest with no plug in, the error it
-expects stays within a degree, or what it was when the rest began. Its gate
-widens as before, and the first true wall is taken. Plugged in it reckons on:
-there the body creeps under the held heading, and what it expects is that.
+turned the belief by 90 deg at once. (A robot just stood up, with the part's
+whole 0.05 deg/s not learned yet, would be there within ten minutes;
+served robots have rested 30 and 35.) No flight has rested so. The guard it had
+(`walls.HELD_RAD`, a heading the last frame's to the bit) told no rest in three
+charges (1 of 22,047 held pairs of frames): a frame that falls between two of
+the odometry's ticks reads what the gyro turned since the last. So the mission
+tells it (`see(held=)`): at a rest with no plug in, the error it expects stays
+within a degree, or what it was when the rest began. Its gate widens as before,
+and the first true wall is taken.
+
+**With its plug in, time passes whatever the heading does** (D52, 12-31; the
+fault is whole_A's). Plugged in the filter reckons on: there the body creeps
+under the held heading, and what it expects is that. But a frame comes every
+100 steps and the odometry ticks every 5th, so a robot's frames keep one place
+of five against the ticks until an arm's move, whose steps are not booked,
+shifts it; the plug-in is such a move. On the ticks a held heading IS the last
+frame's to the bit, `HELD_RAD` let no time pass, and the walls turned the
+belief by less and less while the body went on creeping. The six recorded
+charges of 25 minutes (three stations, 8 to 15 deg of creep), replayed through
+the filter with their frames put on the ticks, ended 7.0, 0.9, 7.6, 7.0, 0.9
+and 1.1 deg off, where beside them they end 0.01 to 0.37 off; told that the
+plug is in (`see(plugged=)`), they end on the ticks as beside them, to the
+hundredth. The three charges flown had drawn places beside the ticks. (At the
+served world's clock of these weeks, 8.5e5 s, its rounding puts 101 steps
+between two frames and none repeats a heading; from 2^20 s on it is 100 again.)
 
 **What it does not do.** With no wall in view nothing turns the heading, and
 it runs on as it did, by up to 3 deg a minute: nothing is guessed from the
 drift before. In the working stands the longest gap between two walls taken
-was 11 s; in 7 of all 27 stands of ten seconds or more no wall was in view at
-all, each the half minute before a flight's first walk. After such a gap a
-turn past what the offset explains, or past 1 deg, is a correction and may
-empty the memories, as before.
+was 19 s, the next 11; in 9 of all 31 stands of ten seconds or more no wall was
+in view at all, each the half minute before a flight's first walk. After such
+a gap a turn past what the offset explains, or past half a degree, is a
+correction and may empty the memories, as before. And a long face alone in
+view that itself turns is followed as the gyro's drift would be. What the
+filter learns of the offset is kept within `imu.BIAS_MAX`, which helps only
+from about 0.25 deg/s up: a face that turns at 0.3 deg/s for 90 s is soon
+refused and takes the heading 5.5 deg off, where it took it 27 before. A slower
+one is still followed: at 0.1 deg/s 9 deg, at 0.2, the worst, 17 (18 before).
+This world has no such face.
 
 **What is true now:** under "cameras" the walls in view hold the heading of a
 robot that stands to a few tenths of a degree, a hand at work or its plug in,
@@ -18945,7 +19030,10 @@ corridor fixes its width, never its length -- as a `relocated` belief event.
 A turn of the heading by the walls turns the points gathered so far with
 it. It closes once both ways are fixed, at a station's look (agreeing, or
 the fix that drops the map), at its bound (10 m walked or 60 s), or at a
-second fall, which opens another; and the map is laid again. None opens
+second fall, which opens another; and the map is laid again. ⚠ The bound is
+read as the robot stands too (`_hold_step`): a hand's work books no step and
+fits no frame, and up from a fall and straight to it, the window stood open
+all through, with neither the place nor the heading held. None opens
 where the map round the robot holds fewer than 50 wall cells (a fix just
 dropped it): nothing there to fit to.
 
@@ -20482,12 +20570,13 @@ flight as without the rule.
 ## A low thing met at its foot alone (issue #837, lane A)
 
 **What happened.** The table-clearing job was tried with its fork taken 2.5 cm
-behind the middle. The forks it used to lose were gone, but the camera robot won
-fewer clears: 73 of 100 where it had won 87. The hand let the fork go 2.5 cm
-nearer the robot, and some 80 s later the step toward the bin was refused by the
-floor's memory ("a step goes only where your depth camera can look first"): in
-22 of the 100, 21 of them lost. With the fork let go where it was before, that
-memory refuses such a step in 3 to 6 clears of 100, nearly all lost too.
+behind the middle (and its napkin gripped along its faces). The forks it used to
+lose were gone, but the camera robot won fewer clears: 73 of 100 where it had
+won 87. The hand let the fork go 2.5 cm nearer the robot, and some 80 s later
+the step toward the bin was refused by the floor's memory ("a step goes only
+where your depth camera can look first"): in 22 of the 100, 21 of them lost.
+With the fork let go where it was before, that memory refuses such a step in 3
+to 6 clears of 100, nearly all lost too.
 
 **Why.** The floor's memory lets a step pass a thing it met only for a minute,
 or for seven where it knows the thing low (`FLOOR_FREE_S`). A cell is known low
@@ -20528,7 +20617,10 @@ of a pole 4 cm thick standing 1 cm before a bin:
   the belief's slide between two looks (`KNEE_JUMP_M`: further in one jump the
   memory forgets all; small slides may add up to more). As wide as the lending
   alone it was got round: the pole seen tall, the belief then slid 8 cm along
-  the bin, the pole's foot met alone, and the step toward it went.
+  the bin, the pole's foot met alone, and the step toward it went. (Still got
+  round after a look whose picture ended between the pole and the cells beside
+  it: 8 of 144 took the bar off those, and a slide of 7.5 to 12.5 cm that way
+  then let the step go.)
 - **It begins one pixel under the head's height.** The ray asked at 1.05 m reads
   what the pixel it falls on holds, up to half a pixel lower. A wall 1.05 m
   ahead may end at the picture's top 3 mm under that height: read there, with no
@@ -20561,14 +20653,28 @@ and pass 50502 toward the bin, and one step of shelf checkout 50302, asked three
 times, toward the stock cart. The other 11 are one flight whose memory a lost
 grip had emptied. No step that goes is refused, none is cut shorter, and no
 answer hung on a tall point's bar. The mends changed none of the 277 answers,
-and in no frame lent to a cell the rule did not lend to before them. By the
-truth the pelvis's middle would pass the thing at 15.0, 21.4 and 23.0 cm. The
-steps that go without the rule come as near: 33 of 185 under 20 cm, the nearest
-14.4.
+and in no frame lent to a cell the rule did not lend to before them. In 520
+made-up rooms of the review none of the 12,876 steps that go without the rule is
+refused; 18 are cut short, the 16 looked at by 2 to 27 cm, before a real thing
+the robot had forgotten. By the truth the pelvis's middle would pass the thing
+at 15.0, 21.4 and 23.0 cm. The steps that go without the rule come as near: 33
+of 185 under 20 cm, the nearest 14.4.
 
 What truly stands at the cells the rule adds: in the clears the bin, the table's
 legs or a chair at 202 of 207, nothing within 10 cm at 5. Of all of them 45 lay
 within 25 cm of a step's way, every one at a low thing.
+
+**Flown on 40 clears** by the camera robot, whole: the changed job above, on 40
+of its 100 draws, the 20 it had lost where the job as it was had won and 20 it
+had won. The worst case, not a rate: the refusal is frequent there. Without the
+rule this memory refused a step in 18 of them and 20 were won; with it in 1, and
+36 were won: 16 won back, none of the 20 lost, no fall, and nothing of a robot
+but its hands, which a row does not watch, met the bin. In 17 flights 24 steps
+went by the rule alone. By the truth the pelvis's middle passed the bin's
+outline at 22 cm or more in all of them; of the other 513 steps within 40 cm of
+it the nearest came to 16, and 13 under 20. The four still lost were lost
+without the rule too. ⚠ These flights say nothing of what the rule gives up
+(below): nothing solid as high as 1.03 m stands within 2.1 m of that bin.
 
 ⚠ **A shelf reads low to this memory, with the rule or without it.** Its height is
 asked at one point, 1.05 m up, and the shop's shelves have boards at 0.95 and
@@ -20580,8 +20686,8 @@ off such a shelf, not 0.30.
 ⚠ **What it gives up: something tall met at a picture's side is passed like the
 low thing it stands by.** Its foot in the picture and not its head's height,
 within 5 cm of a thing known low: not a thin post alone, but a door's leaf or a
-board up to 0.8 m wide, flat before the bin, met by one look with the trunk
-turned 20 to 25 deg toward it (one 0.3 m wide, 20 to 35). Asked for 0.40 m
+board of any width (tried to 2 m), flat before the bin, met by one look with the
+trunk turned 20 to 25 deg toward it (one 0.3 m wide, 20 to 35). Asked for 0.40 m
 toward it, the step goes its whole length, 0.47 m, and its middle ends about 0.2
 m from the leaf, where a wall is given 0.30. That does not clear the arms ("A
 low thing read free beside itself" has a flown case: the upper arm pressed a
@@ -21448,6 +21554,18 @@ each with other sensor noise from there on (falls of flights):
 The last two are the place alone: no solve was made again after the fork, and only
 a pull that ends sooner spares them.
 
+*The same four flights, copied half a second before the pull that passes the line
+below*, 12 copies an arm, each flown to its end on the live robots' branch, by
+LIDAR (none of it has flown on this one): with the rule above 22 of 48 fell, with
+the rule below none, with the solver of before none. In the table's order the 22
+are 2, 12, 4 and 4, so the first shows little. At two of the moments the rule below
+flew the solver of before's flights to the last bit (24 of the 48): there it is
+that solver, no more and no less. ⚠ The moments were picked because the robot fell
+there. They say that these falls are gone, not that there are no others, and
+nothing of how many doors the rule wins in all. (Passed: 30, for 18 and 27. Against
+the rule above two moments go up and two down; the 3 more than the solver of before
+all come from one.)
+
 **The rule** (`reach.BESIDE_M`, `BESIDE_BAND_M`; `Reach._follow`). A hand whose
 command stands less than 0.10 m ahead of the soles' middle, beside the body or
 behind it, has its arm solved as `solve` has it, as before the rule above. Ahead
@@ -21483,14 +21601,19 @@ No plan's solve and no judge of a way home moves (`_turning_home`): they ask
 `solve`.
 
 **What it leaves.**
-- ⚠ *Nothing in it keeps the hand in front.* A door's pull now stops with the hand
-  1 to 8 cm ahead of the soles' middle. The program pulls again, and the next pull
-  may turn the waist toward the hand, 15 or 30 degrees, and take it a few
-  centimeters behind the feet, as the code before did (15 of 103 flights). It did in
-  7 of 14 copies of the four falls flown with the rule, by 5 cm at most; three of
-  the falls had begun 12 to 16 behind. None of the 14 fell, and none was held at
-  over 5 degrees of lean; of those 7, 2 passed. A way home from there can still
-  shove the body.
+- ⚠ *Nothing in it keeps the hand in front.* A door's pull still turns the waist
+  toward the hand, 15 or 30 degrees, and takes it behind the feet, as the code
+  before did (15 of 103 flights). With the rule it did in 22 of the 48 copies
+  above, by 5 cm at most; three of the falls had begun 12 to 16 behind. No way home
+  of the 48 was held at over 5 degrees of lean (4.0 at most). One from there can
+  still shove the body.
+- ⚠ *That loses doors, though none in the pull that stops.* As the last pull ended
+  the door stood at over 73 degrees in all 48, for the 50 asked. Of the 22 whose
+  pull took the hand behind 4 passed, of the other 26 all. In 17 of the 18 lost the
+  waist stood at 30 degrees. The hand let go, the next `reach` turned the waist
+  home and swung the hand 13 to 23 cm behind the feet, and as it came forward it
+  knocked the door from over 80 degrees to under 50 in 0.3 s. The solver of before
+  loses them the same way (18 of its 21).
 - *What a hand beside the body holds can still be thrown.* The solver's answer has
   no bound on a joint's turn: of 1,000 random arms there with a joint on its stop,
   asked 2 to 6 cm off, 315 were sent it, and it turned a joint more than 0.2 rad in

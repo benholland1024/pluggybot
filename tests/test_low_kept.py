@@ -403,20 +403,27 @@ def test_a_tall_points_bar_reaches_as_far_as_the_belief_may_slide(cells, barred)
   assert _says(mem, foot, 90.0) is not barred
 
 
-def test_a_wall_whose_picture_ends_just_under_the_heads_height_bars_as_well():
+@pytest.mark.parametrize("ends, barred", ((None, True), (0.95, True), (1.05, False), (1.9, False)),
+                         ids=("a_wall", "within_a_pixel", "past_a_pixel", "at_1.02m"))
+def test_a_thing_bars_that_ends_within_a_pixel_of_the_heads_height_and_no_lower(ends, barred):
   """THE RAY ASKED AT `OVER_Z` READS WHAT THE PIXEL IT FALLS ON HOLDS, up to
   half a pixel under it: a wall 1.04 m ahead of its eye is read there, no
   point of it at that height, and its foot, met alone after, is not low by
-  the low thing behind it."""
+  the low thing behind it. One pixel, by the range from its eye, and no
+  lower: 1 m ahead a thing that ends at 1.02 m, the house's door leaf, bars
+  nothing."""
   wall, lends = (1.125, 0.0), (1.175, 0.0)
   mem = _mem(([lends], True, 0.0))
   pic = _picture(wall_x=wall[0])
-  top = pic.points[np.abs(pic.points[:, 0] - wall[0]) < 0.01, 2].max()
-  assert OVER_Z - 0.01 < top < OVER_Z, "premise: it ends just under that height"
+  if ends is None:
+    top = pic.points[np.abs(pic.points[:, 0] - wall[0]) < 0.01, 2].max()
+    assert OVER_Z - 0.01 < top < OVER_Z, "premise: it ends just under that height"
+  else:
+    pic = _points([(pic.eye[0] + 1.0, 0.0, OVER_Z - ends / pic.focal)])
   mem.fold(pic, 5.0, POSE, POSE)
   _foot_met(mem, wall, 10.0)
   assert _says(mem, lends, 90.0), "premise: the other's flag"
-  assert not _says(mem, wall, 90.0)
+  assert _says(mem, wall, 90.0) is not barred
 
 
 @pytest.mark.parametrize("seen", ("nothing", "past"))
