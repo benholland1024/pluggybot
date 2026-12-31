@@ -21683,4 +21683,5 @@ along the board as the robot faces it:
 ⚠ The text stands at exactly 3,000 of the language's 3,000 characters: the new
 line's room is spelling alone (no blank line between its functions, its run on
 one line). ⚠ A set-down whose first reach stopped short and was tried again from
-further back is turned by the second reach's turn alone (2 of 105).
+further back is turned by the second reach's turn alone (2 of 103, one of them
+refused where it stood).

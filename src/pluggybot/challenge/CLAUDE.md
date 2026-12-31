@@ -74,7 +74,7 @@ reference is `evaluation/CLAUDE.md`'s.
   the miss and by job (#837; SimNotes, "A look that misses is taken again"):
   the walk to a table steps ahead (`TABLE_APPROACH`, four jobs' text), the
   pass's cup is lined up to again (`PASS_CUP_UNREAD`), the shop's candle steps
-  back (`STOCK_UNREAD`, its text at 2,999 of the language's 3,000 characters),
+  back (`STOCK_UNREAD`, its text at all 3,000 of the language's characters),
   the squaring at either cart steps back (`STOCK_APPROACH`).
   OFFERED: the drawer, the door and the
   chest, 16 minutes each (3x the slowest pass, 313 s), each paying 90 (Ben's

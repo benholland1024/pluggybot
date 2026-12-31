@@ -410,6 +410,8 @@ def test_the_far_reference_is_a_library_the_served_language_takes(monkeypatch):
   for beside, at in hands_check.SET_DOWN_AIM:
     assert shelf.count(at) == 1 and beside not in shelf.replace(at, ""), beside
     shelf = shelf.replace(at, beside)  # ...the far shelf's set-down aimed beside its label, as it was flown (#837)
+  assert one.count("w=ly-r-0.01-0.01*(i*lab<82)+tz+") == 1 and "reach.turn" not in one, \
+    "written out: the program is made with `SET_DOWN_AIM` too, and a wrong number there would pass"
   before, now = hands_check.SIDE_BACK
   assert now in shelf and before not in shelf and "step(-0.08,0)" not in side
   assert side.endswith("\n\n") and side[:-1].replace(before, now) in shelf, \

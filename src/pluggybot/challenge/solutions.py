@@ -1474,11 +1474,11 @@ FAR_OFF_CART = 0.15
 #: cart's leg 3 (3 of 40 flights). ⚠ Under `near`'s 0.4, or it is looked at as a
 #: label is.
 FAR_CANDLE_AHEAD = 0.36
-#: How far left of #736's aim each product is first carried in, m (the frame,
-#: the candle; `FAR_TURNED` then takes its hand to the label itself, so these
-#: stand only where that move does not go): the drift along the board measured
-#: over R2-R5's set-downs, its right positive as one faces the shelf -- the
-#: frame +1.13 cm (sd 1.77, 184), the candle +0.60 (sd 1.50, 200) -- every
+#: How far left of `SET_DOWN_AIM`'s first each product is first carried in, m
+#: (the frame, the candle; `FAR_TURNED` then takes its hand to the label itself,
+#: so these stand only where that move does not go): the drift along the board
+#: measured over R2-R5's set-downs, its right positive as one faces the shelf --
+#: the frame +1.13 cm (sd 1.77, 184), the candle +0.60 (sd 1.50, 200) -- every
 #: set-down that missed its label's 4 cm but one missed to the right.
 FAR_ALONG = (0.011, 0.006)
 #: Where the carried walk goes first, m west of the staff door's middle: past
