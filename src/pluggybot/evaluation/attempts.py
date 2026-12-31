@@ -458,6 +458,24 @@ def solved_again(runs) -> dict:
   return {"solvesAgain": [dict(r) for r in runs]} if runs else {}
 
 
+def presses_stopped(stops) -> dict:
+  """What a row says of `Body.press_stops`: `pressStops`, each posture ended as
+  [sim s, side, "up" or "down", the push that way, N, the arm's phase] -- and
+  nothing at all where there was none."""
+  return {"pressStops": [[s["t"], s["side"], s["way"], s["n"], s["phase"]]
+                         for s in stops]} if stops else {}
+
+
+def arrivals_eased(eased) -> dict:
+  """What a row says of `Body.eased_arrivals`: `easedAtArrival`, each hand eased
+  as [sim s, side, the push on along its fingers, N, the verb it arrived in,
+  the next verb begun] -- a close begun next eases that hand itself, so there
+  the easing changed nothing; None where no verb was running (a charge's own
+  reach) or none came after -- and nothing at all where there was none."""
+  return {"easedAtArrival": [[s["t"], s["side"], s["n"], s.get("verb"), s.get("then")]
+                             for s in eased]} if eased else {}
+
+
 def own_word(said) -> dict:
   """What a skill said of itself, off what its routine returned: `ok` and
   `why` as a dict's keys or an object's attributes (the probe's `Probed`),

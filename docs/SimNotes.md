@@ -17450,6 +17450,113 @@ too is kept where the other hand is sent out before the arm sets off, so an arm
 can go home by that pick beside a body that holds still: read in the code, not
 seen to happen.
 
+## The trunk stops for a pressed arm
+
+Clearing the table from the hall (`solve.py --feature clear --from hall`, draw
+50513, on the camera robot of #837) the robot crouched 16 cm for a look, its
+right hand waiting at its pre-grasp. Its left arm, hanging at rest, came down on
+the table's edge. The arm was drawn in for the push (#798); the trunk went on
+down, the arm carried 130-230 N, and the robot went over backward. Nine copies
+of the flight, each flown on from the start of that reach with other sensor
+noise, all fell.
+
+So a posture now ends where the body has got to once an arm that keeps no hand
+at work (at rest, on its way home, left held) has pushed 20 N the way the trunk
+is going for 0.2 s, as its own drivers read it (`reach.TRUNK_PRESS_N`,
+`Reach._press_stops`). The size, the time and the test for the robot's own body
+are #798's. None of the nine copies falls with it.
+
+- ⚠ The push that counts is its upright part: up in a rise, down in a crouch or
+  a bow. By its size alone the rule would have acted in 6 of 12 copies that the
+  same table left standing.
+- Read off the traces of copies flown on #837's branch, it acts in all 24 falls
+  at that table and in all 123 at a shelf, where an arm on its way home is under
+  a board as the body rises, half a second or more before each; and in none of
+  the 413 copies that stood.
+- Flown at that shelf, the nine copies of one flight fell 8 times without the
+  rule and once with it. In that one a jaw had stood against the cart's leg for
+  half a second when the rule acted, and the robot went over 0.7 s later.
+- ⚠ An arm that hangs straight down hardly feels a push up or down on its hand:
+  the push runs along its bones, and its motors carry almost none of it. On a
+  bare floor its hand had to be pushed up, as a table's top pushes it, with 86 N
+  (the robot upright or crouched), 118 N (bowed 17 deg), 75 N (32 deg) or 52 N
+  (46 deg) before the arm read 20 N. Pushed down, as by a board the robot rises
+  under, the arm read 1 N of 320 upright, and 20 N from 87 N on only bowed 46
+  deg. A hand held out in front reads right (29.5-30.3 N of 30 in most postures).
+  So a hand that comes straight down on a flat top is mostly not caught: of 64
+  crouches onto one, each flown with the rule and without, 32 fell without it and
+  30 with it.
+- ⚠ Ended, never waited out. Standing the ramps still, a held trunk's answer
+  (`TRUNK_HELD_RAD`), fell 3 times of 3 at the table: the arm goes on carrying
+  the body. That rule also watches a rise alone.
+- What was under way goes on without the posture: a look takes another, a carry
+  or a pull none, and the stand of an arm on its way home is asked once more when
+  every arm is at ease. Pressed there again the robot stays bowed until the next
+  posture is asked.
+- ⚠ The posture's own trim stands still with the body, for as long as the arm
+  still reads 20 N (`Reach._pressed_on`). The trim closes the last centimetres
+  between the posture asked and the trunk, so after a stop it went on lifting. In
+  a scene made up for it, the robot bowed with its hand held under a board whose
+  edge its chest met too, the push rose from 112 to 203 N in 4 s and the robot
+  went over backward in 14 of 20 runs: 12 in the arm's next move, a withdrawal
+  or a step back, two on the way home itself. With the trim still it stood in all
+  20 of the same draws. The trim runs again by itself the moment the arm reads
+  less, or as another posture is asked. The one held, asked again as another
+  hand's next move begins, is no other: read as one, it set the trim going, and
+  the push of a hand held under a board rose from 42-51 N to 56-58.
+- ⚠ The stand a walk asks is ended by none: a posture ended reads as settled, and
+  the walker would take a bowed body. There an arm held under something can
+  still be lifted into it.
+- A waist that turns alone is not covered: the rule acts only while the legs take
+  a posture. And a charge is not fenced off: a posture its reach takes may be
+  ended as any other. The plug docked and taken out again three times with the
+  rule in had no stop.
+- ⚠ It reads arms alone. In the loop of 12-21, with another way of solving the
+  arm (#820), a door program's falls were of two kinds. In one the body, bowed
+  over a counter, met the counter's edge with its pelvis as it rose: no arm
+  presses, and this rule says nothing. In the other the hand is caught against
+  the counter's side and the next move of the arm tips the robot: a push
+  sideways, or a hand at work, and this rule says nothing there either.
+
+## A hand that arrives pressing
+
+Clearing the table from the garden (`solve.py --feature clear --from garden`,
+draw 50515, the LIDAR robot on #837's branch) a jaw of the left hand came down
+on the standing place card at 37-41 N as its reach arrived. The hand went on
+pressing through the look and the pull after it, and the robot went over
+backward: 9 of 9 copies of the flight, each flown on from the start of that
+reach with other sensor noise.
+
+A reach that arrives pushing on along its fingers past 33 N is now held where
+its senses put the hand, as a hand is before its jaws shut
+(`reach.ARRIVED_EASE_N`, `Reach._arrived`, `ease`). The hand does not move: its
+command walks back to it, so that the arm's spring stops driving it on. The reach
+has arrived all the same. The push fell from about 40 N to about 20, and none of
+nine copies falls.
+
+- 33 N is the middle of a gap: the 24 arrivals at a table that ended in no fall
+  came in at 14-28 N. From 10 N on, where a close begins to ease, the rule acted
+  in 16 of 56 copies of the table cleared with nothing wrong in them and changed
+  the rest of each: 4 passes lost, 3 won. ⚠ One tick's reading swings by a few
+  newtons: over the two ticks before it arrived the fall's hand read 30-41.
+- Its command walks back as far as the hand was held off its place: 2.7, 3.6 and
+  4.6 cm for a hand let down onto a box, 6.9 cm with the arm at 0.4 of its
+  stiffness. A procedure's reach whose hand still presses more than 7 cm off its
+  place 0.3 s after its command arrived is stopped short instead (`FAR_M`); the
+  loop's own reaches have no such line.
+- ⚠ Along the fingers alone, and only as a reach arrives. A push across them, one
+  that begins later, a pull's end and a carry are left as they are; 30 N for 0.15
+  s on the way in still stops the hand short.
+- Where it acts: a reach down onto something. The cube's arrives on its board at
+  27-106 N, and nothing is changed there: the close begins a physics step later
+  and eases the hand itself. At the table a look and a pull follow, and the hand
+  presses through both: of 11 such arrivals 8 still read over 10 N a second later,
+  so a wait does not tell the fall's hand from the others. A row names the verb
+  the hand arrived in and the next one (`easedAtArrival`).
+- ⚠ Not "stopped short" either. Counted on past its arrival by the way in's own
+  stop, such a hand lost the cube 2 times of 2 at the store, where it has to close
+  on the board it presses; eased, the cube passes 4 of 4.
+
 ## A replan's waypoint beside the robot (issue #835)
 
 A walk plans again every 2 s, and the new plan's first waypoint (every other

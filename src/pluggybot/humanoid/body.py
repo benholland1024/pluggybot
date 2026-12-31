@@ -509,6 +509,8 @@ class HumanoidBody(Body):
   rise_stops = property(lambda self: self.mission.rise_stops)
   solves_again = property(lambda self: self.mission.solves_again)
   face_turns = property(lambda self: self.mission.face_turns)
+  press_stops = property(lambda self: self.mission.press_stops)
+  eased_arrivals = property(lambda self: self.mission.eased_arrivals)
 
   @property
   def homes_turned(self) -> dict:
@@ -1192,7 +1194,9 @@ class HumanoidBody(Body):
     (#525) -- ⚠ and no deeper than leaves its head clear of what stands in
     front of it (#717, `bow_room`). Returns None where it bowed as asked,
     else how it was held: the bow `asked` and the one taken (`bow`, rad),
-    and how far in front of its head, upright, that thing stands (`m`)."""
+    how far in front of its head, upright, that thing stands (`m`, `bow`
+    then the one it leaves), and `pressed` where an arm the bow carried into
+    something ended it."""
     yield from self.mission.to_stand_routine()
     if any(p != "rest" for p in self.reach.phase.values()):
       return None
@@ -1211,6 +1215,13 @@ class HumanoidBody(Body):
       yield from self.hold_routine(GRIP_READ_S)
       # ...less what its ramps stood still for a held trunk (`reach.TRUNK_HELD_S`)
       waited += GRIP_READ_S - max(0.0, self.reach._held_down - before)
+    if self.reach.press_ended is not None:
+      # ...ended where an arm pressed (`Reach._press_stops`): the bow it took --
+      # ⚠ but the room's own where that held it already (`m`): the robot is told
+      # the room's reason, and reads this bow as what the room left it
+      took = {} if held and "m" in held else {
+        "bow": round(max(0.0, float(self.reach.posture[1])), 4)}
+      held = {**(held or {"asked": round(want, 4)}), **took, "pressed": True}
     return held
 
   def bow_room(self, down: float) -> tuple[float, float]:
