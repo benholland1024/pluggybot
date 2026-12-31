@@ -17856,10 +17856,10 @@ m whose posts lie a row apart one diagonal step stays free.
 **Who else prices a way, and pays no toll:** a search's order of places and the
 floor it takes for an address (`HumanoidPlaces`), whether another robot cuts the
 way (`_route_cut_by_others`: a toll shuts nothing), an explore's next place
-(over seen floor alone). ⚠ `Navigator.walks_m`, by which a station is chosen and
-a guess's patience set, does not know the toll either: a walk reads 2 m shorter
-there than its own plan counts it, for each unseen end it passes. The way past a
-robot at rest and a step aside are plans, and pay it.
+(over seen floor alone). ⚠ `Navigator.walks_m`, by which a station is chosen,
+and `walk_m`, by which a guess's patience is set, do not know the toll either: a
+walk reads 2 m shorter there than its own plan counts it, for each unseen end it
+passes. The way past a robot at rest and a step aside are plans, and pay it.
 
 **What it costs.** 6.5 ms a plan beside 20 for the plan's own costs, one plan
 each 2 s of a walk. ⚠ `route` stops its first search at the straight line at the
@@ -18836,11 +18836,11 @@ as `doubt` did without it, every search's lattice and limit to the bit, and
 with `doubt` off as the toll's own branch does, on 2,160 recorded states,
 360 of them the LIDAR robot's. ⚠ git stops at that merge, and what it shows
 is a trap: each rule had given `Navigator._lattice_route` a sixth argument,
-a lattice of one shape both, so a call that hands over the other's runs on.
-They go by name alone, and a test plans over a cell that holds both. ⚠ Not
-measured: the toll's 2 m were counted with floor never seen at 2 a metre.
-While a mark stands it costs 4, so the same toll weighs half as much, and
-may turn fewer walks.
+a lattice of one shape both, so a call that hands the marks over as the tolls
+runs on. They go by name alone, and a test plans over a cell that holds both.
+⚠ Not measured: the toll's 2 m were counted with floor never seen at 2 a metre.
+While a mark stands it costs 4, so the same toll weighs half as much, and may
+turn fewer walks.
 
 **What it costs.** An open way it has never seen is dared less: the walk to
 the park of draw 142 took 40 m by the way it knows, flown, against 25 by the

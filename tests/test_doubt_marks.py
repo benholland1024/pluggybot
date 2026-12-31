@@ -829,3 +829,5 @@ def test_a_cell_both_marked_and_tolled_is_paid_for_once_by_each_rule_in_every_pl
   both = tuple(i // optimistic.BLOCK for i in _cell(m, 2.0, 2.5))
   assert [lattice[both] for lattice, _ in planned] == [4.0 + 204.0 + 20.0] * 2 + [2.0 + 204.0 + 20.0]
   assert [dearest for _, dearest in planned] == [4.0, 4.0 + optimistic.OLD_NEAR_COST, 2.0 + 204.0]
+  with pytest.raises(TypeError, match="positional"):   # ...and neither goes by position
+    m._lattice_route(costs[0].copy(), planning <= 0.5, 4.0, 1.0, None, tolls)
