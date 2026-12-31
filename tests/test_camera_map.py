@@ -14,11 +14,13 @@ import pytest
 from pluggybot.body import KeepClear, body_for
 from pluggybot.humanoid import model as hm
 from pluggybot.humanoid.mission import (FAR_FLOOR_M2, FRESH_M, LOW_CLAMP, LOW_HIT, LOW_MAX_Z,
-                                         LOW_MIN_Z, LOW_OCC, STILL, TURN_M, command_for, wall_floor)
+                                         LOW_MIN_Z, LOW_OCC, STILL, TURN_M, WALK_GRAIN_M,
+                                         command_for, wall_floor)
 from pluggybot.mapping import optimistic
 from pluggybot.mapping.frontier import FREE_THRESH, OCC_THRESH
 from pluggybot.mapping.occupancy_grid import L_OCC
 from pluggybot.perception.depth import NOISE_K, PRESETS, SHEET_K, DepthFrame
+from test_toes import both_flyers
 
 
 def _body(scenery: str = "", **kw):
@@ -39,13 +41,15 @@ def mi(cams):
   """Its mission on a blank map and layer, every wall's walk unknown and
   none gone, put back after."""
   m = cams.mission
-  saved = m.grid.grid.copy(), m.low.copy(), m.wall_walk.copy(), m.walked_m, m._walk_pose
+  saved = (m.grid.grid.copy(), m.low.copy(), m.wall_walk.copy(),
+           m.walked_m, m._walk_pose, m._walk_from, m.sway_m)
   m.grid.grid[...] = 0.0
   m.low[...] = 0.0
   m.wall_walk[...] = -np.inf
-  m.walked_m, m._walk_pose = 0.0, None
+  m.walked_m, m._walk_pose, m._walk_from, m.sway_m = 0.0, None, None, 0.0
   yield m
-  m.grid.grid[...], m.low[...], m.wall_walk[...], m.walked_m, m._walk_pose = saved
+  (m.grid.grid[...], m.low[...], m.wall_walk[...],
+   m.walked_m, m._walk_pose, m._walk_from, m.sway_m) = saved
 
 
 def _fan(lo: float, hi: float, z: float = 0.0, deg: float = 10.0, step: float = 0.02,
@@ -243,9 +247,67 @@ def test_a_wall_seen_again_is_fresh_and_a_turn_counts_as_walk(mi):
   m._fold_map(seen)
   assert not m._old_walls()[wall] and m.wall_walk[wall] == np.float32(m.walked_m)
   x, y, th = m.pose
-  m._walk_pose, walked = (x, y, th - 1.0), m.walked_m
+  m._walk_from, walked = (x, y, th - 1.0), m.walked_m
   m._fold_map(np.zeros((0, 3)))
   assert m.walked_m == pytest.approx(walked + TURN_M)
+
+
+def _folded_at(m, monkeypatch, places) -> None:
+  """A frame that sees nothing folded with the belief at each of `places`."""
+  for x, y in places:
+    monkeypatch.setattr(m.odo, "x", float(x))
+    monkeypatch.setattr(m.odo, "y", float(y))
+    m._fold_map(np.zeros((0, 3)))
+
+
+def test_ten_minutes_of_standing_leave_a_wall_fresh_and_two_metres_of_walk_do_not(mi, monkeypatch):
+  """A stand's belief trembles round its place, 1 mm a side at every frame
+  (D50's three charges, 1.75 mm a frame): added up frame by frame that was
+  0.5 m of walk a minute, and four minutes on a charger made every wall out
+  of the picture old. It counts as none; a walk counts as it always did."""
+  m, (x, y, _) = mi, mi.pose
+  m._fold_map(np.concatenate([_fan(0.6, 1.4), _wall(1.5)]))
+  wall = _cell(m, 0.082 + 1.505)
+  _folded_at(m, monkeypatch, (x, y) + np.random.default_rng(0).normal(0.0, 0.001, (3000, 2)))
+  assert m.sway_m > 2 * FRESH_M, "the tremble alone would have aged it twice over"
+  assert m.walked_m == 0.0 and not m._old_walls()[wall]
+  _folded_at(m, monkeypatch, [(x - 0.07 * k, y) for k in range(1, 28)])
+  assert not m._old_walls()[wall], "1.9 m on"
+  _folded_at(m, monkeypatch, [(x - 0.07 * k, y) for k in range(28, 31)])
+  assert m.walked_m == pytest.approx(2.1, abs=0.01) and m._old_walls()[wall]
+
+
+def test_a_creep_too_slow_for_any_one_frame_is_still_walk(mi, monkeypatch):
+  """1 cm a minute, a thirtieth of a millimetre a frame: counted from where
+  it was last counted, never from the last frame, or it is none."""
+  x, y, _ = mi.pose
+  _folded_at(mi, monkeypatch, [(x + 0.01 * k / 300, y) for k in range(3001)])
+  assert 0.1 - WALK_GRAIN_M <= mi.walked_m <= 0.1 + 1e-9
+  assert mi.walked_m + mi.sway_m == pytest.approx(0.1), "what waits to be counted, and no more"
+
+
+def test_the_layer_asks_how_far_the_last_frame_was_never_the_last_count(mi, monkeypatch):
+  """9 mm crept and not yet counted, then 15 mm in one frame: 24 mm from
+  where the walk was last counted, and under the 2 cm the lift of a refused
+  point's cell asks of the last frame folded."""
+  _told(mi, monkeypatch, SHEET_K)
+  x, y, _ = mi.pose
+  _folded_at(mi, monkeypatch, [(x, y), (x + 0.009, y)])
+  assert (mi._walk_from[0], mi._walk_pose[0]) == (x, x + 0.009)
+  mi.low[...] = -LOW_CLAMP
+  monkeypatch.setattr(mi.odo, "x", x + 0.024)
+  mi._fold_low(_fan(1.5, 1.5, 0.09, 2.0))
+  assert (mi.low == -LOW_CLAMP).all()
+  monkeypatch.setattr(mi.odo, "x", x + 0.030)
+  mi._fold_low(_fan(1.5, 1.5, 0.09, 2.0))
+  assert mi.low.max() == 0.0
+
+
+def test_a_row_says_how_far_its_belief_trembled_and_only_where_it_did(monkeypatch):
+  body, fly = both_flyers(monkeypatch, sway_m=13.0512)
+  assert [row["swayM"] for row in fly()] == [13.05, 13.05]
+  body.sway_m = 0.0
+  assert not any("swayM" in row for row in fly())
 
 
 def test_with_the_lidar_no_plan_doubts_a_wall(mi, monkeypatch):
@@ -840,8 +902,11 @@ def test_with_the_lidar_no_wall_goes_on_and_its_search_reads_todays_numbers_to_t
   assert _crossing(way) < -0.7 - 0.35 and m.toll_plans == (0, 0)
 
 
-def test_the_walls_walks_ride_a_save():
-  """What decides a doubting plan comes back with the map (`kept_state`)."""
+def test_the_walls_walks_ride_a_save(monkeypatch):
+  """What decides a doubting plan comes back with the map (`kept_state`), and
+  a stand it was saved in goes on to the bit: what had crept and was not yet
+  counted counts after it. A save from before the grain goes on from its
+  last frame."""
   a, b = _body(), _body()
   a.mission.walked_m, a.mission._walk_pose = 7.5, (0.1, 0.2, 0.3)
   a.mission.wall_walk[10, 12] = 3.25
@@ -849,6 +914,19 @@ def test_the_walls_walks_ride_a_save():
   assert b.mission.restore_kept(state, arrays)
   assert b.mission.walked_m == 7.5 and b.mission._walk_pose == (0.1, 0.2, 0.3)
   assert b.mission.wall_walk[10, 12] == 3.25 and np.isneginf(b.mission.wall_walk[0, 0])
+  a, b = a.mission, b.mission
+  x, y, _ = a.pose
+  stand = (x, y) + np.random.default_rng(1).normal(0.0, 0.001, (20, 2))
+  _folded_at(a, monkeypatch, [*stand, (x + 0.008, y)])
+  state, arrays = a.kept_state()
+  assert b.restore_kept(state, arrays)
+  for m in (a, b):
+    _folded_at(m, monkeypatch, [(x + 0.012, y)])
+  assert a.walked_m > 7.51 and a._walk_from[0] == x + 0.012, "counted from before the save"
+  assert (b.walked_m, b.sway_m, b._walk_from) == (a.walked_m, a.sway_m, a._walk_from)
+  del state["walkFrom"]
+  assert b.restore_kept(state, arrays)
+  assert b._walk_from == b._walk_pose == (x + 0.008, y, a.pose[2]) and b.sway_m == 0.0
 
 
 def _stamp(m, ahead: float, left: float, walk: float) -> None:

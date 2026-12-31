@@ -206,6 +206,15 @@ FAR_FLOOR_M2 = depth.MAX_Z * walls.EYE_Z_M
 #: the lattice's three free cells. Counted by distance alone, a turn on the
 #: spot left a wall it shifted fresh.
 FRESH_M, TURN_M = 2.0, 0.7
+#: ...and that walk is COUNTED A GRAIN AT A TIME, m (`_count_walk`): a move of
+#: the belief once it is over this from where it was last counted, and then
+#: whole. Summed frame by frame, a stand's tremble (1.75 mm a frame) walked
+#: 0.53 m a minute: four minutes on a charger made every wall out of the
+#: picture old. MEASURED off 18 recordings (SimNotes, "A stand is no walk"):
+#: the tremble spans 4 mm in 10 s (90th 5.5), and 5 mm lets it pass (0.5-0.8 m a
+#: charge of 25 min); at 1 cm a charge counts 0.28-0.42 m, its body truly
+#: turning on the plug, and a walk 0.9 % less than frame by frame (1.8 % at 3).
+WALK_GRAIN_M = 0.01
 #: A WALL CELL OF ITS MAP WORTH NO MORE THAN ONE HIT (log-odds; a hit is
 #: `occupancy_grid.L_OCC`, 0.85, a ray through it 0.4 off): `_lone_walls`, a
 #: second plan's evidence. ⚠ What the evidence weighs, never how many hits: two
@@ -520,6 +529,12 @@ ARM_WAIT_S = 60.0
 ARM_LOOK_S = 1.0
 #: ...and the latest this many waits kept for the instruments (`arm_waits`).
 ARM_WAITS_KEPT = 100
+
+
+def walk_between(a, b) -> float:
+  """The walk from pose `a` to pose `b` as a wall's age counts it (`FRESH_M`):
+  the straight line, and `TURN_M` a radian turned."""
+  return math.hypot(b[0] - a[0], b[1] - a[1]) + TURN_M * abs(math.remainder(b[2] - a[2], math.tau))
 
 
 def command_for(vx: float, vy: float, w: float) -> tuple[float, float, float]:
@@ -1716,9 +1731,13 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     self._frame_level = False
     self.low = np.zeros_like(self.grid.grid, dtype=np.float32)
     self._walls_t, self._walls_mask = None, None
-    #: ...and with no LIDAR, the walk it has gone (`FRESH_M`), where it last
-    #: read it, and the walk at which a frame last hit each cell
-    self.walked_m, self._walk_pose = 0.0, None
+    #: ...and with no LIDAR, the walk it has gone (`FRESH_M`), where the last
+    #: frame was folded, where the walk was last counted from (`_count_walk`),
+    #: and the walk at which a frame last hit each cell
+    self.walked_m, self._walk_pose, self._walk_from = 0.0, None, None
+    #: ...and what its frames' own moves came to beyond it, m: its tremble,
+    #: for a flight's row (`Body.sway_m`), deciding nothing
+    self.sway_m = 0.0
     self.wall_walk = np.full_like(self.grid.grid, -np.inf, dtype=np.float32)
     #: ...and what it saw at its knees' height, kept for its steps (#717),
     #: and the noise of the scans a step or a look takes where it stands
@@ -2928,6 +2947,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       # ...and the walk at which its D435 last hit each wall, which decides a
       # doubting plan (`FRESH_M`)
       kept["walk"] = [self.walked_m, None if self._walk_pose is None else list(self._walk_pose)]
+      # ...and where that walk was last counted from, beside what it left out
+      kept["walkFrom"] = [None if self._walk_from is None else list(self._walk_from), self.sway_m]
       state[1]["wallWalk"] = self.wall_walk
       # ...and the building's axes and when its heading was last known or
       # taken from a wall, which decide every turn its walls give
@@ -3055,6 +3076,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       walk, pose = state.get("walk", [0.0, None])
       self.walked_m = float(walk)
       self._walk_pose = None if pose is None else tuple(float(v) for v in pose)
+      # ...a save from before the grain counted every frame: from its last
+      at, sway = state.get("walkFrom", [pose, 0.0])
+      self._walk_from, self.sway_m = None if at is None else tuple(float(v) for v in at), float(sway)
       # ...a save from before the walls' heading: its axes learnt afresh at
       # the next known heading
       self.walls.restore_kept(state.get("wallHeading", walls.WallHeading().kept_state()))
@@ -3935,16 +3959,28 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     moved = np.concatenate([fl, cells])
     self.low.flat[moved] = np.clip(self.low.flat[moved], -LOW_CLAMP, LOW_CLAMP)
 
+  def _count_walk(self) -> None:
+    """The walk it has gone (`walked_m`), at a frame folded: the belief's move
+    from where it was last counted (`_walk_from`), once over `WALK_GRAIN_M`,
+    and then whole -- a tremble round one place never adds up, a slow creep
+    counts as what it comes to. ⚠ Not from where the last FRAME was folded
+    (`_walk_pose`), which the layer's refused points read (`_fold_low`)."""
+    at = self.pose
+    if self._walk_from is None:
+      self._walk_from = at
+    else:
+      self.sway_m += walk_between(self._walk_pose, at)
+      gone = walk_between(self._walk_from, at)
+      if gone > WALK_GRAIN_M:
+        self.walked_m, self.sway_m, self._walk_from = self.walked_m + gone, self.sway_m - gone, at
+    self._walk_pose = at
+
   def _fold_map(self, points: np.ndarray) -> None:
     """With no LIDAR (#837), a levelled frame's points, what a hand holds
     already out of them, into the map where it maps (`maps`): a scan from
     its eye, `MAP_BIN_RAD`'s rule -- each cell a hit lands in stamped with
     the walk it has gone (`FRESH_M`)."""
-    x, y, th = self.pose
-    if self._walk_pose is not None:
-      px, py, pth = self._walk_pose
-      self.walked_m += math.hypot(x - px, y - py) + TURN_M * abs(math.remainder(th - pth, math.tau))
-    self._walk_pose = (x, y, th)
+    self._count_walk()
     # ...nothing laid while a placing window is open (`_placing_step`): laid
     # at a belief the get-up moved, every wall it sees goes in twice
     if not len(points) or not self.maps() or self.placing is not None:

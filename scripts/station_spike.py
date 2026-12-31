@@ -742,7 +742,8 @@ def hold(seconds: float) -> dict:
          "turnedDeg": round(math.degrees(math.remainder(t1_ - t0_, 2 * math.pi)), 2), "soleLiftedMm": round(lifted[0] * 1000, 1),
          "beliefOffM": round(math.hypot(bx - tx, by - ty), 4),
          "beliefOffDeg": round(math.degrees(abs(math.remainder(bh - th, 2 * math.pi))), 2),
-         "matched": body.match_counts}
+         "matched": body.match_counts,
+         **({"swayM": round(body.sway_m, 2)} if body.sway_m else {})}
   print(json.dumps(out))
   return out
 
