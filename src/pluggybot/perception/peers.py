@@ -236,6 +236,8 @@ DOUBT_PER_M = 0.05
 WORD_JUMP_M = 0.3
 #: This robot's own belief moved this far by a correction (`odo.corrected`,
 #: the knees' memory's `KNEE_JUMP_M` / `KNEE_JUMP_RAD`): the offset goes.
+#: ⚠ On the SUM since the lesson, of which its walls' turns under a degree are
+#: none (`mission.WALLS_TOLD_RAD`): a charge's added up to 3 deg in minutes.
 BELIEF_JUMP_M, BELIEF_JUMP_RAD = 0.10, math.radians(3.0)
 #: ⚠ A BODY'S WIDTH (`body.SEAT_HELD_M`): a body found farther than this from
 #: where a TAUGHT track places it teaches that track nothing, unless the track
@@ -272,7 +274,8 @@ class PeerTrack:
   it was, carried onto what it says now, places it between sightings -- how
   far this robot had walked then (`walked_then`) and its own corrections
   then (`corrected_then`; moved since by its place hold's own,
-  `HumanoidMission._no_jump`), and its own falls then (`falls_then`). `loose`:
+  `HumanoidMission._no_jump`, and by its walls' small turns, `_walls_turn`),
+  and its own falls then (`falls_then`). `loose`:
   the gate as wide as an unseen robot's until it is seen again (its word
   said it was down, or this robot fell: a fall moves the body, never its
   belief). `still`: the frames running a body held the place taught while

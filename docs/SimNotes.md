@@ -18105,7 +18105,14 @@ every posture). Under "lidar" nothing reads any of it.
   word said it was down, or this robot fell, since it was last seen (a fall
   moves a body and not its belief). The offset goes when its word jumps more
   than 0.3 m in a frame or this robot's own belief is corrected more than
-  0.10 m or 3 deg, and it is taught only by a frame taken level on its feet.
+  0.10 m or 3 deg, summed since the lesson, and it is taught only by a frame
+  taken level on its feet. ⚠ A turn by the walls under a degree
+  (`WALLS_TOLD_RAD`) is not summed. The believed heading slips by hundredths
+  of a degree a second (the gyro's offset on a walk; with its plug in, the
+  body's creep round it) and every booked look turns it back by as much, each
+  turn right: over three charges of 25 minutes, a lesson put in every 5 s, the
+  sum passed 3 deg and dropped 35 to 54 % of the places, 265-346 s after the
+  lesson at the median, as at a jump.
 - **Kept off the map unseen** (into the drive with root "", nobody seen):
   two bodies alike in one gate (their distances from it within 0.5 m of each
   other: neither is taken); a robot plugged in and pressed to its station (its
@@ -18819,7 +18826,8 @@ at the same 3 deg. The robot's feet have not turned and what it saw has not
 moved; only the gyro's word did, and that is what is taken back. The same
 holds for whatever reads `corrected` to tell a turn of the belief from a turn
 of the feet: a hand's place carried through the turn, the other robot's
-track.
+track (which a booked look's small turns, corrections all, are kept from
+too: "The other robot by camera", *The gate*).
 
 A drift also swings the believed pelvis round the planted corner. A
 correction tells the corner the new frame and keeps that swing; a drift taken

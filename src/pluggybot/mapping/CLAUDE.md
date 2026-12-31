@@ -223,11 +223,12 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   0.5 deg at most: it moves a hand on its way in one tick) is a DRIFT TAKEN
   BACK (`odo.take_back`, into `odo.offset`), never a correction: ⚠ what is
   counted in `odo.corrected` is summed by every near memory, which empties at 3
-  deg of it in small turns as in one. A larger one is a correction, counted. ⚠
-  The place hold reads the pose AFTER that turn, or gives the old heading back
-  as a correction. ⚠ Such a look opens no doubt (`see(doubting=)`: a door's leaf
-  stood before for three seconds would turn the belief), and with no wall in
-  view nothing moves: no drift is guessed.
+  deg of it in small turns as in one (the other robots' tracks hear none of a
+  booked look's under `WALLS_TOLD_RAD`). A larger one is a correction, counted.
+  ⚠ The place hold reads the pose AFTER that turn, or gives the old heading
+  back as a correction. ⚠ Such a look opens no doubt (`see(doubting=)`: a
+  door's leaf stood before for three seconds would turn the belief), and with
+  no wall in view nothing moves: no drift is guessed.
 - ⚠ **As it stands with its plug in, and only then (never in the step back that
   pulls it out), a run of `PLUGGED_RUN_M` (0.5 m) is a wall** (D50;
   `see(least=)`): the balancer creeps the body round until no longer one is in

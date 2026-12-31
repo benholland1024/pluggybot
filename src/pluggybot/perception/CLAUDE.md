@@ -46,7 +46,9 @@ tag watched (`watch.py`) too.
   its word's walk of 0.10 m or more (furniture beside a walking robot taught
   1.9 m; ⚠ a still thing by a robot whose word walked less still teaches; a
   word jumped is no walk: the run begins again) -- and goes at either
-  belief's jump; a down word or this
+  belief's jump (its own by the SUM of its corrections since, ⚠ the walls'
+  turns under a degree left out, `_walls_turn`: a charge's added up to 3 deg
+  and dropped a right place); a down word or this
   robot's own fall loosens the gate to 1.5 m until it is seen (⚠ a loose
   track that keeps its offset is taught by one frame there). ⚠ ANY OTHER
   TAUGHT TRACK IS NEVER TAUGHT BY A BODY A BODY'S WIDTH OFF ITS PLACE

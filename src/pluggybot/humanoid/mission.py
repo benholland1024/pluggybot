@@ -3926,6 +3926,12 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       r.update(turns=r["turns"] + 1, rad=r["rad"] + seen.turn, mostRad=max(r["mostRad"], abs(seen.turn)))
     elif seen.turn:
       self.odo.correct(x, y, th + seen.turn)
+      if abs(seen.turn) < WALLS_TOLD_RAD:
+        # ...a small one takes a slip back and is no jump: the other robots'
+        # tracks, dropped on the turns' SUM, hear none of it
+        for track in self.peer_tracks.values():
+          cx, cy, turned = track.corrected_then
+          track.corrected_then = (cx, cy, turned + seen.turn)
       self.taken_back["corrected"] += stands
       if self.placing is not None:
         self.placing.turned(seen.turn, (x, y))
