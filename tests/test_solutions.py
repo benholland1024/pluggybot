@@ -326,6 +326,47 @@ def test_the_clear_aims_the_napkin_at_its_look_1_1_cm_to_the_left():
   assert (napkin[0]["x"], napkin[0]["y"], napkin[0]["z"]) == (0.0, 0.011, 0.026), napkin
 
 
+def test_the_clear_aims_a_cup_its_hover_s_look_missed_0_6_cm_to_the_right(monkeypatch):
+  """#837: where the look from over the cup reads nothing, the hand goes where the reach's reckoning puts the cup;
+  the feet turn left until it sets off down, and a jaw came down on the lid. So there, over the cup and on the way
+  down alike, it is aimed 0.6 cm to the robot's right, once, whether the look from the stance had read it or not -- and
+  nowhere else: a cup whose look reads, the fork whatever its look does and a plate go where they went, to the last
+  bit. The reference's own source, run by the language."""
+  from types import SimpleNamespace
+  from pluggybot.procedure import axes
+  moved = {"reach.dx": 0.006, "reach.dy": -0.004, "reach.turn": math.radians(-1.5), "left.z": 0.90}
+  for k, v in moved.items():
+    monkeypatch.setitem(axes.SENSORS, k, SimpleNamespace(read=lambda life, v=v: v))
+  a0 = 1.55
+  card = {"x": 0.50, "y": 0.02, "z": 0.775, "nx": -1.0, "ny": 0.0, "ex": math.cos(a0), "ey": math.sin(a0)}
+  first = {"x": 0.452, "y": 0.043, "z": 0.815, "ex": 1.0, "ey": 0.0}
+  hover = {"x": 0.449, "y": 0.036, "z": 0.815, "ex": 1.0, "ey": 0.0}
+
+  def reckoned(x, y):
+    a, b, t = x - moved["reach.dx"], y - moved["reach.dy"], moved["reach.turn"]
+    return a * math.cos(t) + b * math.sin(t), b * math.cos(t) - a * math.sin(t)
+
+  def aims(g, looks):
+    """Where the hand is sent over the piece, and where its descent goes (the fork's is a pull straight down)."""
+    made = _clear_walk(monkeypatch, "take", (g, 0.0, 0.0, 0.0, a0), [card], until="close_hand",
+                       tags={93 - g: looks} if g else None)
+    assert [v for v, _ in made][-3:] == ["go", "pull" if g == 1 else "move_hand", "close_hand"], (g, looks, made)
+    return [(got["x"], got["y"]) for v, got in made if v in ("go", "move_hand")]
+
+  for g, n in ((1, 1), (2, 2)):
+    assert aims(g, [first, hover]) == [(hover["x"], hover["y"])] * n, g
+  assert aims(1, [first, None]) == [reckoned(first["x"], first["y"])]
+  assert aims(0, None) == [reckoned(card["x"], card["y"] + 0.066)] * 2
+  for looks, at in (([first, None], first), ([None], card)):  # neither look reads: off the card
+    x, y = reckoned(at["x"], at["y"])
+    got = aims(2, looks)
+    assert len(got) == 2 and all(p[0] == x and math.isclose(p[1], y - 0.006, abs_tol=1e-9) for p in got), (got, x, y)
+  made = _clear_walk(monkeypatch, "take", (2, 0.0, 0.0, 0.0, a0), [card], tags={91: [first, None]},
+                     refuse={"close_hand": {0}})
+  verbs = [v for v, _ in made]  # closed on nothing, the hand closes again where it is: a plate's alone moves first
+  assert verbs[verbs.index("close_hand"):] == ["close_hand", "open_hand", "close_hand", "pull"], verbs
+
+
 def test_the_clear_takes_the_can_again_a_step_right_where_its_descent_is_refused(monkeypatch):
   """#757's round 3 (the loop of 12-07's A23): from the hover over the can, 0.31-0.35 m to the stance's right,
   the descent was refused out of reach on 8 of the release candidate's 128 flights (its bar and two dev rounds,

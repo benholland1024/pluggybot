@@ -627,7 +627,8 @@ def _unplug_try_routine(body, station: RackPose, trace: list):
   # ...3 cm behind the plug's back: further out, from a robot standing in
   # from its seat the jaws swung into the station's boss
   behind = seat + out * (st.PLUG_LEN_M - st.GRIP_BACK_M + 0.03)
-  if not (yield from body.reach_routine(SIDE, behind, turn)):
+  # ...its own port's place, not the house's: it turns with the body (#837)
+  if not (yield from body.reach_routine(SIDE, behind, turn, carry=False)):
     yield from body.release_routine(SIDE)
     return f"its hand did not get behind the plug ({body.hand_why(SIDE)})"
   yield from body.move_hand_routine(SIDE, seat, speed=0.05)

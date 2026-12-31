@@ -451,6 +451,40 @@ def toes_stopped(stops) -> dict:
                           for s in stops]} if stops else {}
 
 
+def rises_stopped(stops) -> dict:
+  """What a row says of `Body.rise_stops`: `risesStopped`, each rise given up
+  as [sim s, side, "carry" or "pull", whether that hand was on its way back in,
+  the body's room to the edge of its soles the hand was out past, m, the
+  posture held there] -- and nothing at all where there was none."""
+  return {"risesStopped": [[s["t"], s["side"], s["move"], s["inward"], s["room"], s["at"]]
+                           for s in stops]} if stops else {}
+
+
+def solved_again(runs) -> dict:
+  """What a row says of `Body.solves_again`: `solvesAgain`, its runs as they
+  are -- and nothing at all where there was none, an arm's loop that did as
+  it did before the rule (its first `t` is where a flight parts from there)."""
+  return {"solvesAgain": [dict(r) for r in runs]} if runs else {}
+
+
+def presses_stopped(stops) -> dict:
+  """What a row says of `Body.press_stops`: `pressStops`, each posture ended as
+  [sim s, side, "up" or "down", the push that way, N, the arm's phase] -- and
+  nothing at all where there was none."""
+  return {"pressStops": [[s["t"], s["side"], s["way"], s["n"], s["phase"]]
+                         for s in stops]} if stops else {}
+
+
+def arrivals_eased(eased) -> dict:
+  """What a row says of `Body.eased_arrivals`: `easedAtArrival`, each hand eased
+  as [sim s, side, the push on along its fingers, N, the verb it arrived in,
+  the next verb begun] -- a close begun next eases that hand itself, so there
+  the easing changed nothing; None where no verb was running (a charge's own
+  reach) or none came after -- and nothing at all where there was none."""
+  return {"easedAtArrival": [[s["t"], s["side"], s["n"], s.get("verb"), s.get("then")]
+                             for s in eased]} if eased else {}
+
+
 def own_word(said) -> dict:
   """What a skill said of itself, off what its routine returned: `ok` and
   `why` as a dict's keys or an object's attributes (the probe's `Probed`),
@@ -543,6 +577,7 @@ def attempt_in(world: World, skill, n: int = 1, *, budget_s: float | None = None
     "verdict": {"ok": verdict.ok, "reason": verdict.reason,
                 "metrics": verdict.public_metrics()},
     "secret": {k: verdict.metrics.get(k) for k in verdict.secret},
+    **({"handEased": body.hand_eased} if body.hand_eased else {}),
     "wallS": round(time.time() - wall, 1),
     **({"liftsKept": body.lifts_kept} if body.lifts_kept else {}),
     **({"liftsNear": body.lifts_near} if body.lifts_near else {}),

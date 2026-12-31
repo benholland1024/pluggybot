@@ -327,3 +327,55 @@ def test_the_instruments_fly_the_robots_own_fix_unless_told(tmp_path, monkeypatc
     monkeypatch.setattr(sys, "argv", argv + ["--out", str(tmp_path)])
     mod.main()
   assert jobs == [own, own]
+
+
+def test_a_flights_end_says_what_its_reaches_did(tmp_path, monkeypatch):
+  """`placesCarried`, as a job's row has it (#837), in both flyers' `end`: a
+  charge's reach is counted nowhere else. A flight restarted part-way counts
+  afresh, so what came before is on its `saved`."""
+  from pluggybot import continuation, tick
+  from pluggybot.humanoid.mission import HumanoidMission
+  monkeypatch.setattr(HumanoidMission, "fix_keeps", HumanoidMission.fix_keeps)
+  worlds = iter([2, 1, 5])
+
+  def life(n):
+    mission = SimpleNamespace(judge=None, net_log=[], **{m: None for m in lf.MARKS})
+    body = SimpleNamespace(
+      stepper=None, step_hooks=[], last_hooks=[], mission=mission, last_drive=None, belief_events=[],
+      grid=SimpleNamespace(resolution=0.1, x_min=0.0, y_min=0.0), start_at=lambda *a: None,
+      hold_routine=lambda s: None, go_to_routine=lambda *a, **k: iter(()), charging=lambda: False,
+      true_pose=lambda: (0.0, 0.0, 0.0), places_carried={"reaches": n, "mostDeg": 3.1}, second_ways={})
+    return SimpleNamespace(body=body, data=SimpleNamespace(time=1.0), fall_rows=[], world_fingerprint="",
+                           begin=lambda *a, **k: SimpleNamespace(close=lambda: None))
+
+  class Rec:
+    t0 = falls0 = 0
+
+    def __init__(self, life, trace):
+      self.trace = trace
+
+    def sample(self):
+      pass
+
+    def now(self):
+      return 0.0
+  for mod, name, fake in (
+      (sr, "build", lambda *a, **k: (life(next(worlds)), life(0))), (sr, "Recorder", Rec),
+      (sr, "_watch_plans", lambda *a: None), (sr, "life_start", lambda life: (0.0, 0.0, 0.0)),
+      (tick, "run_many", lambda *a, **k: (True, None)),
+      (lf, "_setup", lambda *a: (SimpleNamespace(seen=0), None)), (lf, "_run", lambda *a: "chained"),
+      (lf, "_save_ready", lambda *a: []), (lf, "Landing", lambda lives: None),
+      (continuation, "LastStep", lambda life: SimpleNamespace(hook=None)),
+      (continuation, "capture", lambda *a, **k: None), (continuation, "write", lambda *a: None),
+      (continuation, "read", lambda p: SimpleNamespace(t=1.0)), (continuation, "restore", lambda *a: "")):
+    monkeypatch.setattr(mod, name, fake)
+
+  def rows(path):
+    with gzip.open(path, "rt") as f:
+      return [json.loads(line) for line in f]
+  end = rows(sr.fly("d_garden", "cameras", 0, tmp_path))[-1]["end"]
+  assert end["placesCarried"] == {"reaches": 2, "mostDeg": 3.1}
+  got = rows(lf.fly("cameras", 0, tmp_path, lf.LEGS, restart_after=0))
+  saved, = [r for r in got if r.get("e") == "saved"]
+  assert saved["placesCarried"]["reaches"] == 1
+  assert got[-1]["end"]["placesCarried"]["reaches"] == 5
