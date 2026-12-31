@@ -157,15 +157,20 @@ class Places:
     return p.view, "view"
 
   def expected(self, tag: int) -> tuple[float, float, float] | None:
-    """Where the tag is and which way it faces, (x, y, facing): where it was
-    found, or -- not found yet -- where its fixture's drawing puts it off
-    the fixture's tags that were (one, turned by its facing; two or more,
-    fitted). None with nothing to go on. How a robot that has read one sign
-    of the row walks to the next without searching the room for it."""
+    """Where the tag is and the side of it to walk to, (x, y, that way out of
+    it): where it was found, on the side it was last seen from (its row's
+    face, once two of the row are known), or -- not found yet -- where its
+    fixture's drawing puts it off the fixture's tags that were (one, turned
+    by its facing; two or more, fitted). None with nothing to go on. How a
+    robot that has read one sign of the row walks to the next without
+    searching the room for it."""
     tag = int(tag)
     p = self._places.get(tag)
     if p is not None:
-      return p.x, p.y, self.facing(tag)[0]
+      # ⚠ never to the front its own turn gives: that spot may be no floor the
+      # robot has stood on (a shelf label's is inside the next shelves)
+      facing, how = self.facing(tag)
+      return p.x, p.y, p.view if how == "tag" else facing
     for fx in self.fixtures:
       if tag not in fx.layout:
         continue
