@@ -172,14 +172,14 @@ def test_a_turned_window_turns_its_points_about_where_the_belief_stands():
 
 
 def test_the_window_comes_back_from_its_kept_state_and_fits_the_same():
-  w = placing.Window(_grid(CORNER), (5.0, 5.0), placing.TYPICAL_HALF_M, 0.0)
+  w = placing.Window(_grid(CORNER), (5.0, 5.0), placing.TYPICAL_HALF_M, 0.0, t0=1.5)
   w.add(_seen(CORNER, (-0.30, 0.20)))
   w.placed(np.array([0.1, -0.05]), [])
   state, arrays = w.kept_state()
   back = placing.Window.from_kept(w.grid, state, arrays)
   a, b = w.fit(2.0), back.fit(2.0)
   assert np.array_equal(a.offset, b.offset) and a.score == b.score
-  assert back.kept_state()[0] == w.kept_state()[0]
+  assert back.kept_state()[0] == w.kept_state()[0] and back.t0 == 1.5
 
 
 def test_the_get_up_is_typical_only_as_it_was_measured():
@@ -197,14 +197,15 @@ def test_the_get_up_is_typical_only_as_it_was_measured():
 
 
 def test_a_tight_peak_on_too_little_wall_fixes_nothing():
-  """A metre of wall seen and the rest of the points on open ground: the
-  peak is tight across the wall, but under `MIN_ON_WALLS` points lie on it."""
-  wall = [((4.0, 7.0), (5.0, 7.0))]
+  """Two metres of wall seen and the rest of the points on open ground: the
+  peak is tight across the wall, and more than `MIN_SHARE` of its points lie on
+  it, but under `MIN_ON_WALLS` of them."""
+  wall = [((4.0, 7.0), (6.2, 7.0))]
   w = placing.Window(_grid(wall), (5.0, 5.0), placing.TYPICAL_HALF_M, 0.0)
   ground = np.stack(np.meshgrid(np.arange(2.0, 8.0, 0.05), np.arange(2.0, 4.0, 0.05)), axis=-1).reshape(-1, 2)
-  w.add(np.concatenate([_seen(wall, (0.0, 0.1)), ground]))
+  w.add(np.concatenate([_seen(wall, (0.0, 0.1)), ground[:115]]))
   fit = w.fit(1.0)
-  assert fit is not None and fit.score * fit.n < placing.MIN_ON_WALLS
+  assert fit.score * fit.n < placing.MIN_ON_WALLS and fit.score > placing.MIN_SHARE, (fit.n, fit.score)
   assert not any(f for *_, f in fit.ways), fit.ways
 
 
@@ -490,6 +491,7 @@ def test_any_other_get_up_leaves_the_belief_and_opens_the_wide_window_round_it(m
   assert mi.pose == (x, y, th)
   assert mi.placing.half_m == placing.WIDE_HALF_M
   assert np.allclose(mi.placing.centre, (x, y)) and np.allclose(mi.placing.field_at, (x, y))
+  assert mi.placing.t0 == t, "young from here (`Window.young`)"
 
 
 def test_a_get_up_over_a_map_with_too_little_wall_opens_no_window(mi):

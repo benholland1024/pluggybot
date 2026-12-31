@@ -18159,8 +18159,9 @@ every posture). Under "lidar" nothing reads any of it.
   m; B50): a taught track, not loose, learns nothing from a body found
   farther than that from where it places it -- that body is kept off the map
   unseen, and so is what stands round the place, as a frame that missed it
-  keeps it -- unless this robot's own belief is still being placed after its
-  fall (lane C's placing window); one that holds the place the track was
+  keeps it -- unless this robot's own belief is young after its fall (lane C's
+  placing window, its first 60 s or until both ways are fixed, as long as that
+  window lasted when this was flown); one that holds the place the track was
   taught at (within 0.3 m) three frames running while its word walked away
   (`held_still`, a first sighting's still-thing test) drops the offset.
   Before it a taught track was taught again by any one frame. Over the
@@ -18209,8 +18210,8 @@ every posture). Under "lidar" nothing reads any of it.
   of the side of the simulated D435's 120-column picture; B50) teaches no
   offset -- no first sighting, no loose track, no taught one -- while its
   points leave the map as ever and a taught track stays fresh
-  (`PeerTrack.seen`), unless this robot's own belief is still being placed
-  after its fall (lane C's placing window, as the far rule). Only its inner
+  (`PeerTrack.seen`), unless this robot's own belief is young after its fall
+  (as the far rule). Only its inner
   side is in the picture, and the cluster's middle lies on that side, toward
   the picture's middle. In the near-spot flights (b50-rt, at c3dee458; robot
   2's bearing and width read off the true poses), of the re-teaches under
@@ -19063,9 +19064,17 @@ is not, for the wrong wall fixes one as well as the right one does. Until then e
 way goes by the first fit that fixes it, as before. In 48 of the 53 that look came, at
 4.1 m in the median. Of the 8 still wrong, 4 took it on a map that was itself wrong
 there (laid askew after an earlier fall), and in 4 no look fixed both ways in 10 m.
-The second look was found while those falls were read, so it was counted again on 82
-others, with two pictures before the walk: 34 wrong with no search, 33 by the clock, 15
-by metres alone, 7 with it; of the 28 good ones it made none wrong, the others 3 each.
+The second look was found while those falls were read, so it was counted again on 120
+others, with two pictures before the walk. The map could judge 82 of them: 34 wrong with
+no search, 33 by the clock, 15 by metres alone, 7 with it; of the 28 good ones it made
+none wrong, the others 3 each (one that stood up 0.16 m off, just outside the 28, ended
+0.67 m off). ⚠ The other 38 ended where the map holds too little to judge anything. By the
+truth, wrong there being over 0.45 m, for the maps themselves lie askew: 16 wrong with no
+search, 16 by the clock, 17 by metres alone, 14 with the second look; and of their 16 good
+ones the clock made 4 wrong, metres alone 7, the second look's rule 4. In three of those
+four no second look came, and a first fit with 45 to 97 % of its points on walls had moved
+the belief 0.9 to 1.2 m: where the map holds little wall, a robot up from a fall may still
+be placed wrong.
 The metres are the walk's: the fall's turn and the get-up's move, 2 m of a typical one as
 a frame's fold counts them, and a fit's own move of the belief are none of the window's.
 While the window is open the standing robot's place and heading are held as ever
@@ -19180,7 +19189,10 @@ tick of the odometry, the sum counted all the same; so its walk gets nowhere, an
 the 10 s any walk may go without gaining ends it as "stalled". Counted on, the
 belief walked away from the body for as long as the arm was held, past the 1.50 m a
 search reaches (1.7 m as that hand came free), and the walk arrived where the body
-was not. What the body itself is dragged nobody counts: put back, that robot's belief
+was not. ⚠ Past its reach a search finds nothing, and does not always say so: begun
+2.0 m off, by geometry over the saved maps, 28 tries of 28 stayed wrong, 8 of them
+"placed", and begun 1.5 m off 16 of 28 came right. What the body itself is dragged
+nobody counts: put back, that robot's belief
 is 0.2 m off after 25 s and 0.7 m after 75, which is the search's to find. A step
 goes on measuring itself by what its legs alone walked (`_by_legs`), and what the
 near memories and the other robot's track hold is forgotten by no jump (`_no_jump`).

@@ -2082,7 +2082,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     line in the log; none over a map with too little wall there to fit."""
     x, y, _ = self.pose
     entry["after"] = [round(x, 4), round(y, 4)]
-    win = placing.Window(self.grid, (x, y), half_m, self._walked_here())
+    win = placing.Window(self.grid, (x, y), half_m, self._walked_here(), t0=float(self.data.time))
     entry["walls"] = win.walls
     self.placing_log.append(entry)
     self.placing = win if win.walls >= placing.MIN_ON_WALLS else None
@@ -3725,16 +3725,16 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     keeps its offset searches the widest gate and is taught by one frame
     (`PeerTrack.saw`). ⚠ Any other taught track is never taught by a body
     farther from its place than a body's width (`RETEACH_JUMP_M`, counted in
-    `peer_far`; that body is kept off the map unseen), unless this robot's
-    own belief is still being placed after its fall (`placing`); one holding
+    `peer_far`; that body is kept off the map unseen), unless this robot's own
+    belief is YOUNG after its fall (`placing.Window.young`); one holding
     the place that track was taught at while its word walked,
     `REANCHOR_FRAMES` running, drops its offset (`PeerTrack.held_still`,
     counted in `peer_still`: the lesson was a thing). ⚠ A body cut by the
     picture's side edge (`peers.EDGE_COLS`, counted in `peer_cut`) teaches no
     offset -- no first sighting, no loose track, no taught one -- and keeps a
     taught track fresh (`PeerTrack.seen`): its middle lies on the side in
-    view; but not while `placing` either -- ⚠ save that one cut blob never
-    re-anchors a robot unaccounted, `placing` or not (an offset made anew off
+    view; but not while its belief is young either -- ⚠ save that one cut blob
+    never re-anchors a robot unaccounted, young or not (an offset made anew off
     floor merely measured free; in B50's flights it cost the window's first
     lesson one frame, 6 times). ⚠ What is kept off
     the map unseen goes to the drive with root "": two bodies alike in one
@@ -3759,6 +3759,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       return x + c * px - s * py, y + s * px + c * py
 
     learn = not quiet and self.legs != "getup" and self.level()
+    young = self.placing is not None and self.placing.young(t)
     pts = frame.points
     cols, width = columns(frame.z, len(pts)), frame.z.shape[-1]
     taken = np.zeros(len(pts), bool)
@@ -3809,15 +3810,15 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       else:
         at = on_map(*got[0])
         # ...but never by a body a body's width from where a taught track places
-        # it (`RETEACH_JUMP_M`), unless loose or this robot's own belief is still
-        # being placed after its fall (`placing`); one holding the place the
+        # it (`RETEACH_JUMP_M`), unless loose or this robot's own belief is
+        # `young` after its fall; one holding the place the
         # track was taught at while its word walked shows the lesson was a
         # thing, and the offset goes
-        far = (track.at is not None and not track.loose and self.placing is None
+        far = (track.at is not None and not track.loose and not young
                and math.dist(at, (gx, gy)) > RETEACH_JUMP_M)
         # ...nor by a body cut by the picture's side edge (`peers.EDGE_COLS`),
-        # unless this robot's own belief is still being placed after its fall
-        edge = not far and self.placing is None and cut(cols, width, free[got[1]])
+        # unless this robot's own belief is young
+        edge = not far and not young and cut(cols, width, free[got[1]])
         self.peer_far += 1 if far and not quiet else 0
         self.peer_cut += 1 if edge and not quiet else 0
         if far and learn and track.held_still(t, at, kc.word):

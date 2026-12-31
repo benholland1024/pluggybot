@@ -107,6 +107,12 @@ BOUND_M = 10.0
 #: the robot's own map after its walk: 15 without it, 8 with it (26 at the
 #: clock's end, 23 never placed); of 21 good to 0.15 m, 7 and 1 made so.
 AGAIN_M = 4.0
+#: ...ITS BELIEF IS YOUNG for this long from the open, s, or until both ways are
+#: fixed (`Window.young`): only so long is the other robot's track taught by any
+#: body (`HumanoidMission._found_peers`: the offset kept is the worse error under
+#: a belief off by a fall). Never for the whole window: it stands open till its
+#: robot has walked, however long that stands, and furniture would teach the track.
+YOUNG_S = 60.0
 #: ...AND UPRIGHT AGAIN AFTER HANGING BY AN ARM (`HumanoidMission._hangs`,
 #: `_open_hung`; C148): what its legs counted as something held an arm and the
 #: trunk hung off it, summed, m, from which its place is searched as after a fall
@@ -207,13 +213,13 @@ class Window:
 
   def __init__(self, grid, centre, half_m: float, walked_m: float,
                fixed: list | None = None, last_fit_t: float | None = None,
-               field_at=None) -> None:
+               field_at=None, t0: float = 0.0) -> None:
     self.grid = grid
     self.centre = np.array(centre, dtype=float)
     #: ...where the field was laid out round (the centre at the open): kept,
     #: or a restore lays it out round a moved centre and fits otherwise
     self.field_at = np.array(centre if field_at is None else field_at, dtype=float)
-    self.half_m, self.walked0 = float(half_m), float(walked_m)
+    self.half_m, self.walked0, self.t0 = float(half_m), float(walked_m), float(t0)
     self.fixed = [np.asarray(e, dtype=float) for e in (fixed or [])]
     self.last_fit_t = last_fit_t
     self.points = np.zeros((0, 2))
@@ -278,6 +284,10 @@ class Window:
   def ends(self, walked_m: float) -> bool:
     """At the bound."""
     return walked_m - self.walked0 >= BOUND_M
+
+  def young(self, t: float) -> bool:
+    """Whether the belief is still as its fall left it (`YOUNG_S`)."""
+    return t - self.t0 < YOUNG_S and len(self.fixed) < 2
 
   def due(self, t: float) -> bool:
     return self.last_fit_t is None or t - self.last_fit_t >= FIT_EVERY_S - 1e-9
@@ -365,7 +375,7 @@ class Window:
 
   def kept_state(self) -> tuple[dict, dict]:
     return ({"centre": [float(v) for v in self.centre],
-             "fieldAt": [float(v) for v in self.field_at], "halfM": self.half_m,
+             "fieldAt": [float(v) for v in self.field_at], "halfM": self.half_m, "t0": self.t0,
              "walked0": self.walked0, "fixed": [[float(v) for v in e] for e in self.fixed],
              "lastFitT": self.last_fit_t},
             {"placingPoints": self.points.copy()})
@@ -373,6 +383,7 @@ class Window:
   @classmethod
   def from_kept(cls, grid, state: dict, arrays: dict) -> "Window":
     w = cls(grid, state["centre"], state["halfM"], state["walked0"],
-            fixed=state["fixed"], last_fit_t=state["lastFitT"], field_at=state["fieldAt"])
+            fixed=state["fixed"], last_fit_t=state["lastFitT"], field_at=state["fieldAt"],
+            t0=state["t0"])
     w.points = np.asarray(arrays["placingPoints"], dtype=float).reshape(-1, 2)
     return w

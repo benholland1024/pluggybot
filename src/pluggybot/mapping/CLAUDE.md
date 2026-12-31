@@ -414,7 +414,8 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   picture, before that is laid, and a fall from there opens a wide one whatever
   its get-up. ⚠ The belief takes none of that count: put back at every tick
   (`odo.correct`, `_no_jump`), so a walk it hangs in ends "stalled" in 10 s
-  and never arrives where its body is not; a step's own measure (`_by_legs`)
+  and never arrives where its body is not, nor runs past the 1.5 m a search
+  reaches (2.0 m off, 28 tries of 28 stayed wrong); a step's own measure (`_by_legs`)
   counts on. ⚠ An arm held with the trunk upright is any other walk. Whatever
   puts its place right or searches it afresh forgets the sum
   (`_close_placing`); the bound does not. Never the LIDAR's robot.

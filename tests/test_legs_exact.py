@@ -204,12 +204,17 @@ def test_the_ankles_torques_name_the_corner_the_sole_bears_its_load_on():
 def test_the_mission_hands_its_odometry_the_torques_the_drivers_reply():
   """The one line of wiring: each odometry tick is handed the torques the
   drivers report beside their places (`_centre` reads the ankles'), and the
-  turn a caught hand ended is told how both soles read at that tick."""
+  turn a caught hand ended is told how both soles read at that tick. Hanging
+  by an arm (`_hangs`, C148) the place is put back where the tick found it."""
   from pluggybot.humanoid.mission import HumanoidMission
-  seen, told = [], []
+  seen, told, back = [], [], []
   me = NS(_steps=0, _odo_every=1, legs="walk", data=None, head=None, sight=None, eye=None, face_hold=None,
           stand=NS(joints=NS(read=lambda data: ("q", "v", "tau")), trunk=NS(gravity=lambda: "g")),
-          odo=NS(step=lambda *a: seen.append(a)), _read_planted=lambda: "planted",
-          _leave_ended_turn=told.append, _on_step=lambda: None)
+          odo=NS(x=1.0, y=2.0, yaw=0.5, step=lambda *a: seen.append(a), correct=lambda *a: back.append(a)),
+          _read_planted=lambda: "planted", _leave_ended_turn=told.append, _on_step=lambda: None,
+          _hangs=lambda: False, _no_jump=lambda *a: None, hung_by=np.zeros(2))
   HumanoidMission._after_physics(me)
-  assert seen == [("q", "g", "tau")] and told == ["planted"]
+  assert seen == [("q", "g", "tau")] and told == ["planted"] and not back
+  me._hangs = lambda: True
+  HumanoidMission._after_physics(me)
+  assert back == [(1.0, 2.0, 0.5)]
