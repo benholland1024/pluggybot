@@ -1758,10 +1758,11 @@ def test_a_squaring_at_a_cart_that_misses_the_frames_code_steps_back_and_looks_a
   ((0.80, 0.30), (0.45, 0.11)),    # ...nearer, all of the way, as it always asked
   ((0.60, 0.10), (0.25, -0.09))])
 def test_the_far_walks_second_step_in_asks_no_more_than_a_step_goes(frame, asked):
-  """⚠ THE FAR WALK'S SECOND STEP IN IS ASKED NO LONGER THAN A STEP GOES (#837; `solutions.FAR_STEP_IN`): where the
-  first was refused by its look at the floor the robot still stands 0.85-0.87 m from the frame, and the second, asked
-  for all of the way to 0.35 m, was refused unread; the robot squared where it stood, `near` steps never ahead to a
-  frame, and every reach was out of its arm's length (11 of 652 flights, by camera, all lost)."""
+  """⚠ THE FAR WALK'S SECOND STEP IN IS ASKED NO LONGER THAN A STEP GOES (#837; `solutions.FAR_STEP_IN`): of the 35
+  robots whose first was refused by its look at the floor (652 flights), 24 stood 0.70-0.82 m from the frame and the
+  second went; 11 stood 0.85-0.86 m out, and the second, asked for all of the way to 0.35 m, was refused unread: the
+  robot squared where it stood, `near` steps never ahead to a frame, and every reach was out of its arm's length (all
+  11 lost, by camera)."""
   from pluggybot.body import StubBody
   from pluggybot.challenge import solutions as so
   from test_hands import _bare, _Life
