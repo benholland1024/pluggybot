@@ -796,10 +796,16 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   moved); one
   refused at its look says `unseenWalk`, and a look its memories did not keep
   (off level) sees no way, since its walk stops only on what they hold
-  (`look_folded`); the look holds no point of what a hand holds; what stands at
-  its head's height is what the camera remembers there (`_camera_over`,
-  `keptOff` `head`) -- ⚠ the house's word that it stands on what the camera
-  sees below (`tests/test_step_look.py` counts what does not). A step's
+  (`look_folded`); the look holds no point of what a hand holds; what the camera
+  remembers from `OVER_SEEN_Z` (0.93 m) up is taken to go on up to its head
+  (`_camera_over`: `keptOff` `head`, and a look's bow) -- ⚠ OVER WHAT A HEAD
+  GOES OVER (a station's boss 0.92 m, fences and counters 0.90, a carried
+  plate's rim) AND UNDER A SHELF'S HIGHEST SEEN BOARD (0.94-0.96): the top one,
+  1.35, is in no picture, and with nothing kept off it the head bowed into it
+  and the robot fell, 12 of 12 starts (`TOPS` in `tests/test_step_look.py`,
+  which also asks that whatever hangs over the camera stands over something
+  seen that high; SimNotes, "The switch"). It holds no hand's posture. A row
+  says where it acted (`headKept`, `Body.head_kept`). A step's
   record says `pressed: "unjudged"` and carries no `mdx`/`mdy`; a hand's first
   look and the step's stop for the other robot read the D435's newest frame
   (`_camera_sighted`). ⚠ The charge's seat step aims at the seat window's

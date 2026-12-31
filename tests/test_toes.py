@@ -408,7 +408,7 @@ def both_flyers(monkeypatch, **records):
             **{**{"trunk_waits": [], "toe_stops": [], "press_stops": [], "eased_arrivals": [],
                   "rise_stops": [], "solves_again": [],
                   "half_turns": {}, "full_outs": {}, "homes_turned": {}, "second_ways": {},
-                  "lifts_kept": [], "lifts_near": [], "floor_share": None, "low_kept": [],
+                  "lifts_kept": [], "lifts_near": [], "floor_share": None, "low_kept": [], "head_kept": [],
                   "places_carried": {}, "moves_carried": {}},
                **records})
   monkeypatch.setattr(hc, "skill", lambda job, out, k: lambda body: iter(()))

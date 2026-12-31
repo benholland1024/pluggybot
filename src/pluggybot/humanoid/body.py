@@ -145,7 +145,8 @@ STEP_FRONT_M, STEP_FRONT_HALF_M = HumanoidMission.FRONT_STOP_RANGE, HumanoidMiss
 #: A STEP KEEPS OFF WALLS AND FURNITURE TOO (#717, Ben's option 1; `_Room`;
 #: SimNotes, "A step into a wall, and the look's bow there"): its walk stops
 #: before its stride's carry would bring its LIDAR within `STEP_WALL_M` of
-#: what it reads at its head's height (`lidar.OVER_Z` and up), m -- or its
+#: what it reads at its head's height (`lidar.OVER_Z` and up; with no LIDAR,
+#: its head of what its D435 saw from `mission.OVER_SEEN_Z` up), m -- or its
 #: pelvis within `STEP_LOW_M` of what its depth camera has seen at its
 #: knees' height, remembered where its belief placed it (`mission.KNEE_Z`,
 #: `KneeMemory`: up close the camera sees none of a counter's face, and a
@@ -200,7 +201,8 @@ STEP_JUMP_M = 0.03
 #: itself's statue at that bow puts it (`head_front`: 7 cm past its LIDAR
 #: upright, 22 at `spot`'s 0.25 rad, 33 at its 0.45), and a bow is taken only
 #: where that leaves `BOW_CLEAR_M` short of the nearest its LIDAR reads at its
-#: head's height (`lidar.OVER_Z` and up) within `BOW_HALF_M` either side of
+#: head's height (`lidar.OVER_Z` and up; with no LIDAR, its D435 saw from
+#: `mission.OVER_SEEN_Z` up) within `BOW_HALF_M` either side of
 #: its facing -- else the deepest that does, `BOW_STEP_RAD` at a time, and
 #: none where none does: the lobby's wall met at a 0.25 rad bow from 0.12-0.14
 #: m off the LIDAR, the head's front past it as the statue has it.
@@ -220,7 +222,8 @@ BOW_SCAN_S = 1.0
 #: never above its own 1.26 m, so a cell whose floor or lower face it saw is
 #: clear on the house's word that whatever stands at head height there stands
 #: on the floor (`tests/test_step_look.py` counts what does not: four shelves'
-#: top boards, flush over boards it sees). AN OVERHANG BETWEEN 1.26 AND 1.48 M
+#: top boards, flush over boards it sees, whose highest is taken to go on up to
+#: them, `mission.OVER_SEEN_Z`). AN OVERHANG BETWEEN 1.26 AND 1.48 M
 #: WITH NOTHING UNDER IT IS SEEN BY NO CAMERA OF TODAY'S BUILD; the pair of
 #: colour cameras, pitched 15 deg down, would see it. Cells past the nearest
 #: thing it saw there at a height a step keeps off (its head's or its knees')
@@ -649,9 +652,10 @@ class _Room:
   def kept(self, carry: float, went: float) -> dict | None:
     """None while its walk, `went` m along its way by its legs, is clear of
     both, else how it keeps off: `by` "wall" (what its LIDAR reads at its
-    head's height) or "low" (what its depth camera saw at its knees), `m`
-    how near it is now -- from its LIDAR, or from its middle -- and `keepM`
-    how near a step lets it."""
+    head's height), "head" (with no LIDAR, what its D435 saw from `OVER_SEEN_Z`
+    up) or "low" (what its depth camera saw at its knees), `m` how near it is
+    now -- from its LIDAR, its head, or its middle -- and `keepM` how near a
+    step lets it."""
     pts = self._wall()
     if pts is not None:
       t = self.mi.over_returns[0]

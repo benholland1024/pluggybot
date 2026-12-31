@@ -112,7 +112,8 @@ CLEARS_TILT_RAD = math.radians(30.0)
 #: floor: the band's own nearest at a counter is its top where the steepest
 #: ring meets it, 0.38-0.5 m ahead of the sensor at the hand jobs' work spots
 #: whatever its face's distance. Under the head bowed for a look (its lowest
-#: point 1.13 m at `spot`'s deepest bow, standing).
+#: point 1.13 m at `spot`'s deepest bow, standing). ⚠ The LIDAR's number: a
+#: robot with none counts from `humanoid.mission.OVER_SEEN_Z` up.
 OVER_Z = 1.05
 
 
