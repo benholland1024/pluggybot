@@ -1609,7 +1609,8 @@ FAR_LIBRARY, FAR = _far_job()
 #: after a step reads nothing, its place reckoned from the last look by the
 #: step's own report (`bag`: a step toward it can put it under a corner of the
 #: held frame's panel), and where no look has read it yet, looked for again a
-#: step back (`CHECKOUT_SPOT_BACK`) -- lowered by the grip's own measure where
+#: step back (`CHECKOUT_SPOT_BACK`), as `near`'s last look and a pick's first
+#: are where they read nothing -- lowered by the grip's own measure where
 #: the press left it high, let go, raised over it and backed out; squared off
 #: the counter's right tag and the mat's (a long sidestep from a stance turned
 #: off square walks off the counter) and back to the next, each sidestep
@@ -1649,9 +1650,9 @@ CHECKOUT_SQUARE = '''def square(p,q,a):
   if c*c>0.0012:
     if not step(0,0,c):pass
 '''
-CHECKOUT_NEAR = '''def near(t,xt,yt,o,u=0):
+CHECKOUT_NEAR = '''def near(t,xt=%(ahead)g,yt=%(pick_left)g,o=0.1,u=0,j=0):
   r=read("register.lines")
-  for j in range(3):
+  while j<3:
     d=o;b=u*(j<1)
     if spot(t):
       d=read("spot.y")-yt;b=read("spot.x")-xt
@@ -1660,7 +1661,12 @@ CHECKOUT_NEAR = '''def near(t,xt,yt,o,u=0):
     s=sqrt(b*b+d*d)
     if s*(s<%(least)g)>0:b=%(least)g*b/s;d=%(least)g*d/s
     if not step(b,d):pass
-  spot(t)
+    j=j+1
+  if not spot(t):
+    if not step(-%(spot_back)g,0):pass
+    if spot(t):
+      if not step(read("spot.x")-xt,read("spot.y")-yt):pass
+    spot(t)
 '''
 CHECKOUT_BAG = '''def bag(f,q,r,oz):
   n=read("register.lines");c=0;k=0;tx=0;ty=0;tz=0;yt=%(mat_tag_left)g-f
@@ -1698,9 +1704,9 @@ CHECKOUT_ITEM = '''def item(t,i):
   j=1-i;g=0;n=0;m=0;z=0;l=0;q=0;r=0;oz=0;f=%(spread)g*(i-j)
   while g+(n>1)==0:
     n=n+1
-    if m<4:near(t,%(ahead)g,%(pick_left)g,0.1)
+    if m<4:near(t)
     open_hand("left")
-    spot(t)
+    near(t,j=3)
     a=j*atan2(read("spot.ny"),read("spot.nx"));e=cos(a);s=sin(a)
     mx=read("spot.x")+0.01*e*j;my=read("spot.y")+0.01*s*j
     c=a
@@ -1945,6 +1951,9 @@ CHECKOUT_FRAME_BACK = 0.02
 #: nothing at all three, a median 8 cm nearer the mat than the rest, and
 #: ended the run at the bare look after; stepped back, the look after read it
 #: at all 16 set-downs it acted on (SimNotes, "A checkout at the store").
+#: `near`'s last look, unread, is taken again as far back, and `item`'s first
+#: look is that one (`near(t,j=3)`): it looks, steps in by what it reads and
+#: looks once more, since a bare look unread ends the program.
 CHECKOUT_SPOT_BACK = 0.1
 #: How much nearer the counter the mat's stance is than the others', m: from
 #: `counter.CHECKOUT_GAP` off it the mat's middle is 0.50 m ahead, out of the

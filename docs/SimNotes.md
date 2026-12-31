@@ -16547,6 +16547,18 @@ carrying it, its presentation to the scanner, a second sidestep, the set-down on
   back, and a fourth look that reads aims the set-down from there with no step toward it (#764's review; on the tree
   before, standing still, the fourth look read nothing and ended the run in all 26 such set-downs of c84cb9c3's 800
   flights).
+- **`near`'s last look, unread, is taken again a step back, and so is a pick's first look** (`near(t,j=3)`,
+  `CHECKOUT_SPOT_BACK`; #837, B91's text, carried to the pick by A143): a look no test reads ends the program where it
+  reads nothing, and 9 of the 47 checkouts the camera robot lost over 286 ended so, the product's tag past the
+  picture's left edge (none of 1,773 looks missed it under 28 deg off the robot's heading). Seven came after a small
+  step of `near`'s: asked at a stride's least, 6 cm, such a step goes up to twice as far, and the tag stood 29-34 deg
+  off. Two came at the pick's own first look, after the turn on the spot to a candle too near the middle
+  (`CANDLE_IN_M`), at 32 and 35. The LIDAR robot lost none of 100 so, and 3 of 62 others. So the robot steps 0.1 m
+  back, looks, steps in once by what it reads and looks again. No program that passed had ended on such a look (517
+  passed flights, both robots), so none of those is flown otherwise. Flown again with it, two of those lost passed (a
+  camera robot's at home, a LIDAR robot's in B91's try). Left as it is: the step in may ask under a stride's least,
+  and a code read during `near`'s third step, its next look unread, may be read a second time on the way back and in
+  (that job was lost before too).
 - **Its energy** (`energy_spike.py --actions checkout --station S --draw K` at 0c0feb11, the kind then named
   `checkout`, on the dev box one flight at a time, each station at draws 0, 3, 5, 9, 15 and 31, its area remembered):
   the house's 11.432-12.552 Wh over 272.9-296.0 s (2 checked out; a sixth fell at 173.0 s, 7.976 Wh), the research
