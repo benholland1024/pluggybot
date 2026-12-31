@@ -406,7 +406,7 @@ def both_flyers(monkeypatch, **records):
   body = NS(falls=0, step_hooks=[], run=ran, close=lambda: None, pose=(0.0, 0.0, 0.0),
             true_pose=lambda: (0.0, 0.0, 0.0), mission=NS(last_find=None),
             **{**{"trunk_waits": [], "toe_stops": [], "press_stops": [], "eased_arrivals": [],
-                  "rise_stops": [], "solves_again": [],
+                  "rise_stops": [], "solves_again": [], "face_turns": [],
                   "half_turns": {}, "full_outs": {}, "homes_turned": {}, "second_ways": {},
                   "lifts_kept": [], "lifts_near": [], "floor_share": None, "low_kept": [],
                   "places_carried": {}, "moves_carried": {}},
@@ -435,7 +435,12 @@ def test_a_stop_reaches_the_rows_both_flyers_write_and_only_where_there_was_one(
   assert toes_stopped(m.toe_stops) == {}
   m.reach.on_toe_stop({"t": 1.0, "side": "left", "move": "pull", "room": 0.044, "out": 0.6})
   want = [[1.0, "left", "pull", 0.044, 0.6]]
-  body, fly = both_flyers(monkeypatch, toe_stops=m.toe_stops)
-  assert [row["toesStopped"] for row in fly()] == [want, want]
+  body, fly = both_flyers(monkeypatch, toe_stops=m.toe_stops, face_turns=[{"t": 2.0, "m": 0.2, "rad": 0.06, "ended": {
+    "by": "carried", "s": 1.4, "m": 0.19, "hand": "right", "joint": "elbow", "rad": 0.06}}])
+  for row in fly():
+    assert row["toesStopped"] == want
+    # ...and how far its procedures' turns were carried (`attempts.face_carried`)
+    assert row["faceCarried"] == {"turns": 1, "m": 0.2, "rad": 0.06}
+    assert row["faceStopped"] == [[2.0, "carried", 1.4, 0.19, "right", "elbow", 0.06]]
   body.toe_stops = []
   assert not any("toesStopped" in row for row in fly())

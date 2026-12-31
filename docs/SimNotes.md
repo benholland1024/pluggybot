@@ -19361,6 +19361,156 @@ nine copies falls.
   stop, such a hand lost the cube 2 times of 2 at the store, where it has to close
   on the board it presses; eased, the cube passes 4 of 4.
 
+## A turn that is carried away
+
+A procedure's `face` turned the robot 90-130 deg to the left where it stood, its
+pelvis 0.14-0.17 m from a table's leg and 0.14-0.21 m from a trash bin (one
+live task flown again on the deployed tree, keys 0-5). On a free floor its feet
+sweep 0.27-0.30 m and the pelvis moves 5-10 cm. Here its hanging right hand
+caught the table's leg, the turn walked the body on into the bin, and it
+tripped: 5 of 6 fell, 33-49 cm by the truth from where the turn began. With the
+table's legs made untouchable from that turn on, 3 of 3 stood, moved 8-14 cm; with the bin
+alone so, the one flown was still carried 30 cm and stood. A turn on the spot
+asks nothing of the room before it begins.
+
+So a procedure's `face` ends when its arms say a hand is caught
+(`mission.verb_face_routine`), answered as a turn that did not reach its heading.
+The arms are read by their own drivers: a joint's reply against the target last
+sent it (`Reach.arm_errors`), as growth since the turn began, held 0.3 s
+running: a hand that comes free is no catch. Either ends it:
+
+- **caught** (`FACE_CAUGHT_RAD`): a joint 0.11 rad further off, at any distance;
+- **carried** (`FACE_LEANT_RAD`, `FACE_CARRIED_M`): a joint 0.05 rad further off
+  with the pelvis, by the belief, 18 cm from where the turn began.
+
+Two hands are caught in that scene, one after the other. By the simulator's
+contacts (keys 12 and 4, no line): on key 12 the left gripper was pressed up
+under the table's top from the turn's first step to 0.8 s, at up to 105 N, and
+came free; the right one was on the table's leg from 1.3 s, and the body went
+into the bin. On key 4 the left hand touched nothing at first and the right was
+on the leg from 0.2 s. By the arms' readings 15 of the 24 keys go as key 12, the
+left wrist first and the right arm a second later, and nine as key 4. So on the
+15 the rule ends the turn for the hand under the top, which is not the catch that
+fells it: with no line six of them stood and nine fell.
+
+Recorded with no line, on the 24 keys (up to the tip) and 83 ordinary turns (20
+on the camera robot):
+
+| | the turn into the bin | ordinary turns |
+|---|---|---|
+| most a joint was further off, held | 0.115-0.162 rad (15 keys), 0.088-0.139 (9) | 0.078; past 18 cm 0.009 |
+| what ends it | caught, the left hand, 0.48-0.62 s in, 1-4 cm out (15 keys); caught, 1.2 s in, 15 cm out (1); carried, 1.2-1.6 s in (8) | neither |
+| 18 cm out | 1.2-5.0 s in (22 keys) | at least 2 |
+
+- ⚠ Neither half alone will do. 18 cm with the arms not read ended two ordinary
+  turns, whose flights lost their pass, and came too late for three keys, which
+  fell. 0.05 rad at any distance ended three ordinary turns of empty hands, and
+  their flights lost their pass too: a hand can lean lightly on something
+  through a good turn. On eight keys the hand is caught later or less hard,
+  and the second half ends the turn.
+- ⚠ The lines were chosen on these same draws. 0.11 rad is 0.032 above the
+  furthest ordinary turn and 0.020 under the least of the nine keys that fall and
+  need it (key 20, 0.130); the other seven that fall are ended at 18 cm. The
+  thinnest are two that stand with no line: key 14 reads 0.112, key 0 0.115.
+- ⚠ Not known. One line in radians is another push at each joint: 0.11 rad is
+  about 35 N m at the shoulder's pitch and roll, 7.3 at its yaw and the elbow,
+  1.7 and 1.2 at the wrist. So a caught upper arm hardly shows, and a load of
+  about a kilogram that slips could reach the line at the wrist. Neither is
+  measured, nor the other robot pushing an arm, nor a hand on the robot's own
+  body. The camera robot has no turn into a bin on record.
+- A turn ended so is not begun again where it was: until the walks since have
+  moved its stance 5 cm or turned it 0.5 rad by its legs' own reckoning, or a
+  program has sent an arm somewhere (`FACE_AGAIN_M`, `FACE_AGAIN_TURN_RAD`,
+  `FACE_AGAIN_RAD`), `face` answers no at once and takes no step, because asked
+  again at once the turn went on, each ask with 18 cm of its own, and 5 of 10 of
+  these keys fell within three asks, where none did refused (flown so, and again
+  with a 0.45 rad bow between the asks, on the refusal's first form, which
+  counted 5 cm of a walk's own ticks: every later ask was refused and moved
+  nothing). Every heading is refused, also one it already faces; and a hand sent
+  out and brought home frees the turn, as a robot that came to rest 5 cm away
+  and came back is free. ⚠ So does a run that ends, or is cut off, within the
+  half second a hand-over's own arm is on its way home: the rest of that way
+  reads as an arm sent.
+- ⚠ Each walk is read from where the legs reckon the stance as it is asked to
+  where they reckon it once they have come to rest (no walk asked, both soles
+  planted 0.1 s, and the standing legs or 0.8 s since the last walk asked), and
+  the walks are added as vectors, so out and back is nowhere; a `face` asked
+  before that rest reads the walk as it is then. Never a sum of its ticks: so
+  read, three steps of 3 cm freed the turn with the feet 0.5 cm away, and of 30
+  steps whose feet went 5 cm or more 14 did not. The wait for planted soles ends
+  2 s after the last walk asked, as the hand-over's own does: a sole on something
+  5 to 12 mm thick never reads planted, and the walk, never read, took in what
+  the legs count as it stands.
+- ⚠ A walk its legs read under 1 cm moved it nowhere (`FACE_WALK_LEAST_M`). A
+  step too short to be a stride reads 0.5 to 0.7 cm out as it walks and most of
+  it back as it stands, so the walks alone added up: with a hand held on a bare
+  floor, six to eight steps of 3 cm back freed the turn, the feet 1.8 to 3.1 cm
+  away.
+- ⚠ Standing adds nothing. The soles twist where they are after a turn (0.14
+  to 0.29 rad in a minute, which the legs read to 0.05), and the legs' count of
+  the place follows a corner of the sole: in eight stands of 60 s on a bare
+  floor it went 4.1 to 6.6 cm from where it began, the feet's middle 0.7 cm at
+  most. Bows and corrections of the belief drop out with it.
+- ⚠ But what the stance twists back as it stands after a walk comes off what the
+  walks turned it, down to nothing: of three turning steps of 0.3 rad two stood
+  at 0.12 and 0.21 a minute later, the legs within 0.02, the third at 0.30. Never
+  added: after the ended turn itself the whole robot turns back too, with nothing
+  asked of it (hands free 0.10 to 0.35 rad in the first minute and no further by
+  300 s; with a hand held by a spring up to 0.41), and that is no way a program
+  took it. And by where that stand has left it, never tick by tick: only ever
+  taken off, the noise of the reading wore the same two to nothing in 15 s.
+- ⚠ A walk that only turned on the spot counts by its heading alone: the legs
+  read up to 7.8 cm there that the feet did not go, and the turn itself within
+  0.007 rad. On 120 steps (ahead, back, to each side, turning), half of them after
+  12 s of standing, the two rules, worked out beside the flights, freed 61 of the
+  62 that went 6 cm or 0.6 rad and kept all 35 under 4 cm and 0.4 rad. ⚠ They were
+  shaped on those same steps.
+- Flown as it stands on a bare floor, a hand held by a spring and the turn ended
+  by the rule itself, 32 runs of up to eight steps of 3 or 4 cm, `face` asked
+  after each: none was begun again with the feet under 4 cm and 0.4 rad from where
+  it ended (before the 1 cm line and the twist taken off, two of the review's own
+  such runs were, 1.3 and 1.5 cm away). Steps ahead freed it at the first or
+  second, the feet 6.1 to 10.6 cm away; steps back never, 1.3 to 4.9 cm away.
+  Turning steps of 0.1 and 0.15 rad, the hands free, freed it in 8 runs of 8, the
+  stance 0.46 to 0.53 rad round.
+- ⚠ What stays wrong: steps each read over 1 cm still add up past the truth
+  (after eight of 4 cm back, a hand held, one count read 4.6 cm with the feet 1.9
+  cm away; asked on, two such runs of four were begun again, at the ninth and the
+  eleventh, 2.1 and 2.3 cm away). A sidestep to the left is read short: 3 cm asked up to eight times,
+  the hands free, freed the turn at the second in two runs of four, at the seventh
+  in one, the feet 16 cm away, and not at all in one, 23 cm away; with a hand held
+  eight of 3 or 4 cm never did, 3.7 to 6.6 cm away. A step that turns and walks
+  counts the turn's false metres too. A correction made during a walk leaves its
+  error in that walk (0.5 rad moved the reckoned place 2.5 to 4 cm).
+- ⚠ Of the arms only what a program sent counts. The targets in `data.ctrl`
+  moved up to 0.026 rad in a bow, with the gravity fed forward in them, so the
+  joints commanded are compared (`Reach.q_cmd`). A hanging hand drawn in for a
+  push (#798) is the reflex's, so that side is not compared until the hand is
+  sent out. And what the hand-over to the walking legs sends home (an arm left
+  held on its way, or carried with nothing in its gripper) is the walk's: what
+  was sent is taken afresh all through `to_walk_routine` and as it ends.
+- ⚠ Each other `face` takes its zero, the place and the arms' readings, as it
+  begins. So a turn begun with a hand already caught, after a walk, is not ended
+  by that hand; and a leg or the trunk caught with quiet arms has no line at all.
+- Rows carry the furthest any `face` went and the most an arm read
+  (`faceCarried`), and `faceStopped` where one was ended: which half, when, how
+  far out, the hand, its joint and what that read.
+- The turn begins once the walking legs have it: the hand-over's way up out of a
+  bow (up to 16 cm) is no carry.
+- ⚠ Where it saves anything it saves a fall, not a job: the robot is left between
+  the leg and the bin with its turn not made. Eight of the 24 keys stand and make
+  their turn with no line, and it ends theirs too.
+- ⚠ A 0.25 m walk back first, then the turn, took one key of six back into the
+  bin, and it fell: it needs a way known to be free.
+- The loop's own turns (a charge's, a place's) use the same routine and are not
+  bound, nor is a `step`'s turn. Once the heading is reached the line is read no
+  more: the turn was made.
+- The answer still says "within its time", which is not why such a turn ended: its
+  words cannot tell a turn ended for a hand from one whose time ran out; the rows
+  can.
+- ⚠ A hand pressed hard on furniture ends a turn that might have been made: 0.11
+  rad says a hand is held, not that the body will fall.
+
 ## A replan's waypoint beside the robot (issue #835)
 
 A walk plans again every 2 s, and the new plan's first waypoint (every other

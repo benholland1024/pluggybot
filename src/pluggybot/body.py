@@ -308,6 +308,12 @@ class Body(abc.ABC):
     `pose` reads it, never a turn from where it stands (`face`'s line says
     so, #754); False if its budget ran out."""
 
+  def verb_face_routine(self, heading: float) -> Routine:
+    """...a procedure's `face`: False too where the turn was carried away from
+    where it began (`humanoid.mission.FACE_CARRIED_M`), or is asked again where
+    one was (`FACE_AGAIN_M`), which the loop's own turns do not ask."""
+    return self.face_routine(heading)
+
   @abc.abstractmethod
   def hold_routine(self, seconds: float) -> Routine:
     """Stand still for `seconds`, its senses running (the map, the rack
@@ -1211,6 +1217,15 @@ class Body(abc.ABC):
   #: largest turn a move ended at, deg. A record for rows (`movesCarried`). No
   #: robot is told it.
   moves_carried: dict
+  #: Every turn of a procedure's `face`, in the order they came: each {t, m:
+  #: the furthest its pelvis was from where the turn began, by its belief,
+  #: rad: the most a joint of its arms grew further off its command since the
+  #: turn began, held 0.3 s, ended: None, or what ended it for a hand caught --
+  #: by: "caught" or "carried" (or "again": refused where one was ended, the
+  #: hand and joint that one's, the rest 0), s: since the walking legs had it, m, hand,
+  #: joint, rad: that joint's growth at the last step, not the held one}.
+  #: Evidence for the instruments' rows alone (`attempts.face_carried`).
+  face_turns: list
   #: How long a fall may last before it is the `stuck` death, s: a body that
   #: rights itself, its get-up's MEASURED budget, timed from the get-up's
   #: start; one that cannot, `TOPPLE_HOLD_S` past `TOPPLE_TILT_RAD`.
@@ -1353,6 +1368,8 @@ class StubBody(Body):
   #: (nor a reach that plans)
   places_carried = property(lambda self: {"reaches": 0, "mostDeg": 0.0})
   moves_carried = property(lambda self: {})
+  #: (nor carried anywhere as it turns)
+  face_turns = ()
   stuck_after_s = 2.0
   held_pitch = 0.0
   head_camera = None

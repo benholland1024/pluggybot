@@ -138,6 +138,7 @@ class Walk:
   _bodies, _cells, in_front = Navigator._bodies, Navigator._cells, HumanoidMission.in_front
   front_box = HumanoidMission.front_box
   held_s = Navigator.held_s
+  reckoned = HumanoidMission.reckoned
   sensors = "lidar"
 
   #: no arm (it has none): its legs' hand-over is `handover_s` alone

@@ -4964,6 +4964,13 @@ class Reach:
         q[self.self_model.arm[s]] = arms[s]
     self.self_model.pose(q, self.stand.trunk.gravity())
 
+  def arm_errors(self) -> dict[str, np.ndarray]:
+    """How far each arm's joints are off the targets last sent them, rad, by
+    their drivers' replies as last read, in `hm.ARM`'s order. ⚠ Of joints
+    holding targets: a get-up sends torques."""
+    sent = self.d.ctrl[self.stand.joints.act]
+    return {s: (sent - self.sensed)[self.self_model.arm[s]] for s in hm.SIDES}
+
   def grip_now(self, side: str) -> tuple[np.ndarray, np.ndarray]:
     """Where the robot believes its grip is, stance frame: its model posed
     from its senses."""

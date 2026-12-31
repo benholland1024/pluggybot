@@ -34,6 +34,7 @@ import numpy as np
 import pytest
 
 from pluggybot.body import body_for
+from pluggybot.challenge import solutions
 from pluggybot.evaluation import hands_check as hc
 from pluggybot.humanoid import model as hm
 from pluggybot.humanoid import reach as rc
@@ -709,6 +710,9 @@ def test_what_it_changed_is_marked_and_outlives_a_get_up_and_a_stand_up(body):
     {"t": 0.0, "side": "left", "was": "straight", "still": pytest.approx([0.387, 0.388], abs=0.003),
      "turning": pytest.approx([0.39, 0.0], abs=0.02), "took": "side", "by": "turning"}]}
   assert body.homes_turned == want
+  # ...a row's list, and each way on it, is not the robot's own
+  body.homes_turned["ways"].pop().clear()
+  assert body.homes_turned == want
   # ...read alike on a waist nearly home: counted, not told
   _nearly_home(r)
   _gone(r)
@@ -741,10 +745,20 @@ def test_only_a_way_gone_is_marked_and_a_pick_another_robot_closed_is_told(body,
   assert (body.homes_turned["read"], body.homes_turned["changed"]) == (2, 1)
 
 
-def test_a_checks_row_carries_the_mark_and_only_where_there_is_one(monkeypatch):
+def test_a_row_of_either_flyer_carries_the_mark_and_only_where_there_is_one(monkeypatch):
   """A row with no way home read so is the row it was, key for key; and with
-  no second plan (`secondWays`, `Body.second_ways`)."""
+  no second plan (`secondWays`, `Body.second_ways`): a check's
+  (`hands_check.fly`) and a graded job's (`scripts/solve.py`)."""
   monkeypatch.setattr(hc.at, "builder", lambda *a, **kw: _stub_set_out)
+  monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+  import solve
+  monkeypatch.setattr(solutions, "job_routine", lambda *a: iter(()))
+  monkeypatch.setattr(solve, "_Record", lambda life: NS(error=lambda: (0.0, 0.0), verbs=[],
+                                                        touches=[], more=0))
+
+  def ran(routine):
+    routine.close()
+    return {"secret": {}, "grade": {"ok": True, "reason": ""}, "steps": [], "where": None}
   for kept, ways in (({"read": 1, "changed": 0, "ways": []}, {"secondWays": [[1.0, "second"]]}), ({}, {})):
     def skill(job, out, k):
       def routine(body):
@@ -753,6 +767,14 @@ def test_a_checks_row_carries_the_mark_and_only_where_there_is_one(monkeypatch):
         yield body.STILL
       return routine
     monkeypatch.setattr(hc, "skill", skill)
-    row = hc.fly("place", 0)
-    assert row.get("homesTurned") == (kept or None) and ("homesTurned" in row) == bool(kept)
-    assert {k: v for k, v in row.items() if k.startswith("secondWays")} == ways
+    body = NS(falls=0, step_hooks=[], run=ran, close=lambda: None, pose=(0.0, 0.0, 0.0),
+              true_pose=lambda: (0.0, 0.0, 0.0), mission=NS(last_find=None), trunk_waits=[],
+              toe_stops=[], hand_eased={}, press_stops=[], eased_arrivals=[], rise_stops=[],
+              solves_again=[], face_turns=[], half_turns={}, full_outs={}, homes_turned=kept,
+              second_ways=ways, lifts_kept=[], lifts_near=[], floor_share=None, low_kept=[],
+              places_carried={}, moves_carried={})
+    life = NS(data=NS(time=5.0), body=body, tasks=NS(seq=0))
+    monkeypatch.setattr(solve, "hand_life", lambda *a, life=life, **k: (life, None))
+    for row in (hc.fly("place", 0), solve.hand_job("drawer", "station", None, noise="t")):
+      assert row.get("homesTurned") == (kept or None) and ("homesTurned" in row) == bool(kept)
+      assert {k: v for k, v in row.items() if k.startswith("secondWays")} == ways

@@ -377,7 +377,7 @@ def test_the_waits_are_in_the_rows_both_flyers_write(monkeypatch, tmp_path):
   def attempt(task, flown, *_, **__):
     for _ in flown(NS(trunk_waits=waits, toe_stops=[], hand_eased={}, press_stops=[],
                       eased_arrivals=[],
-                      rise_stops=[], solves_again=[],
+                      rise_stops=[], solves_again=[], face_turns=[],
                       half_turns={"kept": 1}, full_outs={"ways": 2},
                       places_carried={}, moves_carried={})):
       pass
@@ -401,7 +401,7 @@ def test_the_waits_are_in_the_rows_both_flyers_write(monkeypatch, tmp_path):
   body = NS(falls=0, step_hooks=[], run=ran, close=lambda: None, pose=(0.0, 0.0, 0.0),
             true_pose=lambda: (0.0, 0.0, 0.0), mission=NS(last_find=None), trunk_waits=waits,
             toe_stops=[], hand_eased={}, press_stops=[], eased_arrivals=[], rise_stops=[],
-            solves_again=[],
+            solves_again=[], face_turns=[],
             half_turns={"kept": 1},
             full_outs={"ways": 2}, homes_turned={}, second_ways={"secondWays": [[1.0, "asked"]]},
             lifts_kept=[{"t": 1.0}], lifts_near=[{"t": 2.0}], floor_share=mark, low_kept=[{"t": 3.0}],

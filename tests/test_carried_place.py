@@ -17,6 +17,7 @@ from pluggybot.humanoid import charge
 from pluggybot.humanoid import model as hm
 from pluggybot.humanoid import reach as rc
 from pluggybot.humanoid.arms import DOWN, HandGoal
+from pluggybot.humanoid.mission import HumanoidMission
 
 from test_hands import _bare_reach
 
@@ -240,10 +241,10 @@ def test_the_turn_is_its_legs_count_never_a_correction_nor_the_truth(body, monke
   x, y, yaw = body.stance
   c = np.array(body.mission.odo.corrected, dtype=float)
   monkeypatch.setattr(body.mission.odo, "corrected", c + [0.0, 0.0, 0.1])
-  monkeypatch.setattr(hb.HumanoidBody, "stance", property(lambda self: (x, y, yaw + 0.1)))
+  monkeypatch.setattr(HumanoidMission, "stance", property(lambda self: (x, y, yaw + 0.1)))
   next(gen)
   assert np.allclose(g.pos, pos, atol=1e-9)
-  monkeypatch.setattr(hb.HumanoidBody, "stance", property(lambda self: (x, y, yaw + 0.15)))
+  monkeypatch.setattr(HumanoidMission, "stance", property(lambda self: (x, y, yaw + 0.15)))
   next(gen)
   assert np.allclose(g.pos, hb._rz(-0.05) @ pos, atol=1e-9)
 
@@ -413,10 +414,10 @@ def test_a_correction_of_the_belief_moves_no_hand_on_its_way(body, monkeypatch):
   x, y, yaw = body.stance
   c = np.array(body.mission.odo.corrected, dtype=float)
   monkeypatch.setattr(body.mission.odo, "corrected", c + [0.0, 0.0, 0.1])
-  monkeypatch.setattr(hb.HumanoidBody, "stance", property(lambda self: (x, y, yaw + 0.1)))
+  monkeypatch.setattr(HumanoidMission, "stance", property(lambda self: (x, y, yaw + 0.1)))
   next(gen)
   assert np.allclose(goal.pos, END, atol=1e-9) and np.allclose(cmd.pos, HAND, atol=1e-9)
-  monkeypatch.setattr(hb.HumanoidBody, "stance", property(lambda self: (x, y, yaw + 0.15)))
+  monkeypatch.setattr(HumanoidMission, "stance", property(lambda self: (x, y, yaw + 0.15)))
   next(gen)
   assert np.allclose(goal.pos, _in_room(0.05, END), atol=1e-9)
   assert np.allclose(cmd.pos, _in_room(0.05, HAND), atol=1e-9)
@@ -481,7 +482,7 @@ def test_both_records_are_in_the_rows_both_flyers_write(monkeypatch, moved):
   body = NS(falls=0, step_hooks=[], run=ran, close=lambda: None, pose=(0.0, 0.0, 0.0),
             true_pose=lambda: (0.0, 0.0, 0.0), mission=NS(last_find=None), trunk_waits=[],
             toe_stops=[], rise_stops=[], solves_again=[], press_stops=[], eased_arrivals=[],
-            hand_eased={}, half_turns={}, full_outs={}, homes_turned={}, second_ways={},
+            hand_eased={}, face_turns=[], half_turns={}, full_outs={}, homes_turned={}, second_ways={},
             lifts_kept=[],
             lifts_near=[], floor_share=None, low_kept=[], places_carried=carried, moves_carried=moved)
   monkeypatch.setattr(hc, "skill", lambda job, out, k: lambda body: iter(()))
