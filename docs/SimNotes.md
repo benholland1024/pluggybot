@@ -17996,6 +17996,17 @@ each with other sensor noise from there on (falls of flights):
 The last two are the place alone: no solve was made again after the fork, and only
 a pull that ends sooner spares them.
 
+*The same four flights, copied half a second before the pull that passes the line
+below*, 12 copies an arm, each flown to its end: with the rule above 22 of 48 fell,
+with the rule below none, with the solver of before none. In the table's order the
+22 are 2, 12, 4 and 4, so the first shows little. At two of the moments the rule
+below flew the solver of before's flights to the last bit (24 of the 48): there it
+is that solver, no more and no less. ⚠ The moments were picked because the robot
+fell there. They say that these falls are gone, not that there are no others, and
+nothing of how many doors the rule wins in all. (Passed: 30, for 18 and 27. Against
+the rule above two moments go up and two down; the 3 more than the solver of before
+all come from one.)
+
 **The rule** (`reach.BESIDE_M`, `BESIDE_BAND_M`; `Reach._follow`). A hand whose
 command stands less than 0.10 m ahead of the soles' middle, beside the body or
 behind it, has its arm solved as `solve` has it, as before the rule above. Ahead
@@ -18031,14 +18042,19 @@ No plan's solve and no judge of a way home moves (`_turning_home`): they ask
 `solve`.
 
 **What it leaves.**
-- ⚠ *Nothing in it keeps the hand in front.* A door's pull now stops with the hand
-  1 to 8 cm ahead of the soles' middle. The program pulls again, and the next pull
-  may turn the waist toward the hand, 15 or 30 degrees, and take it a few
-  centimeters behind the feet, as the code before did (15 of 103 flights). It did in
-  7 of 14 copies of the four falls flown with the rule, by 5 cm at most; three of
-  the falls had begun 12 to 16 behind. None of the 14 fell, and none was held at
-  over 5 degrees of lean; of those 7, 2 passed. A way home from there can still
-  shove the body.
+- ⚠ *Nothing in it keeps the hand in front.* A door's pull still turns the waist
+  toward the hand, 15 or 30 degrees, and takes it behind the feet, as the code
+  before did (15 of 103 flights). With the rule it did in 22 of the 48 copies
+  above, by 5 cm at most; three of the falls had begun 12 to 16 behind. No way home
+  of the 48 was held at over 5 degrees of lean (4.0 at most). One from there can
+  still shove the body.
+- ⚠ *That loses doors, though none in the pull that stops.* As the last pull ended
+  the door stood at over 73 degrees in all 48, for the 50 asked. Of the 22 whose
+  pull took the hand behind 4 passed, of the other 26 all. In 17 of the 18 lost the
+  waist stood at 30 degrees. The hand let go, the next `reach` turned the waist
+  home and swung the hand 13 to 23 cm behind the feet, and as it came forward it
+  knocked the door from over 80 degrees to under 50 in 0.3 s. The solver of before
+  loses them the same way (18 of its 21).
 - *What a hand beside the body holds can still be thrown.* The solver's answer has
   no bound on a joint's turn: of 1,000 random arms there with a joint on its stop,
   asked 2 to 6 cm off, 315 were sent it, and it turned a joint more than 0.2 rad in
