@@ -395,4 +395,6 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   its fixture's drawing (two signs of the row), else its own turn off a look that
   settles it (`perception/plumb.py`, its rule in `perception/`), else where it
   was seen from. ⚠ A save's `tagFacing`, from before that solve, is never read
-  back: it could be mirrored, and a blend of looks keeps it.
+  back: it could be mirrored, and a blend of looks keeps it. ⚠ A find's walk back
+  to a sign read alone goes to the side it was last seen from, never to the front
+  that turn gives (`expected`: no floor it has stood on, maybe).
