@@ -19536,13 +19536,21 @@ inside the next shelves. Sent to the side it was last seen from: 2.0 and 17.5 s.
 What a program reads is the sign's own turn all the same.
 
 ⚠ **...no further round than 50 deg off its face** (`places.WALK_OFF_RAD`). How
-far round a small tag is read ends sharply: bare 40 mm tags 1.7-2.0 m off were
-read in 81 of 81 looks from 45-60 deg off their face, in 23 of 25 from 60-65 and
-in 0 of 65 from past 65. A robot had read a shelf label in passing from 63 deg.
-Sent back to there, it stopped 8 cm short and looked from 68: the label stood in
-its picture with nothing before it, 11 px wide, and was not read. The rest of the
-search missed it too, and the find ran out of its 300 s, where the walk to the
-front had taken 33. Held to 50 deg, the same flight found it in 12.
+far round a small tag is read ends sharply, and sooner on the shelf's lower board.
+Bare 40 mm tags 1.7-2.0 m off, at the lower labels' height (0.54 m up), were read
+in 157 of 160 looks from 45-55 deg off their face, in 55 of 80 from 55-60, in 8 of
+160 from 60-65 and in none of 240 past 65; at the upper labels' (0.93 m) in 238 of
+240 from 45-60, in 85 of 160 from 60-65 and in 4 of 240 past it. A robot had read a
+shelf label in passing from 63 deg. Sent back to there, it stopped 8 cm short and
+looked from 68: the label stood in its picture with nothing before it, 11 px wide,
+and was not read. The rest of the search missed it too, and the find ran out of its
+300 s, where the walk to the front had taken 33. Held to 50 deg, the same flight
+found it in 12. ⚠ 50 is not to be loosened: with a walk's own error put in (it ends
+8-16 cm further round than its spot), the lower labels were read after 97 of 100
+walks held to 50 deg and after 32 of 100 held to 55, the upper after 119 and 110 of
+120. What it costs: the shop's left sign (70), known alone and last seen from the
+checkout's side, has its 50 deg spot inside the counter, and one find of it took
+45 s where it had taken 15.
 
 Read off the 36 flights' looks, by the level each robot believed: of 423
 decodes the old gate took 146 turns, 21 of them over 60 deg off, and the solve
