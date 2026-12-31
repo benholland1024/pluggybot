@@ -32,16 +32,22 @@ STOOD_S = 0.5
 FRAME_S = 0.01
 #: A run is read only where its near END, of what this one frame saw of it,
 #: lies this near, along it, the point of its line nearest the robot, m: a
-#: line fitted 1 deg off is 1.7 cm off a metre along. What it lets in reads
-#: 0.7-1.7 mm off (sd) at any of the camera's errors; what it refuses, both
-#: walls of a lobby, their ends over 1 m off, 10-11 at the datasheet's, and
-#: they walked a stand 2.4 cm off. ⚠ Never by its MIDDLE: a counter's front
-#: 2.2 m long, its end beside the robot, was refused for 48 s of a pull.
+#: line fitted 1 deg off is 1.7 cm off a metre along. What it let in where it
+#: was flown, near walls all, reads 0.7-1.7 mm off (sd) at any of the camera's
+#: errors; what it refused, both walls of a lobby, their ends over 1 m off,
+#: 10-11 at the datasheet's, and they walked a stand 2.4 cm off. ⚠ A wall 2-3
+#: m off by its near end is no such face: at the datasheet's error one moved a
+#: right belief 2.1 cm. ⚠ Never by its MIDDLE: a counter's front 2.2 m long,
+#: its end beside the robot, was refused for 48 s of a pull. ⚠ It lets in all
+#: whose middle lies within 1 m only while no run is under 0.8 m
+#: (`walls.RUN_MIN_M`).
 END_M = 0.6
 #: A run is a face held where its direction is within this of the face's,
 #: rad (`FaceHold.yaw`), and it lies within this of where the belief puts the
-#: face, m: the belief slid 5.6 cm at most with a face out of view, and no two
-#: faces of one way stood nearer each other than 0.6 m.
+#: face, m: the belief slid 5.6 cm at most with a face out of view, and at the
+#: two spots flown no two faces of one way stood nearer each other than 0.6 m.
+#: ⚠ That is no rule of a house: of two within this, the run given first (the
+#: longer) takes the face, the nearer or not.
 SAME_RAD, SAME_M = math.radians(4.0), 0.06
 #: A face's first looks, running, are averaged into where it stands and move
 #: nothing; one missed before them is forgotten.

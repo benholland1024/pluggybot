@@ -424,7 +424,9 @@ def _carried(body, seen: RackPose):
   """The station a look saw (`seen`, the believed world) as a function of
   the instant, for a try's hand moves: moved as far as the belief has moved
   its stance since the look -- standing, its feet stay where they stood, so
-  a stance moved is the belief's own doing -- and never turned with it: the
+  a stance moved is the belief's own doing (with no LIDAR it may be a slide of
+  the feet put right, `HumanoidMission._hold_step`: the hand is off by the
+  slide either way) -- and never turned with it: the
   body turns on its feet, and the belief's turn is that turn, its gyro's.
   Each target is taken off it at its move's instant, which a move takes
   straight back into the frame of its feet (`to_stance`). ⚠ NEITHER THE

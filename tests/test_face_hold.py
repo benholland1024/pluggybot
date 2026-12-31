@@ -17,6 +17,8 @@ import pytest
 from pluggybot.mapping import facehold as H
 from pluggybot.mapping import walls as W
 from pluggybot.perception.depth import DepthFrame
+from pluggybot.perception.peers import PeerTrack
+from test_step_look import _picture
 from test_toes import both_flyers
 from test_wall_heading import _body, _frame
 
@@ -257,6 +259,65 @@ def test_a_standing_robot_is_put_back_where_its_feet_slid_to(stood):
   assert stood.body.face_held["times"] == 2
 
 
+def _saw(s):
+  """What stands before it as it begins to stand, folded into what it keeps of
+  what it saw: 40 points at its knees and its arms, the floor to a wall, and
+  the other robot. And `knows(t)`: how much of each it knows still at `t`,
+  the trunk's word (`since`) first, which forgets nothing."""
+  mi, c = s.mi, s.mi.odo.corrected
+  low = np.array([[0.9, 0.03 * k - 0.6, 0.2] for k in range(40)])
+  mi.knee.fold(low, 9.5, mi.pose, c)
+  mi.swing.fold(low, 9.5, mi.pose, c)
+  mi.seen_floor.fold(_picture(wall_x=1.3), 9.5, mi.pose, c)
+  track = mi.peer_tracks["r2_"] = PeerTrack()
+  track.saw(9.5, (2.0, 0.1), (2.0, 0.0), 0.0, c)
+
+  def knows(t):
+    c = mi.odo.corrected
+    track.heard((2.0, 0.0), c)
+    return [len(mi.swing.since(mi.pose, 9.0, c)), len(mi.swing.near(mi.pose, c)), len(mi.knee.near(mi.pose, c)),
+            len(mi.seen_floor.met_points(t, c)), track.at]
+  return knows
+
+
+def test_what_it_saw_before_its_feet_slid_it_knows_through_every_move_of_the_hold(stood):
+  """A stand of many pulls: 17 cm put right, 12 along each of the map's ways, 2
+  at most a look. What it keeps forgets on the SUM of what corrections moved
+  the belief by since it last read them, and no pull reads any: past 10 cm
+  its trunk was judged against nothing (#763), by points that lie where the
+  belief is now right."""
+  aslant, t = dict(heading=math.radians(45.0)), 10.0 + H.FIRST_LOOKS
+  for k in range(H.FIRST_LOOKS):
+    stood.look(10.0 + k, **aslant)
+  mi, knows = stood.mi, _saw(stood)
+  knew, low = knows(t), mi.knee.near(mi.pose, mi.odo.corrected)
+  assert min(knew[:4]) >= 20 and knew[4] == (2.0, 0.1), "the premise"
+  at = [mi.pose]
+  for k in range(28):
+    stood.look(t + k, 1.0 - 0.01 * min(k, 17), **aslant)
+    at.append(mi.pose)
+  went = np.array(mi.pose) - at[0]
+  assert min(abs(went[:2])) > 0.11 and went[2] == 0.0 and max(math.dist(a, b) for a, b in zip(at, at[1:])) < 0.02
+  assert knows(t + 28) == knew
+  assert mi.knee.near(mi.pose, mi.odo.corrected) == pytest.approx(low - went[:2])
+
+
+@pytest.mark.parametrize("far, round_", [(0.15, 0.0), (0.0, 4.0)], ids=["15 cm", "4 deg"])
+def test_a_jump_from_elsewhere_is_one_whatever_the_hold_moved_after_it(stood, far, round_):
+  """A station's fix, the hold's own moves before it and after: what it saw
+  lies that far off where it stands now, and it forgets it."""
+  t, knows = _three(stood), _saw(stood)
+  for k in range(5):
+    stood.look(t + k, 0.97)
+  x, y, th = stood.mi.pose
+  stood.mi._set_pose(x - far, y, th + math.radians(round_))
+  moved = stood.hold.times
+  for k in range(5, 12):
+    stood.look(t + k, 0.97 if k < 9 else 0.94)
+  assert stood.hold.times > moved > 0, "the premise: it moved the belief before the fix and after"
+  assert knows(t + 12) == [0, 0, 0, 0, None]
+
+
 def test_a_frame_is_read_the_step_after_it_was_taken_or_never(stood):
   """The near field off, or its last frame a quarter of a second old: the
   body has moved since (a bow's 1 cm and more), and nothing is read."""
@@ -298,13 +359,19 @@ def _put_elsewhere(s, t):
   s.mi.odo.x = 0.0
 
 
+def _put_aside(s, t):
+  s.mi.odo.correct(0.0, 0.5, 0.0)
+  s.mi.odo.y = 0.0
+
+
 @pytest.mark.parametrize("ended", [
-  _asked_a_step, _asked_one_between_two_frames, _put_elsewhere,
+  _asked_a_step, _asked_one_between_two_frames, _put_elsewhere, _put_aside,
   lambda s, t: s.monkeypatch.setattr(s.mi, "maps", lambda: False),
   lambda s, t: s.monkeypatch.setattr(s.mi, "placing", object()),
   lambda s, t: s.monkeypatch.setattr(s.mi, "plugged_in", lambda: True),
   lambda s, t: s.body.start_at(0.0, 0.0, 0.0)],
-  ids=["a step asked", "a step between two frames", "put elsewhere", "off its feet", "being placed", "plugged in", "stood up"])
+  ids=["a step asked", "a step between two frames", "put elsewhere", "put aside", "off its feet", "being placed", "plugged in",
+       "stood up"])
 def test_what_ends_a_stand_drops_its_faces(stood, monkeypatch, ended):
   """...and what they had read and no look had taken out yet with them."""
   t = _three(stood)

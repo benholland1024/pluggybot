@@ -691,7 +691,8 @@ class KneeMemory:
   def __init__(self) -> None:
     self.pts = np.zeros((0, 2))
     self.t = np.zeros(0)
-    #: its odometry's corrections as last read: a jump since is a forget
+    #: its odometry's corrections as last read, moved since by the place hold's
+    #: own (`HumanoidMission._no_jump`): a jump since is a forget
     self.seen: np.ndarray | None = None
 
   def forget(self) -> None:
@@ -1078,7 +1079,8 @@ class FloorMemory:
     self._z: np.ndarray | None = None
     #: the met cells' points on the floor plan, their newest frame's
     self.pts = np.zeros((0, 2))
-    #: its odometry's corrections as last read: a jump since is a forget
+    #: its odometry's corrections as last read, moved since by the place hold's
+    #: own (`HumanoidMission._no_jump`): a jump since is a forget
     self.seen: np.ndarray | None = None
     #: where its pelvis stood at the last fold (none since a restore): every
     #: cell it holds lies within `FLOOR_KEEP_M` of it
@@ -3762,8 +3764,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     `odo.corrected`). With its plug in its place is its station's: its dock
     and its unplug read the creep of a charge by it (`HumanoidBody._fix_at`),
     and nothing is held. ⚠ What the last look read and left, up to two
-    thirds of the slide it saw, is let go with the faces: 0.6 mm at the mean
-    of 69 stands' ends, 6 at the worst."""
+    thirds of the slide it saw, is let go with the faces, and what the body
+    did after it nothing read: over 100 stands the belief ended 0.5 cm off
+    along its facing in the mean size, 1.2 with nothing held."""
     hold = self.face_hold
     if self._frame_t <= hold.read_t:
       return
@@ -3787,6 +3790,26 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     if dx or dy:
       self.odo.correct(x + dx, y + dy, th)
       hold.stand = self._stand_key()          # ...its own move ends no stand
+      self._no_jump(dx, dy)
+
+  def _no_jump(self, dx: float, dy: float) -> None:
+    """The hold's move of the belief, (dx, dy), as no jump of it: what it
+    keeps of what it saw was laid before its feet crept, and is right again
+    where the move puts the belief. Its near memories and the other robots'
+    tracks forget on the SUM of `odo.corrected` since they last read it
+    (`KNEE_JUMP_M`, `peers.BELIEF_JUMP_M`), and a hand's pulls read none of
+    them: past 10 cm in one stand its trunk was judged against nothing for
+    two minutes (#763). So what each last read moves too, and a jump from
+    elsewhere is as far off as it was. ⚠ Never the move left out of
+    `odo.corrected`, as a heading's run-on is (`_walls_turn`): what the legs
+    alone walked is the belief less that sum (`HumanoidBody.reckoned`,
+    `_held_routine`), and would read the hold's move as a step."""
+    for memory in (self.knee, self.swing, self.seen_floor):
+      if memory.seen is not None:
+        memory.seen = memory.seen + (dx, dy, 0.0)
+    for track in self.peer_tracks.values():
+      cx, cy, turn = track.corrected_then
+      track.corrected_then = (cx + dx, cy + dy, turn)
 
   def _stand_key(self) -> tuple[float, float, float]:
     """What stays as it is while it stands: when its last step was asked, and
