@@ -410,6 +410,7 @@ def test_the_clear_s_open_fingers_come_down_clear_of_the_place_card(monkeypatch)
     made = _clear_walk(monkeypatch, "take", (1, 0.0, 0.0, 0.0, a0), [card], until="close_hand", tags={92: [look]})
     reach, go, down = (next(got for v, got in made if v == verb) for verb in ("reach", "go", "pull"))
     aim = np.array([go["x"] - look["x"], go["y"] - look["y"], over - down["distance"] - ct.TABLE_H])
+    assert np.allclose((reach["x"] - look["x"], reach["y"] - look["y"]), aim[:2]), (a, reach, aim)  # the hover too
     # the hand's frame (`steps._grip_turn`): the jaws slide along x, the fingers point along -z
     x = np.array([reach["jx"], reach["jy"], reach["jz"]])
     z = -np.array([reach["fx"], reach["fy"], reach["fz"]])
