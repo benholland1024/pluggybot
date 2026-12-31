@@ -1971,18 +1971,24 @@ def test_the_pass_fork_is_gripped_where_its_reach_ends_and_put_down_by_one_aim(m
   assert "spot(92)" not in library.entries["lay_fork"].source.split("reach(", 1)[1]
 
 
-@pytest.mark.parametrize("look, followed", [
-  ((0.0, 0.0), True), ((0.2, -0.2), True),     # flat, and tilted 16 deg
-  ((0.3, 0.2), False), ((0.71, 0.59), False),  # tilted 21 deg, and the 67 deg one that was followed 3.2 cm off
-  (None, False)])                              # missed
-def test_the_shelf_fork_is_aimed_by_whether_its_last_look_was_followed(monkeypatch, look, followed):
+@pytest.mark.parametrize("look, to_go, followed", [
+  ((0.0, 0.0), (0.02, 0.0), True), ((0.2, -0.2), (0.0, -0.02), True),        # flat, and tilted 16 deg
+  ((0.3, 0.2), (0.02, 0.0), False), ((0.71, 0.59), (0.02, 0.0), False),      # 21 deg, and the 67 deg one followed 3.2 cm off
+  ((0.0, 0.0), (0.008, -0.008), True), ((0.0, 0.0), (0.006, -0.007), False),  # 1.1 cm to go, and 0.9
+  ((0.0, 0.0), (-0.009, 0.0), False), ((0.0, 0.0), (0.0, 0.0), False),
+  (None, (0.02, 0.0), False)])                                               # missed
+def test_the_shelf_fork_is_aimed_by_whether_its_last_look_was_followed(monkeypatch, look, to_go, followed):
   """The put-down stops 2 cm short of the fork's place on purpose, which
-  cancels only where the run's last look at the fork, the hand over it,
-  missed and left the fork ahead of the hand in the jaws; followed, the fork
-  landed 1.8 cm too near the robot (SimNotes, "The fork's aim follows its
-  last look"). Off the reference's own source, run by the language: the hand
-  goes to the fork only where that look reads it flat, and is then put down
-  `SHELF_FORK_SEEN_AT` short of the card, else `PASS_FORK_AT`'s."""
+  cancels only where the run's last look at the fork, the hand over it, was
+  not followed and left the fork ahead of the hand in the jaws; followed, the
+  fork landed 1.8 cm too near the robot (SimNotes, "The fork's aim follows its
+  last look"). ⚠ And a look with 1 cm to go or less is not followed: a
+  `move_hand` calls that arrived, did half of it, and the fork, in the jaws as
+  if unfollowed, was laid 2 cm too far (15 of 58 kitchens, 5 of them past the
+  grade's 2.5 cm). Off the reference's own source, run by the language: the
+  hand goes to the fork only where that look reads it flat and further off,
+  and is then put down `SHELF_FORK_SEEN_AT` short of the card, else
+  `PASS_FORK_AT`'s."""
   from types import SimpleNamespace
   from pluggybot.challenge import solutions
   from pluggybot.lifecycle import HUMANOID_HOME, world_facts
@@ -1993,9 +1999,10 @@ def test_the_shelf_fork_is_aimed_by_whether_its_last_look_was_followed(monkeypat
   for source in (*solutions.LIBRARY["set_table_shelf"], solutions.PROCEDURES["set_table_shelf"][2]):
     library.define(solutions._def_name(source), source)
   body = library.entries["lay_fork"].procedure.body
-  seen = {"x": 0.45, "y": 0.2, "nx": (look or (0, 0))[0], "ny": (look or (0, 0))[1]}
+  seen = {"spot.x": 0.45, "spot.y": 0.2, "spot.nx": (look or (0, 0))[0], "spot.ny": (look or (0, 0))[1],
+          "left.x": 0.45 - to_go[0], "left.y": 0.2 - to_go[1]}
   for k in seen:
-    monkeypatch.setitem(axes.SENSORS, f"spot.{k}", SimpleNamespace(read=lambda life, k=k: seen[k]))
+    monkeypatch.setitem(axes.SENSORS, k, SimpleNamespace(read=lambda life, k=k: seen[k]))
   env, went = {"gz": 0.99}, []
 
   def value(expr):
