@@ -112,6 +112,20 @@ def test_a_sign_not_yet_seen_is_where_the_rows_drawing_puts_it():
   assert (x, y) == pytest.approx((0.0, 0.0), abs=1e-9) and f == pytest.approx(SOUTH + 0.4)
 
 
+def test_a_walk_back_to_a_sign_read_alone_goes_to_the_side_it_was_seen_from():
+  """...never to the front its own turn gives, which may be no floor the robot
+  has stood on (a shelf label's is inside the next shelves): by that front the
+  place card took 4.1 s to find again, not 2.0 (medians of six). What a program
+  reads is the sign's own turn all the same, and two signs of a row give both."""
+  p = _row()
+  sx, sy = _sign("feed")
+  p.see(FEED, sx, sy, 0.0, view=-1.2, tag_facing=SOUTH)
+  assert p.facing(FEED) == (SOUTH, "tag") and p.expected(FEED) == (sx, sy, -1.2)
+  p.see(TOY, *_sign("toy"), 1.0, view=-2.5)
+  assert p.facing(FEED)[1] == "fixture"
+  assert p.expected(FEED) == (sx, sy, pytest.approx(SOUTH, abs=1e-6))
+
+
 def test_a_true_death_forgets_the_places_and_a_restart_keeps_them():
   p = _row()
   sx, sy = _sign("feed")
