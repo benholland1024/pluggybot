@@ -2557,9 +2557,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     # ...what a hand holds no point of it, as in every frame (#682): its own
     # points ended the corridor's check short of what lies past it (#837's review)
     points = _held_out(frame.points, self._held_drop(HELD_DEPTH_M))
-    # ...and whether its memories kept it: a step's walk stops only on what
-    # they hold (`_Room`), so a look they did not keep lets none go -- the
-    # walk is asked of its memory of the floor instead (`_walk_routine`)
+    # ...and whether its memories kept it: a step's walk stops on what they
+    # hold (`_Room`), so a look they did not keep lets none go -- the walk is
+    # asked of its memory of the floor instead, and stops at what that look
+    # shows (`_walk_routine`, `look_shows`)
     self.look_folded = self.legs != "getup" and self.level()
     points, z, doubt = self._floor_out(points, frame.z, level=self.look_folded)
     self.look_picture = self._picture(z, points, cam, joints)
@@ -2577,6 +2578,22 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     ox, oy = self.head_origin()
     q = frame.peers[:, :2] - (ox, oy) if len(frame.peers) else np.zeros((0, 2))
     self.look_peers = (t, np.arctan2(q[:, 1], q[:, 0]), np.hypot(q[:, 0], q[:, 1]))
+
+  def look_shows(self) -> dict[str, np.ndarray]:
+    """What the look it took this instant (`_camera_look`) shows that a step
+    keeps off, one its memories did not keep (`look_folded`): as they would
+    have kept it -- within `KNEE_M`, one a cell, nothing a hand holds nor any
+    point in doubt -- its points at its knees' height (`low`) and from
+    `OVER_SEEN_Z` up (`high`, and of those the ones at `OVER_Z` and up,
+    `tall`: `_camera_over`), on the floor plan of its believed world. Read by
+    the walk let go past that look alone, which stops short of it
+    (`HumanoidBody._Room`): ⚠ no memory of it is made, so no other step, no
+    bow, no arm and no map is told of it."""
+    knee, arms = KneeMemory(), ArmsMemory()
+    for memory in (knee, arms):
+      memory.fold(self.look_picture.points, self.look_t, self.pose, self.odo.corrected)
+    high = arms.pts[arms.pts[:, 2] >= OVER_SEEN_Z]
+    return {"low": knee.pts, "high": high[:, :2], "tall": high[high[:, 2] >= OVER_Z, :2]}
 
   def _floor_out(self, points: np.ndarray, z: np.ndarray,
                  level: bool) -> tuple[np.ndarray, np.ndarray, np.ndarray | None]:

@@ -22,12 +22,12 @@ from pluggybot.humanoid.body import (HAND_OVER_DUE_S, HANDS_HOME_DUE_S, STEP_LEV
                                      TURN_STOP_RAD, seen_before)
 from pluggybot.humanoid.mission import (_DISC, DEPTH_PERIOD, FLOOR_FREE_S, FLOOR_KEEP_M, FLOOR_RING_LOW, KNEE_JUMP_M,
                                         KNEE_JUMP_RAD, KNEE_M, KNEE_S, KNEE_Z, LOW_MIN_Z, OVER_Z, STEP_SEEN_CELL_M,
-                                        STEP_SEEN_TOL_M, FloorMemory, _cell_centres, _cell_keys, _ring_at, _seen_past,
-                                        seen_columns, wall_floor)
+                                        STEP_SEEN_TOL_M, FloorMemory, KneeMemory, _cell_centres, _cell_keys, _ring_at,
+                                        _seen_past, seen_columns, wall_floor)
 from pluggybot.perception.depth import MAX_Z, MIN_Z, NOISE_K, SHEET_K, DepthPicture
 from pluggybot.procedure import steps
 from test_hands import _Life, _stub
-from test_step_look import EYE, FOCAL, SIZE, _picture, _turn
+from test_step_look import EYE, FOCAL, SHELF, SIZE, _picture, _turn
 
 CELL = STEP_SEEN_CELL_M
 #: A 0.5 m step's walk along +x from the pelvis: where it would stop.
@@ -2331,9 +2331,42 @@ def test_a_step_whose_every_look_leans_stops_at_a_thing_its_memory_holds(bare, m
   monkeypatch.setattr(b.mission.knee, "near", lambda *a, **kw: np.zeros((0, 2)))
   at = b.true_pose()
   rep = b.run(b.step_routine(0.6, 0.0, 0.0))
-  assert acts and acts[0]["m"] is None, acts
+  assert acts and acts[0]["m"] is None and "shown" not in acts[0], acts
   assert rep["why"] == "blocked" and rep["keptOff"]["by"] == "low" and rep["keptOff"]["keepM"] == STEP_LOW_M, rep
   assert 0.1 < math.dist(at[:2], b.true_pose()[:2]) < 0.5 - STEP_LOW_M + 0.05
+
+
+#: A box 0.4 m tall across the way, its face 0.65 m ahead of the start.
+STOOL = '<geom name="stool" type="box" pos="0.75 0 0.2" size="0.1 0.3 0.2"/>'
+
+
+@pytest.mark.parametrize("scenery, face, by, keep_m", [
+  (STOOL, 0.65, "low", STEP_LOW_M), (SHELF.replace('pos="1.2 ', 'pos="0.9 '), 0.7, "head", STEP_WALL_M)],
+  ids=["stool", "shelf"])
+def test_a_step_whose_every_look_leans_stops_at_what_that_look_shows(monkeypatch, scenery, face, by, keep_m):
+  """WHAT A LEANING LOOK SHOWS CAN ONLY STOP THE WALK (#837's review of
+  7af21847; `HumanoidMission.look_shows`, `_Room._shown`): a box come into its
+  way since its last level frame, and a shelf last seen past its arms'
+  memory's minute, each in no memory, stop the walk its memory of the floor
+  lets go as near as a level look's does, said the same way, and the row says
+  that look did. No memory learns of either."""
+  b = _floor_body(scenery=scenery)
+  mi = b.mission
+  b.start_at(0.0, 0.0, 0.0)
+  b.run(b.hold_routine(0.3))
+  ends = []
+  for leaning in (False, True):
+    if leaning:
+      acts = _leans(b, monkeypatch)
+      mi.knee.forget()
+      mi.swing.forget()
+    rep = b.run(b.step_routine(face - 0.1, 0.0, 0.0))
+    assert rep["why"] == "blocked" and rep["keptOff"]["by"] == by and rep["keptOff"]["keepM"] == keep_m, (leaning, rep)
+    ends.append(face - b.true_pose()[0])
+    assert rep["keptOff"]["m"] == pytest.approx(ends[-1], abs=0.08), (leaning, ends, rep)
+  assert ends[1] == pytest.approx(ends[0], abs=0.04), ends
+  assert [(a["m"], a["shown"]["by"]) for a in acts] == [(None, by)], acts
+  assert not len(mi.knee.pts) and not len(mi.swing.pts), "a memory learned of it"
 
 
 def test_a_level_look_and_every_other_step_are_judged_as_before(bare, monkeypatch):
@@ -2344,6 +2377,7 @@ def test_a_level_look_and_every_other_step_are_judged_as_before(bare, monkeypatc
   look is level, is in the row."""
   b = bare
   acts = _leans(b, monkeypatch)
+  monkeypatch.setattr(b.mission, "look_shows", _never("what its look shows was asked"))
   monkeypatch.setattr(b, "_remembered", _never("its memory was asked"))
   with monkeypatch.context() as m:
     m.setattr(b, "charging", lambda: True)
@@ -2369,3 +2403,93 @@ def test_a_level_look_and_every_other_step_are_judged_as_before(bare, monkeypatc
   for name in ("_remembered", "_look_routine", "_unseen"):
     monkeypatch.setattr(lidar, name, _never(f"{name} with a LIDAR"))
   assert lidar.run(lidar.step_routine(0.2, 0.0, 0.0))["why"] == "stepped" and lidar.lean_walks == []
+
+
+class _Shown(_Legs):
+  """...and holding at its knees' and at its head's height what is given it,
+  from where it starts: (ahead, left), and for the head's whether it stands at
+  `OVER_Z` and up."""
+
+  def __init__(self, low=(), high=()):
+    super().__init__()
+    self.knee = KneeMemory()
+    self.knee.pts, self.knee.t = np.reshape(np.array(low, dtype=float), (-1, 2)), np.zeros(len(low))
+    self.sensors, self.net, self.head_kept, self.data = "cameras", False, [], types.SimpleNamespace(time=0.0)
+    self.high = np.reshape(np.array(high, dtype=float), (-1, 3))
+    self.look_scan()
+
+  def look_scan(self):
+    c, s = math.cos(self.pose[2]), math.sin(self.pose[2])
+    q = (self.high[:, :2] - self.pose[:2]) @ np.array([[c, -s], [s, c]])
+    self.over_returns = (self.data.time, np.arctan2(q[:, 1], q[:, 0]), np.hypot(q[:, 0], q[:, 1]), (0.0, 0.0))
+
+  def tall_seen(self):
+    return self.high[:, 2] > 0.0
+
+  def head_origin(self):
+    return 0.0, 0.0
+
+
+def _goes(mi, keep, way=(0.0, 1.0), far=1.0, turn_at=None) -> tuple[float, str | None, str | None]:
+  """How far a walk `way` goes, a centimeter at a time, before its room stops
+  it, m (`far`: it never did), and by what (`kept`'s, and which of its leaning
+  look's)."""
+  room = B._Room(mi, *way, 0.0, 0.0, {"corrected": mi.odo.corrected.copy(), **keep})
+  for i in range(int(round(far / 0.01))):
+    got = room.kept(0.01, i * 0.01)
+    if got is not None:
+      # ...its settle's scan first, as its report is read
+      mi.data.time += 1.0
+      mi.look_scan()
+      assert room.now(got["by"]) == pytest.approx(got["m"], abs=0.011), "what its report says"
+      return i * 0.01, got["by"], room.shown_by
+    if turn_at == i:
+      mi.correct(0.05, 0.0, math.radians(20.0))
+    mi.walk(0.01 * way[0], 0.01 * way[1])
+  return far, None, room.shown_by
+
+
+def test_what_a_leaning_look_shows_is_counted_with_what_it_remembers_and_only_stops_a_walk():
+  """ONE START FOR BOTH, AS AFTER A LEVEL LOOK: along a counter 0.19 m off,
+  which its memory holds beside it, a walk goes on past what the look shows
+  further along; judged from a start of its own it stopped as it came abreast,
+  where a level look's goes. ⚠ What its memory alone would stop at still stops
+  it, however near the look shows a thing beside it. A wall at `OVER_Z` and up
+  has a start of its own, as a level look's, past a board begun beside."""
+  beside, on = [(0.19, a / 50) for a in range(-10, 11)], [(0.19, a / 50) for a in range(20, 60)]
+  shown = {"low": np.array(on)}
+  assert _goes(_Shown(low=beside), shown) == (1.0, None, None)
+  far, by, k = _goes(_Shown(), shown)
+  assert (by, k) == ("low", "low") and 0.3 < far < 0.4, "premise: those points alone stop it"
+  # ...its memory's box in the way, 0.5 m on, and the look's thing by its foot
+  box, foot = [(a / 50, 0.5) for a in range(-3, 4)], np.array([(0.1, a / 50) for a in range(0, 5)])
+  alone = _goes(_Shown(low=box), {})
+  assert alone[1:] == ("low", None) and alone[0] == pytest.approx(0.5 - STEP_LOW_M, abs=0.011)
+  assert _goes(_Shown(low=box), {"low": foot}) == alone
+  # ...at its head's: a board it is begun 0.2 m beside, a wall it leads to
+  board, wall = [(0.2, a / 50, 0.0) for a in range(-10, 40)], np.array([(a / 50, 0.8) for a in range(-10, 11)])
+  assert _goes(_Shown(high=board), {"high": wall, "tall": np.zeros((0, 2))})[1] == "head", "premise: 0.18 m off it"
+  far, by, k = _goes(_Shown(high=board), {"high": wall, "tall": wall})
+  assert (by, k) == ("head", "tall") and far == pytest.approx(0.8 - STEP_WALL_M, abs=0.011)
+  far, by, k = _goes(_Shown(), {"high": wall, "tall": np.zeros((0, 2))})
+  assert (by, k) == ("head", "high") and far == pytest.approx(0.8 - STEP_WALL_M, abs=0.011)
+  # ...and two points its memory holds make, with one the look shows, the three a
+  # stop asks for (`STEP_NEAREST`), the memory's laid as far on as it has walked
+  two, one = np.array([(0.0, 0.6), (0.02, 0.6)]), np.array([(-0.02, 0.6)])
+  for k, keep, tall in (("low", STEP_LOW_M, 0.0), ("high", STEP_WALL_M, 0.0), ("tall", STEP_WALL_M, 1.0)):
+    holds = {"low": two} if k == "low" else {"high": np.column_stack((two, (tall, tall)))}
+    assert _goes(_Shown(**holds), {})[1] is None and _goes(_Shown(), {k: one})[1] is None, "premise: neither is three"
+    far, _, by = _goes(_Shown(**holds), {k: one})
+    assert by == k and far == pytest.approx(0.6 - keep, abs=0.011), (k, far)
+
+
+def test_what_a_leaning_look_shows_rides_the_legs_through_a_correction_of_its_belief():
+  """...and it is held as the rest is (`_Room._hold`): a correction of its
+  belief by 5 cm and 20 deg in mid-walk leaves the stop where the thing stands
+  against the body."""
+  across = np.array([(0.6, a / 50) for a in range(-3, 4)])
+  for k in ("low", "high", "tall"):
+    for turn_at in (None, 10):
+      far, by, shown = _goes(_Shown(), {k: across}, way=(1.0, 0.0), turn_at=turn_at)
+      keep = STEP_LOW_M if k == "low" else STEP_WALL_M
+      assert shown == k and far == pytest.approx(0.6 - keep, abs=0.011), (k, turn_at, far)

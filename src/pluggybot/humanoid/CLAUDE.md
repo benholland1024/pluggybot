@@ -804,11 +804,13 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   legs move (`keptOff` `unseen`, as #670's: one refused at the look had
   moved); one
   refused at its look says `unseenWalk`, and ⚠ A LOOK ITS MEMORIES DID NOT KEEP
-  (off level, `look_folded`) LETS NO WALK GO, whatever its way, since the walk
-  stops only on what they hold: its wait out (`STEP_LEVEL_WAIT_S`), the walk is
-  asked of its memory of the floor as one past the look is -- never with its
-  plug in -- and the row marks it (`leanWalks`, `Body.lean_walks`; SimNotes, "A
-  step whose every look leans"); the look holds no point of what a hand holds; what the camera
+  (off level, `look_folded`) LETS NO WALK GO, whatever its way, AND ONLY STOPS
+  ONE: its wait out (`STEP_LEVEL_WAIT_S`), the walk is asked of its memory of
+  the floor as one past the look is -- never with its plug in -- and keeps off
+  what that look shows too, held for that walk and told no memory
+  (`look_shows`, `_Room._shown`: judged last, with what they hold and by one
+  start); the row marks it (`leanWalks`, `Body.lean_walks`; SimNotes, "A step
+  whose every look leans"); the look holds no point of what a hand holds; what the camera
   remembers from `OVER_SEEN_Z` (0.93 m) up is taken to go on up to its head
   (`_camera_over`: `keptOff` `head`, and a look's bow) -- ⚠ OVER WHAT A HEAD
   GOES OVER (a station's boss 0.92 m, fences and counters 0.90, a carried

@@ -1053,9 +1053,11 @@ class Body(abc.ABC):
     """With no LIDAR, each walk of a step whose every look was taken leaning
     (`humanoid.body.STEP_LEVEL_WAIT_S`), asked of its memory of the floor
     instead (#837): `t`, how far off the way it faced its walk lay, `deg`,
-    and how far along its way it was refused, `m`, or None: let go. For a
-    flight's row (`leanWalks`): one with none is the flight as when each
-    such walk was refused. No robot is told it."""
+    and how far along its way it was refused, `m`, or None: let go -- and
+    where what that look itself showed stopped it, `shown`: how it kept off
+    (`by`) and how near (`m`). For a flight's row (`leanWalks`): one with
+    none is the flight as when each such walk was refused. No robot is told
+    it."""
     return []
 
   @property
