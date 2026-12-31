@@ -1690,6 +1690,10 @@ class HumanoidBody(Body):
     return list(self.mission.head_kept)
 
   @property
+  def searches_opened(self) -> list[dict]:
+    return list(self.mission.searches_opened)
+
+  @property
   def half_turns(self) -> dict[str, int]:
     return dict(self.reach.halves)
 

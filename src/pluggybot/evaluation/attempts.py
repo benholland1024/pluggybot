@@ -609,6 +609,7 @@ def attempt_in(world: World, skill, n: int = 1, *, budget_s: float | None = None
     **({} if body.floor_share is None else {"floorShare": body.floor_share}),
     **({"lowKept": body.low_kept} if body.low_kept else {}),
     **({"headKept": body.head_kept} if body.head_kept else {}),
+    **({"searchesOpened": body.searches_opened} if body.searches_opened else {}),
   }
 
 

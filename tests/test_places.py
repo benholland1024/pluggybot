@@ -1703,17 +1703,21 @@ def test_with_no_lidar_an_open_edge_a_look_round_had_in_open_sight_is_no_way_on(
 
 
 def _stubbed_find(world, monkeypatch, frontier, *, lidar=False, pick=None, short=None, walls=(),
-                  known=_nowhere, inside=_anywhere, cut_walk=None, cut_look=None):
+                  known=_nowhere, inside=_anywhere, cut_walk=None, cut_look=None, uncovers=None,
+                  marks=None):
   """A find round (20, 0), where it stands, on a body whose walks and looks are stubbed: every
   walk arrives, 0.1 m off its goal, but one to a point `short` names, which ends where `short`
   says. Its map holds the cells `frontier`, the `walls` ((x0, x1, y0, y1), m) and what is `known`
   floor; every place is an open edge (with a LIDAR, none) and what is `inside` is in the
   building; `pick` stands in for `next_viewpoint`. Its own interrupt stops the first walk to
   `cut_walk`'s goal at `cut_walk`'s place, or its first look round at `cut_look`, and the find
-  is then resumed.
+  is then resumed. A look round at a place `uncovers` names adds its cells to the frontier, and
+  `marks` is given what a row says of the find (`Body.searches_opened`). No time passes: nothing
+  but the search's own rules ends it.
   Returns where its walks went, where it looked round -- the goal it had arrived at, or where
   its walk ended -- and its record."""
   near = (20.0, 0.0)
+  frontier = list(frontier)
   body = _humanoid(world, *near, 0.0)
   m = body.mission
   at, stood, went, looked, due = [near], [near], [], [], []
@@ -1721,6 +1725,7 @@ def _stubbed_find(world, monkeypatch, frontier, *, lidar=False, pick=None, short
 
   def drive(x, y, timeout=90.0, stop=None):
     went.append((x, y))
+    assert len(went) < 40, "it goes on for ever"
     end, why = (short or {}).get((x, y)), "timeout"
     if cut_walk and cut_walk[0][0] == (x, y):
       end, why = cut_walk.pop()[1], lp.DRIVE_STOPPED
@@ -1732,6 +1737,7 @@ def _stubbed_find(world, monkeypatch, frontier, *, lidar=False, pick=None, short
 
   def look(stop):
     looked.append(stood[0])
+    frontier.extend((uncovers or {}).get(stood[0], ()))
     if cut_look and cut_look[0] == stood[0]:
       cut_look.clear()
       due.append("look")
@@ -1755,6 +1761,8 @@ def _stubbed_find(world, monkeypatch, frontier, *, lidar=False, pick=None, short
       assert rec["why"] == "interrupted"
       due.clear()
       rec = body.run(m.find_routine(FEED, near=near, patience=600.0, resume=True))
+    if marks is not None:
+      marks.extend(body.searches_opened)
     return went, looked, rec
   finally:
     body.close()
@@ -1865,6 +1873,78 @@ def test_a_resumed_find_takes_its_look_round_again_and_with_a_lidar_looks_where_
   went, looked, _ = _stubbed_find(world, monkeypatch, [room, second, first], lidar=True,
                                   pick=lambda *a: next(picks, None), cut_walk=(first, there))
   assert went == [near, first, first, second] and looked == [near, there, first, second]
+
+
+def test_a_look_round_made_after_all_shuts_no_way_on_and_says_what_rooms_it_saw():
+  """#837 (`HumanoidPlaces._looked_at`): of the looks round, one made after all at a way on
+  leaves an open edge in its open sight a way on; what it saw into is no unseen room, as of any
+  look. An edge another look had in open sight too stays shut."""
+  after, other, end, room = (10.0, 10.0), (10.0, 8.0), (10.025, 13.925), (10.0, 15.0)
+  me = _map_with()
+  for looks, late, way_on in (([after], [], False), ([after], [after], True),
+                              ([other, after], [after], False), ([other], [], False)):
+    known, open_edge = lp.HumanoidPlaces._looked_at(me, looks, _nowhere, _anywhere, _anywhere, late)
+    assert open_edge(*end) is way_on and known(*room), (looks, late)
+
+
+#: The corridor behind the room's wall, as `_stubbed_find` stands in for it: the room's own
+#: floor, in open sight of the look at the address; the way into the corridor; the way on down
+#: it; one behind the corridor's far wall, in sight of neither; and what the room's own look
+#: uncovers: an edge round a corner from the address, in that look's open sight alone, and floor
+#: nearer the address.
+ROOM, INTO, DOWN, BEHIND = (20.025, 3.925), (20.025, -5.025), (15.525, -5.025), (20.025, -7.025)
+CORNER, FLOOR = (23.025, 5.025), (17.525, 0.025)
+CORRIDOR = ((16.0, 24.0, -2.5, -2.4), (17.0, 23.0, -6.2, -6.1), (21.2, 21.8, 2.3, 2.7))
+
+
+@pytest.mark.parametrize("cut", (None, "look", "walk"))
+def test_a_way_on_a_look_round_made_after_all_uncovers_is_gone_to(world, monkeypatch, cut):
+  """#837: at the way into the concourse the camera robot's map gave it nothing new to go to; the
+  look round made there after all uncovered the way on to the shop, and, having it in open
+  sight, shut it: back over the rooms it had come from, out of its 600 s with the shop's sign
+  never read (`shelf` 51204, 51209). So the way on is gone to first, and a row says so (not of
+  one that look had not in sight, a way on before too); also where its own interrupt cut that
+  look short, or the walk on. The room's own look, at a stop that is no way on, shuts the edge in
+  its sight as before: the nearer floor first."""
+  near, marks = (20.0, 0.0), []
+  went, looked, rec = _stubbed_find(
+    world, monkeypatch, [ROOM, INTO], walls=CORRIDOR, marks=marks,
+    uncovers={INTO: [DOWN], DOWN: [BEHIND], ROOM: [CORNER, FLOOR]},
+    **{None: {}, "look": {"cut_look": INTO}, "walk": {"cut_walk": (DOWN, (18.0, -5.0))}}[cut])
+  assert went == [near, INTO, DOWN, *([DOWN] if cut == "walk" else []), BEHIND, ROOM, FLOOR, CORNER]
+  assert looked == [near, INTO, *([INTO] if cut == "look" else []), DOWN, BEHIND, ROOM, FLOOR, CORNER]
+  assert rec["why"] == "not found" and rec["arounds"] == 7
+  assert marks == [{"t": 0.0, "act": "way", "near": list(near), "at": list(DOWN)}
+                   ] * (2 if cut == "walk" else 1)
+
+
+def test_a_look_round_beside_a_way_on_that_was_owed_none_shuts_as_any_other(world, monkeypatch):
+  """...only a look made after all, there: a walk to a way on that ended beside the look at the
+  address owes none, and the look at the next stop, 0.5 m on from where it ended, is a look at
+  a place of the room's floor: the edge in its open sight waits for the floor nearer the
+  address."""
+  near, side, north = (20.0, 0.0), (21.525, 0.325), (21.525, 5.025)
+  went, looked, _ = _stubbed_find(world, monkeypatch, [side, INTO], short={INTO: (20.9, 0.3)},
+                                  walls=(*CORRIDOR[:2], (20.4, 21.0, 2.4, 2.6)),
+                                  uncovers={side: [north, FLOOR]})
+  assert went == [near, INTO, side, FLOOR, north] and looked == [near, side, FLOOR, north]
+
+
+def test_a_search_with_a_way_on_at_both_ends_of_a_corridor_ends(world, monkeypatch):
+  """#837: with what a look round made after all had in sight still a way on, the robot may go to
+  and fro in a corridor both of whose ends go on, and no clock ends this find: each stop is
+  `LOOKED_M` or more from every one before it, so no way on is walked for twice and none looked
+  round from twice. The worst case: that look uncovers a way on every half metre of the corridor,
+  and not one of them is ever mapped."""
+  near = (20.0, 0.0)
+  ways = [(round(20.025 + 0.5 * k, 3), -5.025) for k in range(-11, 12) if k]
+  went, looked, rec = _stubbed_find(world, monkeypatch, [ROOM, INTO], walls=CORRIDOR,
+                                    uncovers={INTO: ways})
+  xs = [x for x, y in went if y == INTO[1]]
+  assert xs == [20.025, 18.525, 21.525, 17.025, 23.025, 15.525, 24.525], "to and fro"
+  assert went == [near, *((x, INTO[1]) for x in xs), ROOM] and rec["why"] == "not found"
+  assert looked == [near, INTO, (24.525, INTO[1]), ROOM]
+  assert all(math.dist(a, b) >= lp.LOOKED_M for k, a in enumerate(went) for b in went[:k])
 
 
 def test_a_find_that_passed_a_way_on_never_gave_up(world, monkeypatch):

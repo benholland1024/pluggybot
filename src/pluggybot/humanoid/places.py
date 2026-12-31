@@ -460,6 +460,8 @@ class HumanoidPlaces:
     self._place_look: tuple[float, tuple[float, float, float] | None] = (-math.inf, None)
     #: The last find's record.
     self.last_find: dict | None = None
+    #: ...and where a search went on as two of #837's rules have it (`Body.searches_opened`).
+    self.searches_opened: list[dict] = []
     #: ...and its search, where its interrupt stopped it (`find_routine`'s
     #: `resume`, #692): taken by the next find, whatever it is.
     self._find_kept: dict | None = None
@@ -662,12 +664,14 @@ class HumanoidPlaces:
 
     return in_sight
 
-  def _looked_at(self, looked, known, inside, open_edge):
+  def _looked_at(self, looked, known, inside, open_edge, after_all=()):
     """A search's `known` and `open_edge` with no LIDAR (#837): inside the
     building, what a look-around (`looked`) had IN OPEN SIGHT -- within
     `BUILDING_REACH_M` of it, nothing solid on its own map between -- counts
     as floor the map knows, never as a room it has not seen, and an open edge
-    there is no way on: both wait with the rest of its floor inside.
+    there is no way on: both wait with the rest of its floor inside. A
+    look-around made at a way on AFTER ALL, as it led on to nothing new
+    (`after_all`, those of `looked`), shuts no way on.
 
     ⚠ THE DEPTH CAMERA MAPS 4 m ROUND A LOOK AND A LIDAR 8, so the far end of
     a room the camera robot had looked round in ranked as a room not seen,
@@ -676,15 +680,18 @@ class HumanoidPlaces:
     wall its map does not hold yet is open floor here, and the room behind it
     waits. ⚠ ONLY WITH NO LOOK-AROUND AT AN OPEN EDGE (`find_routine`): with
     one, each edge down a corridor is in sight of the last one's, and none is
-    a way on."""
+    a way on. ⚠ AND ONE MADE THERE AFTER ALL SHUTS NONE: it is the look that
+    uncovers the way on, and shut by it the robot turned back one door short
+    of the shop, out of its 600 s."""
     in_sight = self._sight()
 
-    def looked_at(x: float, y: float) -> bool:
+    def looked_at(x: float, y: float, by) -> bool:
       return any(math.hypot(x - lx, y - ly) <= BUILDING_REACH_M and in_sight(lx, ly, x, y)
-                 for lx, ly in looked)
+                 for lx, ly in by)
 
-    return (lambda x, y: known(x, y) or (inside(x, y) and looked_at(x, y)),
-            lambda x, y: open_edge(x, y) and not looked_at(x, y))
+    shut_by = [q for q in looked if q not in after_all]
+    return (lambda x, y: known(x, y) or (inside(x, y) and looked_at(x, y, looked)),
+            lambda x, y: open_edge(x, y) and not looked_at(x, y, shut_by))
 
   def _search_map(self, looked, near: tuple[float, float]):
     """What a search's next viewpoint is picked over, off the planning map:
@@ -970,6 +977,7 @@ class HumanoidPlaces:
     tried: list = []                            # viewpoints walked to
     began = 0                                   # ...and the looks before the first
     passed, at_edge = None, False   # where a walk to a way on left it (#837)
+    owed, after_all = None, []      # ...where one is looked round from after all, and those looks
     went_near = near is None
     if kept:
       looked, guessed, tried = kept["looked"], kept["guessed"], kept["tried"]
@@ -978,6 +986,7 @@ class HumanoidPlaces:
       # from a way on: looked round from there, a corridor's next edges would
       # wait. A look round its stop cut short is taken again.
       passed = self.pose_xy() if kept["walking"] else None
+      owed, after_all = kept["owed"], kept["afterAll"]
     cut = None              # the step its stop cut short: what it had booked before it
     walking = False         # ...and whether that was a walk to a viewpoint, with no LIDAR
 
@@ -1083,12 +1092,14 @@ class HumanoidPlaces:
           cut = mark
           break
         looked_round(here)
+        if owed is not None and math.dist(here, owed) < LOOKED_M:
+          after_all.append(here)
         continue
       centre = near if near is not None else here
       wall, seen_over, frontier, walk, known = self._search_map(looked, centre)
       inside, open_edge = (None, None) if near is None else self._building(near)
       if open_edge is not None:
-        known, open_edge = self._looked_at(looked, known, inside, open_edge)
+        known, open_edge = self._looked_at(looked, known, inside, open_edge, after_all)
       vp = next_viewpoint(centre, here, looked, tried, wall, frontier, seen_over,
                           walk, known, inside, open_edge)
       indoors = vp is not None and open_edge is not None and inside(*vp)
@@ -1096,11 +1107,15 @@ class HumanoidPlaces:
                 and any(math.dist(vp, f) < 1e-3 for f in frontier))
       if here == passed and not (way_on or (indoors and not known(*vp))):
         # ...a way on that led to nothing new, no room unseen and no way on, is
-        # looked round from after all, before its own floor is gone over
-        passed = None
+        # looked round from after all, before its own floor is gone over: a
+        # look that shuts no way on (`_looked_at`)
+        passed, owed = None, here if fresh else None
         continue
       if fresh and at_edge:
         rec["passed"] = True
+      if way_on and after_all and not self._looked_at(after_all, known, inside, open_edge)[1](*vp):
+        self.searches_opened.append({"t": round(float(self.data.time), 2), "act": "way",
+                                     "near": rec["near"], "at": list(vp)})
       if vp is None:
         # ⚠ NOT FOUND MEANS LOOKED (#439): the other robot resting in front
         # of the dock with nowhere to step, every walk gave up where it
@@ -1141,7 +1156,8 @@ class HumanoidPlaces:
       self._find_kept = {"tag": tag, "near": near, "rec": rec, "t": began_t,
                          "searched": searched + float(self.data.time) - t0,
                          "looked": looked, "guessed": guessed, "tried": tried,
-                         "began": began, "wentNear": went_near, "walking": walking}
+                         "began": began, "wentNear": went_near, "walking": walking,
+                         "owed": owed, "afterAll": after_all}
     return done(why)
 
   def guess_patience(self, x: float, y: float) -> float:

@@ -1343,10 +1343,13 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   (`find_routine`'s `passed`): looked round from, a corridor's next edge is in
   sight of that look and waits too (on paper the shop in 0 searches of 16;
   passed, 16; the walk in cut 1 m short, 0 of 8; passed, 8). One that led on to
-  nothing new (no room unseen, no way on) is looked round from, as every other
-  stop is; a search that reached one never "gave up", and one that left one so
-  has "been to" every place near there, never "looked from" it. ⚠ None of it
-  with a LIDAR, nor in a lost station's search, which looks round at every stop.
+  nothing new (no room unseen, no way on) is looked round from after all, ⚠ and
+  that look shuts no way on, also where its interrupt cut it short and it is
+  taken again (`after_all`): it is the look that uncovers the way on, and shut by
+  it the robot turned back one door short of the shop, out of its 600 s. A search
+  that reached one never "gave up", and one that left one so has "been to" every
+  place near there, never "looked from" it. ⚠ None of it with a LIDAR, nor in a
+  lost station's search, which looks round at every stop.
 - ⚠ A `find` WHOSE WALKS TOOK IT NOWHERE NEW TO LOOK FROM "gave up", in its
   last walk's words, never "not found" (#439: "looked from every place near
   there" in 23 s beside a resting robot); its walks are the log's `trace`.

@@ -440,7 +440,8 @@ def hand_job(feature: str, start: str, draw: int | None, view: bool = False,
            **({} if d435 == "part" else {"d435": PRESETS[d435].numbers()}),
            **({} if body.floor_share is None else {"floorShare": body.floor_share}),
            **({"lowKept": body.low_kept} if body.low_kept else {}),
-           **({"headKept": body.head_kept} if body.head_kept else {})}
+           **({"headKept": body.head_kept} if body.head_kept else {}),
+           **({"searchesOpened": body.searches_opened} if body.searches_opened else {})}
     if WALKER:
       row["walker"] = os.path.basename(WALKER)
   if view and viewer is not None:
