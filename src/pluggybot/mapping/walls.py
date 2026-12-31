@@ -24,6 +24,7 @@ from typing import NamedTuple
 import numpy as np
 
 from pluggybot.perception.depth import NOISE_K, SHEET_BIAS_K
+from pluggybot.perception.imu import BIAS_MAX
 
 #: The band a face is read in, m over the floor: over skirting and what
 #: lies on the floor, under the top of the D435's view a metre out.
@@ -50,11 +51,12 @@ OFFSET_BIN_M = 0.02
 MAX_RUNS = 4
 #: THE GATES. A run shorter than this is no evidence, m...
 RUN_MIN_M = 0.8
-#: ...but one this long is a wall with its plug in, m, where no longer one is
-#: seen: the balancer creeps the body round on the charger, 10-19 deg in 25
-#: min, until all it has in view is half a metre of the wall its station hangs
-#: on (0.52-0.69 m, within 0.21 deg of the axes all the while). Within the
-#: gate alone: further off it is short, and opens no doubt...
+#: ...but one this long is a wall as it stands with its plug in, m, where no
+#: longer one is seen: the balancer creeps the body round on the charger, 10-19
+#: deg in 25 min, until all it has in view is half a metre of the wall its
+#: station hangs on (0.52-0.69 m, within 0.21 deg of the axes all the while).
+#: Within `GATE_MIN_RAD` alone, however wide the gate: further off it is short,
+#: and opens no doubt...
 PLUGGED_RUN_M = 0.5
 #: ...nor one of fewer cells...
 RUN_MIN_CELLS = 15
@@ -116,10 +118,10 @@ RUN_SD_RAD = math.radians(0.15)
 KNOWN_SD_RAD = math.radians(0.1)
 FIX_SD_RAD = math.radians(1.0)
 #: A belief's turn between two frames under this is the hold's, rad: still
-#: at rest it turns by its rounding alone (`imu.HeadingHold`, ~1e-16). ⚠ Never
+#: at rest it turns by its rounding alone (`imu.HeadingHold`, ~1e-16). ⚠ Hardly
 #: met in a flight, where a frame falls between two of the odometry's ticks
-#: and reads the gyro's turn since the last, ~1e-6 (0 of 22,047 held pairs):
-#: there a rest is told by its own word (`see(held=)`).
+#: and reads the gyro's turn since the last, ~1e-5 (under this in 4 of 22,047
+#: held pairs): there a rest is told by its own word (`see(held=)`).
 HELD_RAD = 1e-9
 #: The axes before any wall: unknown on the quarter turn, 1 sigma, rad.
 AXES_SD_RAD = math.radians(45.0)
@@ -371,14 +373,15 @@ class Seen(NamedTuple):
   nothing can teach the axes), `no_face`, `short`, `crooked`, `off_axis` or
   `disagree` (the best refusal of its runs) -- the turn, the heading's
   error its walls and model read (the belief less the truth, rad, or None),
-  the gate it was judged at, its runs' verdicts, and the longest wall it
-  took, m."""
+  the gate it was judged at, its runs' verdicts, the longest wall it took, m,
+  and the runs as the frame gave them."""
   why: str
   turn: float
   error: float | None
   gate: float
   verdicts: tuple[str, ...]
   length: float = 0.0
+  runs: tuple[Run, ...] = ()
 
 
 #: The refusals, best first: the one a frame is said to have met.
@@ -575,11 +578,11 @@ class WallHeading:
     one slanted face can be all there is to see for minutes. `least`: how
     long a run is a wall, m (`PLUGGED_RUN_M`). `held`: whether the heading is
     held still at a plain rest (`_predict`)."""
-    found = runs(f)
+    raw = found = tuple(runs(f))
     unit = len(self.x) > 4
     share = RUN_FRAMES if unit else 1.0
     if self.known_t is None:
-      return self._said(Seen("no_axes", 0.0, None, GATE_MAX_RAD, tuple(judge(r, None) for r in found)))
+      return self._said(Seen("no_axes", 0.0, None, GATE_MAX_RAD, tuple(judge(r, None) for r in found), runs=raw))
     # ...a robot that stands sees one view again and again, its camera's
     # fixed pattern with it: nothing more is learnt of the camera there
     was = self.unit_at
@@ -601,7 +604,10 @@ class WallHeading:
       o = heading + r.angle
       ref = base if base is not None else heading + found[next(i for i, w in enumerate(verdicts) if w == "wall")].angle
       y = wrap_quarter(o - ref)
-      if self.taught and abs(y) > (self.gate(r.lean) if unit else gate):
+      # ...a run too short for a wall elsewhere through the least gate alone: a
+      # thing beside the plug turns it by that at most, and its station's own
+      # wall, inside it still, turns it back
+      if self.taught and abs(y) > ((self.gate(r.lean) if unit else gate) if r.length >= RUN_MIN_M else GATE_MIN_RAD):
         if r.length < RUN_MIN_M:
           verdicts[n] = "short"
           continue
@@ -665,7 +671,12 @@ class WallHeading:
         self._doubt(t, wide)
       elif why == "disagree":
         self.doubts = []
-      return self._said(Seen(why, 0.0, None, gate, verdicts))
+      return self._said(Seen(why, 0.0, None, gate, verdicts, runs=raw))
+    # ...of its gyro's offset no more than the part can have, the hold's share
+    # with it, as the hold keeps its own: a long face alone in view that itself
+    # turned taught it 0.57 deg/s, eleven times the sheet's, and was followed
+    hold = self.hold_bias or 0.0
+    self.x[2] = min(max(float(self.x[2]), -BIAS_MAX - hold), BIAS_MAX - hold)
     self.doubts = []
     if unit and at is not None and not still:
       self.unit_at = (float(at[0]), float(at[1]), float(heading - self.x[1]))
@@ -674,7 +685,7 @@ class WallHeading:
     self.x[1] = 0.0
     self.last = (heading - err, t)
     self.right_t = float(t)
-    return self._said(Seen("turned", -err, err, gate, verdicts, took))
+    return self._said(Seen("turned", -err, err, gate, verdicts, took, raw))
 
   def _doubt(self, t: float, ys: list[float]) -> None:
     """A frame's walls all refused off the prediction (`ys`, rad): kept

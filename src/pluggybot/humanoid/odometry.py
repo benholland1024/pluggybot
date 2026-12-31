@@ -255,7 +255,8 @@ class StanceOdometry:
     self.ground_at = ground_at
     #: Its heading's offset from the IMU's own: the IMU starts where the
     #: body boots, and a correction moves this, never the filter's tilt; so
-    #: does the hold (`_turn`).
+    #: do the hold (`_turn`) and a drift taken back (`take_back`), which are no
+    #: corrections: neither is in `corrected`.
     self.offset = 0.0
     #: The sim's clock, s, and the body's word that it has settled at rest
     #: (`clock()`, `settled()`): its heading held there (`imu.HeadingHold`,
@@ -267,7 +268,9 @@ class StanceOdometry:
     #: What corrections from outside its reckoning -- a scan match, a
     #: fixture's look (`correct`) -- have moved the belief by, summed: (x, y,
     #: heading). A walk measured by the legs alone takes it off
-    #: (`HumanoidBody.step_routine`).
+    #: (`HumanoidBody.step_routine`), and the near memories forget by it: ⚠
+    #: what its gyro ran on by, taken back as it stands, is never in it
+    #: (`take_back` moves `offset` alone).
     self.corrected = np.zeros(3)
     self.foot: int | None = None
     self.last: np.ndarray | None = None

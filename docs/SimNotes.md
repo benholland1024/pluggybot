@@ -18686,10 +18686,12 @@ have been judged against nothing (#763); none was. Nor is it a jump: what they
 hold was laid before the feet crept, and the hold puts the belief back to
 where it lies right. In the three flights whose hold moved the most, 9-11 cm
 in a stand, a point laid half a metre ahead as the stand began was placed
-0.6-1.2 cm off at its end, and without those moves 9-11 cm off (the heading
-held, the next section). So with each of its moves what each of them last read
-is moved as far, and a station's fix among them is as big a jump as it ever
-was. ⚠ The move itself stays in `odo.corrected`, where a heading's run-on does
+0.6-1.2 cm off at its end (2.8-4.1 at the worst moment before it), and without
+those moves 9-11 cm off (the heading held, the next section). Along a face
+seen alone the hold measures nothing, and the points end as far off as the
+feet crept: 4.9 cm in one drawer's stand. So with each of its moves what each
+of them last read is moved as far, and a station's fix among them is as big a
+jump as it ever was. ⚠ The move itself stays in `odo.corrected`, where a heading's run-on does
 not: what the legs alone walked is the belief less that sum
 (`HumanoidBody.reckoned`, `_held_routine`), and would read it as the feet
 moving.
@@ -18752,12 +18754,17 @@ one, as after the 2,042 level ones). Two things differ from a booked look:
 - **A small turn is a drift taken back, and no correction** (`_ran_on`,
   `StanceOdometry.take_back`). Small is what the gyro's offset can have run up
   since a wall, a fix or a start last put the heading right, or since the last
-  step asked: 0.1 deg/s of it (`imu.BIAS_MAX`, twice the part's bound), 1 deg
-  at most (`RAN_ON_MAX_RAD`). It goes where the heading hold's share at a rest
-  goes, into `odo.offset`. A larger turn is a correction, counted, as before.
+  step asked: 0.1 deg/s of it (`imu.BIAS_MAX`, twice the part's bound), half a
+  degree at most (`RAN_ON_MAX_RAD`), for it moves the command of a hand on its
+  way in one tick, 4 mm at that. It goes where the heading hold's share at a
+  rest goes, into `odo.offset`. A larger turn is a correction, counted, as
+  before.
 - **It opens no doubt.** The walls' doubt lets three seconds of a slanted face
   reopen the heading, and a robot at work may stand before an open door's leaf
-  for minutes.
+  for minutes. The price is a slanted face alone in view after a gap, the
+  gyro's offset not learnt yet: it may be taken, and the true walls are then
+  refused for the rest of the stand (made up: 10 s with no wall and 30 s of a
+  face 3 deg askew end 5.3 deg off, 3.0 without the rule). No flight met one.
 
 ⚠ **THE TRAP: the near memories forget on the SUM of the corrections since
 they laid a thing (`odo.corrected`), never on a jump.** Turned back a little a
@@ -18792,10 +18799,11 @@ of a stand, or of a charge, and restored goes on the same to the last digit.
 lost all the same. The balancer creeps the body round on the charger, 10 to 15
 deg in 25 minutes here. The heading hold takes so slow a turn for its gyro's
 offset, and the wall its station hangs on shrinks in its view under the 0.8 m
-a wall must have: none was taken for the last 8 to 21 minutes. So with its
-plug in half a metre is a wall too (`walls.PLUGGED_RUN_M`): only within the
-gate, only where no run of 0.8 m speaks, and it teaches no axes; one off the
-gate is too short to say so, and opens no doubt. One charge at each station,
+a wall must have: none was taken for the last 8 to 21 minutes. So as it
+stands with its plug in half a metre is a wall too (`walls.PLUGGED_RUN_M`):
+only within a degree of what the walls' filter expects, only where no run of
+0.8 m speaks, and it teaches no axes; one further off is too short to say so,
+and opens no doubt. One charge at each station,
 walked to, held 25 minutes, unplugged and walked back from; the heading's
 worst after the first five minutes, deg:
 
@@ -18805,13 +18813,19 @@ worst after the first five minutes, deg:
 | house | 6.6 | 0.41 | 1.22 |
 | facility | 1.4 | 0.12 | 0.14 |
 
-Each came unplugged at the first try, and none fell. What keeps out a cart's
-side, an open leaf or the other robot's front is the gate, a degree wide while
-walls are taken. With none taken it widens, to 1.2 deg after two minutes, 4
-after five and 10 after ten, and the house's charge had no face at all in view
-for its last 8.6: a thing half a metre long and as far askew, brought before
-it then, would be taken for the wall, as one of 0.8 m would have been without
-this.
+Each came unplugged at the first try, and none fell. The house's 1.22 is the
+step back that pulls the plug out: with no face in view for 8.6 minutes, a side
+of 0.64 m, 1.1 deg askew, was taken through a gate grown to 9.4 deg. These were
+flown before half a metre counted only as it stands, and only within a degree;
+replayed with both, the house's is 0.44 and the others' are as they were.
+
+What keeps out a cart's side or an open leaf is that degree. One less askew
+turns the heading by no more than it, and its station's own wall, inside it
+still, turns it back. The other robot's front, 0.50-0.53 m long, is kept out by
+its shape: its points lie 11-18 mm off their line, where a wall's may lie 8. A
+thing 0.8 m long goes through the whole gate, with its plug in as elsewhere:
+1.2 deg wide after two minutes with no wall taken, 4 after five and 10 after
+ten.
 
 **A long rest with no wall in view.** At rest the heading hold keeps the
 believed heading still, and the walls' filter reckoned on all the same with
@@ -18822,20 +18836,26 @@ expected was past its widest gate, 10 deg. The true walls were refused then,
 at rest and walking, until a charge or a stand-up; and after three hours the
 first one lay a quarter turn off what it expected, on the next axis, and
 turned the belief by 90 deg at once. No flight has rested so. The guard it had
-(`walls.HELD_RAD`) never fires in one: a frame falls between two of the
-odometry's ticks, and reads what the gyro turned since the last. So the
-mission tells it (`see(held=)`): at a rest with no plug in, the error it
-expects stays within a degree, or what it was when the rest began. Its gate
-widens as before, and the first true wall is taken. Plugged in it reckons on:
-there the body creeps under the held heading, and what it expects is that.
+(`walls.HELD_RAD`) hardly fires in one (4 of 22,047 held pairs of frames): a
+frame falls between two of the odometry's ticks, and reads what the gyro
+turned since the last. So the mission tells it (`see(held=)`): at a rest with
+no plug in, the error it expects stays within a degree, or what it was when
+the rest began. Its gate widens as before, and the first true wall is taken.
+Plugged in it reckons on: there the body creeps under the held heading, and
+what it expects is that.
 
 **What it does not do.** With no wall in view nothing turns the heading, and
 it runs on as it did, by up to 3 deg a minute: nothing is guessed from the
 drift before. In the working stands the longest gap between two walls taken
-was 11 s; in 7 of all 27 stands of ten seconds or more no wall was in view at
-all, each the half minute before a flight's first walk. After such a gap a
-turn past what the offset explains, or past 1 deg, is a correction and may
-empty the memories, as before.
+was 19 s, the next 11; in 9 of all 31 stands of ten seconds or more no wall was
+in view at all, each the half minute before a flight's first walk. After such
+a gap a turn past what the offset explains, or past half a degree, is a
+correction and may empty the memories, as before. And a long face alone in
+view that itself turns is followed as the gyro's drift would be. What the
+filter learns of the offset is kept within `imu.BIAS_MAX`, so a face that
+turns faster is soon refused: one at 0.3 deg/s for 90 s takes the heading 5.5
+deg off, where it took it 27 before, but one at 0.1 still 9. This world has no
+such face.
 
 **What is true now:** under "cameras" the walls in view hold the heading of a
 robot that stands to a few tenths of a degree, a hand at work or its plug in,
