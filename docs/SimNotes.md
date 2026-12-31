@@ -20408,39 +20408,65 @@ it used to be the trunk ends bowed, and no frame is kept there.
 counts still while a cell within `STEP_SEEN_TOL_M` (5 cm) of it holds a low flag
 that counts, met or read free since. One look says where the thing stands, the
 other how high it is; the belief may also have slid by a cell or two between
-them. It counts until that flag's own seven minutes end.
+them. It counts until that flag's seven minutes end, or seven minutes from its
+own newest look if they end first: other looks may renew the flag beside it for
+good, and a cell no look had held for 27 minutes counted by it still.
 
 ⚠ **Asked, never written.** Written into the cell, the flag would be there for
 the next cell to ask, and a wall beside a bin would be low from end to end. The
 test's counter, met at its foot all along, is low 5 cm past the picture's edge
 and no further, however often it is met again.
 
-⚠ **No cell a tall point was met by.** A point at the head's height or over it
-takes the low flags within 5 cm of ITSELF. A cell 4 cm from it lost its flag so,
-and the next one, 6.5 cm from it, kept its own and would have lent it: a bin
-against a wall would have made the wall's foot low. An older test caught this
-before a flight was read. So the memory also keeps which cells such a point was
-met by (`_tall`), whether or not it had met anything at their foot yet. Those
-borrow no flag until a frame sees past their own head's height, as it does once
-the tall thing has gone. It rides a save (`floorTall`, one key a cell; at most
-918 cells of some 16,000 it held in the recordings below) and goes with all that
-is forgotten; a save without it says nothing tall was met.
+⚠ **No cell near a tall point.** A point at the head's height or over it takes
+the low flags within 5 cm of ITSELF. A cell 4 cm from it lost its flag so, and
+the next one, 6.5 cm from it, kept its own and would have lent it: a bin against
+a wall would have made the wall's foot low. An older test caught this before a
+flight was read. So the memory also bars the cells round such a point from
+borrowing (`_tall`), whether or not it has met anything at their foot yet. Three
+things in that bar were mended by the review, each shown with made-up pictures
+of a pole 4 cm thick standing 1 cm before a bin:
 
-**Shown in one held flight.** Start 50304 was held before the fork was let go and
-flown on from there with three slightly different places of the hand. As it was,
-the step was refused 4 times of 4. With the 12 frames of those 2 s not kept it
-went 3 of 3; with the frames kept and the rule in the memory 3 of 3, by the same
-distances. By the truth the pelvis's middle passed the bin at 20.3 to 20.7 cm;
-the steps of the clear as it was before pass it at 18.4 and 18.9.
+- **It reaches 15 cm round the point**: the 5 cm a flag is lent, and 10 cm for
+  the belief's slide between two looks (`KNEE_JUMP_M`: further in one jump the
+  memory forgets all; small slides may add up to more). As wide as the lending
+  alone it was got round: the pole seen tall, the belief then slid 8 cm along
+  the bin, the pole's foot met alone, and the step toward it went.
+- **It begins one pixel under the head's height.** The ray asked at 1.05 m reads
+  what the pixel it falls on holds, up to half a pixel lower. A wall 1.05 m
+  ahead may end at the picture's top 3 mm under that height: read there, with no
+  point of it that high, and its foot was not barred.
+- **Only a reading further on lifts it**, such as the room's wall gives once the
+  tall thing has gone. The robot's own raised forearm leaves pixels with no
+  reading whatever stands behind it, and from 0.49 m ahead on such a pixel
+  counted as seen past: the pole, hidden so at its head's height with its foot
+  in view under the arm, lost its bar and was passed. In two of the flights
+  below 169 bars had been lifted so, 70 of them with something tall standing
+  there still; no step hung on one. The price: where that ray meets nothing
+  within the camera's 3 m, a bar outlives the tall thing until the robot is 2 m
+  away.
+
+The bars ride a save (`floorTall`, one key a cell; at most 2,709 beside some
+16,000 cells held in the recordings below) and go with all that is forgotten; a
+save without them says nothing tall was met.
+
+**Shown in one held flight.** Start 50304 was held before the fork was let go
+and flown on from there with three slightly different places of the hand. As it
+was, the step was refused 4 times of 4. With the 12 frames of those 2 s not kept
+it went 3 of 3; with the frames kept and the rule in the memory (before the
+review's mends) 3 of 3, by the same distances. By the truth the pelvis's middle
+passed the bin at 20.3 to 20.7 cm; the steps of the clear as it was before pass
+it at 18.4 and 18.9.
 
 **Replayed** over ten recorded flights (eight clears, two shelf jobs; 13,310
 frames, 277 questions a step asked). Of 16 refusals 5 are let go: garden 50207
 and pass 50502 toward the bin, and one step of shelf checkout 50302, asked three
 times, toward the stock cart. The other 11 are one flight whose memory a lost
 grip had emptied. No step that goes is refused, none is cut shorter, and no
-answer hung on a tall point's bar. By the truth the pelvis's middle would pass
-the thing at 15.0, 21.4 and 23.0 cm. The steps that go without the rule come as
-near: 33 of 185 under 20 cm, the nearest 14.4.
+answer hung on a tall point's bar. The mends changed none of the 277 answers,
+and in no frame lent to a cell the rule did not lend to before them. By the
+truth the pelvis's middle would pass the thing at 15.0, 21.4 and 23.0 cm. The
+steps that go without the rule come as near: 33 of 185 under 20 cm, the nearest
+14.4.
 
 What truly stands at the cells the rule adds: in the clears the bin, the table's
 legs or a chair at 202 of 207, nothing within 10 cm at 5. Of all of them 45 lay
@@ -20450,17 +20476,41 @@ within 25 cm of a step's way, every one at a low thing.
 asked at one point, 1.05 m up, and the shop's shelves have boards at 0.95 and
 1.35 m: that ray goes on between them to the shelf's back. In shelf checkout 50302
 39,725 of the 40,230 cells its own flags counted lay under the top board, and the
-rule added 888 more beside them, none by a step's way. The pelvis is kept 0.20 m
+rule added 675 more beside them, none by a step's way. The pelvis is kept 0.20 m
 off such a shelf, not 0.30.
 
-**What it gives up.** ⚠ Something tall that no frame saw at its head's height,
-standing within 5 cm of a thing known low, is now passed like the low thing: the
-pelvis's middle stays 0.20 m off it where a wall is given 0.30, and that does not
-clear the arms ("A low thing read free beside itself" has a flown case: the upper
-arm pressed a tall box with 176 N, no fall). Before, the step was refused once
-the minute was over. Nothing in the house that moves reaches 1.05 m (the highest
-is the door's leaf, 1.02 m) and the other robot is kept off by its own disc; a
-person or a door in a real house would.
+⚠ **What it gives up: something tall met at a picture's side is passed like the
+low thing it stands by.** Its foot in the picture and not its head's height,
+within 5 cm of a thing known low: not a thin post alone, but a door's leaf or a
+board up to 0.8 m wide, flat before the bin, met by one look with the trunk
+turned 20 to 25 deg toward it (one 0.3 m wide, 20 to 35). Asked for 0.40 m
+toward it, the step goes its whole length, 0.47 m, and its middle ends about 0.2
+m from the leaf, where a wall is given 0.30. That does not clear the arms ("A
+low thing read free beside itself" has a flown case: the upper arm pressed a
+tall box with 176 N, no fall). Without the rule that step was refused once the
+minute was over. With the trunk turned further the picture holds part of the
+leaf at the head's height, and the step is refused; a leaf met only between 0.62
+and 1.05 m, or in no picture, is passed with the rule and without it. ⚠ One mend
+was tried and left out: lend only to a cell that some frame saw past at 0.62 m
+too. It refuses all of these and keeps the steps toward the bin, but takes back
+the shelf flight's, toward a cart whose leg is taller than that.
+
+What moves in this house and is that high is the chest's lid: 1.06 m with it
+opened 45 deg and 1.16 m from 90 deg on, by then over the chest's back, 0.2 m
+behind the front a step keeps off. The door's leaf ends at 1.02 m, and the other
+robot is kept off by its own disc. A person or a door in a real house would
+stand so.
+
+**A restart** in the middle of a flight changes nothing: the memory saved with
+lent cells and bars in it and restored, 16 times in nine of the recordings, gave
+all its 196 later answers the same and held the same at the end, to the bit (a
+test does it on made-up pictures).
+
+**What it costs** (processor time): a step's question takes 0.96 ms instead of
+0.60 in a recorded clear, and 2.7 instead of 0.56 in a made-up room with 392 met
+cells all past their minute, some 30 questions a flight; a picture's fold, one
+every 0.27 s, 10.7 ms instead of 10.1, and 8.2 instead of 7.0 in that room,
+2,415 of its cells barred.
 
 **On the row** (`lowKept`): where a cell by the step's way counted only by a
 neighbour's flag, `beside` says how many, and `withoutBeside` how far along the

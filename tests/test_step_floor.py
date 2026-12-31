@@ -343,8 +343,9 @@ def test_a_cell_is_known_low_only_where_its_ray_at_head_height_went_on_past_it(c
   falls on must hold a reading further than it by more than
   `STEP_SEEN_TOL_M` and three sigmas -- or none, where that ray,
   unobstructed, meets the floor beyond the part's range (log entry 336's
-  RD6). Not enough, each leaving its met cells a minute: a wall whose cells'
-  head height falls in the upper half of the top row (that pixel's ray meets
+  RD6). Not enough, each leaving its met cells a minute by their own word (a
+  cell known low beside one may lend it more): a wall whose cells' head
+  height falls in the upper half of the top row (that pixel's ray meets
   the wall just under `OVER_Z`: no tall point); a bin 0.45 m ahead whose
   head-height pixels read nothing where the floor they look at lies in range
   (a shadow, a lost return); a bin whose head height a board hung nearer

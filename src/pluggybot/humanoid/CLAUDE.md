@@ -872,15 +872,22 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   picture's edge runs through a low thing, and one cell met with its head height
   outside it, 2.5 cm from one the same frame knew low, counted a minute and
   refused the clear's step toward its bin. Past its `KNEE_S` a met cell counts
-  while one within `STEP_SEEN_TOL_M` holds a flag that counts, met or free, and no
-  longer than that flag. ⚠ ASKED, NEVER WRITTEN: written, the next cell would ask
-  it in turn, and a wall beside a bin be low from end to end. ⚠ None borrows that a
-  point at `OVER_Z` and up was met by, its own foot met yet or not, until a frame
-  sees past its head's height (`_tall`, `floorTall` in the save): that point takes
-  the flags within 5 cm of itself, and the cells beyond keep theirs. ⚠ Something
-  tall no frame saw at that height, within 5 cm of a thing known low, is taken for
-  it: the pelvis kept 0.20 m off, not 0.30. A row's `beside` and `withoutBeside`
-  (`lowKept`) say where it let a step go.
+  while one within `STEP_SEEN_TOL_M` holds a flag that counts, met or free, no
+  longer than that flag nor than `FLOOR_FREE_S` from its own met word. ⚠ ASKED,
+  NEVER WRITTEN: written, the next cell would ask it in turn, and a wall beside a
+  bin be low from end to end. ⚠ None borrows near a tall point, its own foot met
+  yet or not (`_tall`, `floorTall` in the save): one from a pixel under `OVER_Z` up
+  bars 15 cm round it (`STEP_SEEN_TOL_M` and `KNEE_JUMP_M`: a belief slid 8 cm got
+  round 5) until a frame READS something further on at the cell's own head's
+  height, ⚠ never by an empty pixel: the robot's raised arm leaves those,
+  whatever stands behind it. ⚠ WHAT IT GIVES UP: something tall met at a picture's
+  side, its foot in it and not its head's height, within 5 cm of a thing known
+  low, is passed like it -- a leaf or a board up to 0.8 m wide, not a post alone:
+  the step goes its whole length and its middle ends 0.2 m from the leaf, not
+  0.30. ⚠ Two heights count as tall, on purpose: what the HEAD is kept off counts
+  from 0.93 m up, for a minute, and this memory asks at 1.05 m (`OVER_Z`), so a
+  shelf's board at 0.95 m is kept off the head that minute and is low here after.
+  A row's `beside` and `withoutBeside` (`lowKept`) say where it let a step go.
 
 ## A hand's force
 
