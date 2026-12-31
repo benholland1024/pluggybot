@@ -285,3 +285,99 @@ def test_a_side_too_short_for_a_wall_teaches_no_axes(plugged):
   plugged.walls.forget()
   _, seen = plugged.see(0, STATIONS, ran=0.05)
   assert seen.why == "short" and not plugged.walls.taught
+
+
+# ---- at a long rest ----------------------------------------------------------
+
+
+@pytest.fixture
+def rested(stood):
+  """`stood` at rest, its heading held (`imu.HeadingHold`), its walls' filter
+  `wrong` deg/s off about the gyro's offset, and sure of it: `rest(seconds,
+  creep, ran, every)`, a look `every` so many seconds with no wall in view,
+  the body turning by `creep` deg/s under its belief and the gyro turning that
+  by `ran`; `wall()`, a booked look at a wall square to the room: how far off
+  the belief is after it, deg."""
+  mi, on = stood.mi, NS(t=10.0, true=0.0, looks=0)
+  mi.odo.hold.still = True
+
+  def look(points, every=1):
+    # ...a frame falls between two of the odometry's ticks: a held heading is
+    # never the same float twice (`walls.HELD_RAD`)
+    on.t, on.looks = on.t + every, on.looks + 1
+    mi.odo.offset += 1e-6 if on.looks % 2 else -1e-6
+    mi._frame_t = on.t
+    return mi._walls_turn(points)
+
+  def believe(wrong, sd=0.002):
+    mi.walls.x[2], mi.walls.P[2, 2] = math.radians(wrong), math.radians(sd) ** 2
+
+  def rest(seconds, creep=0.0, ran=0.0, every=1):
+    for _ in range(seconds // every):
+      on.true += creep * every
+      mi.odo.offset += math.radians(ran * every)
+      assert look(np.zeros((0, 3)), every).why == "no_face"
+
+  def wall():
+    a = math.radians(-on.true)
+    dx, dy = -1.2 * math.sin(a), 1.2 * math.cos(a)
+    seen = look(_frame(segments=(((1.0 - dx, -dy), (1.0 + dx, dy)),), noise=0.0))
+    return seen.why, math.degrees(mi.pose[2]) - on.true
+  yield NS(mi=mi, walls=mi.walls, on=on, believe=believe, rest=rest, wall=wall)
+  mi.odo.hold.still = False
+
+
+@pytest.mark.parametrize("wrong, minutes", [(0.0086, 20), (0.0015, 120), (-0.0086, 175)])
+def test_a_long_rest_with_no_wall_in_view_shuts_no_true_wall_out(rested, wrong, minutes):
+  """Its filter reckoned on with the offset it had wrong while the hold kept
+  its heading: the true wall was refused after it, walking too, and after
+  three hours taken a quarter turn off."""
+  rested.believe(wrong)
+  rested.rest(minutes * 60, every=10)
+  assert abs(math.degrees(rested.walls.x[1])) <= 1.0 + 1e-9
+  assert rested.walls.gate() == W.GATE_MAX_RAD, "its gate widens as before"
+  why, off = rested.wall()
+  assert why == "turned" and abs(off) < 0.1
+
+
+def test_an_error_reckoned_before_the_rest_is_kept_through_it(rested):
+  """...three degrees run up on the way there, where no wall was in view."""
+  rested.believe(0.0015)
+  rested.on.true, rested.walls.x[1] = -3.0, math.radians(3.0)
+  rested.rest(30)
+  assert rested.walls.gate() < math.radians(1.5)
+  why, off = rested.wall()
+  assert why == "turned" and abs(off) < 0.1
+
+
+@pytest.mark.parametrize("still, plug, how", [(False, False, dict(ran=0.02)), (True, True, dict(creep=0.02))],
+                         ids=["a hand at work", "plugged in"])
+def test_where_its_heading_is_lost_the_filter_reckons_on(rested, monkeypatch, still, plug, how):
+  """Five minutes with no wall in view: not held, the gyro turns the belief 6
+  deg; plugged in, the balancer turns the body as far under a held one. The
+  first wall is taken where the filter reckoned it, further off than its gate
+  is wide."""
+  rested.mi.odo.hold.still = still
+  monkeypatch.setattr(rested.mi, "plugged_in", lambda: plug)
+  rested.believe(0.02 if "ran" in how else -0.02)
+  rested.rest(300, **how)
+  assert rested.walls.gate() < math.radians(5.0)
+  why, off = rested.wall()
+  assert why == "turned" and abs(off) < 0.2
+
+
+def test_a_restart_in_the_middle_of_a_rest(rested):
+  mi = rested.mi
+  rested.believe(0.0086)
+  rested.rest(600)
+  state, arrays = mi.kept_state()
+  state, at = json.loads(json.dumps(state)), (rested.on.t, rested.on.looks)
+
+  def on():
+    rested.on.t, rested.on.looks = at
+    rested.rest(600)
+    return rested.wall(), mi.walls.kept_state(), mi.pose[2]
+  want = on()
+  mi.odo.hold.still = False                   # ...a body just built, before its first tick
+  mi.restore_kept(state, arrays)
+  assert mi.odo.hold.still and on() == want

@@ -235,6 +235,13 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   side, an open leaf or the other robot's front 4 deg askew turns nothing. ⚠
   The gate keeps them out only while walls are taken: with none in view it is
   4 deg wide after five minutes, 10 after ten.
+- ⚠ **At a plain rest the walls' filter is TOLD its heading is held** (D50;
+  `see(held=)`: the heading hold still, no plug in): the error it expects
+  stays within `GATE_MIN_RAD`, or what it was, and its gate alone widens. It
+  reckoned on with the offset it had wrong while the belief turned by nothing,
+  and after 20 min to 2 h with no wall in view the true walls were refused
+  until the next charge. ⚠ `HELD_RAD` never told it in a flight. Plugged in it
+  reckons on: the body creeps there.
 - ⚠ **It rests on an ASSUMPTION: a building's walls are square to each
   other** (every wall of the served house is, `home/world.py` `_wall_run`, so
   this world cannot refute it). A face off the axes is refused (`off_axis`,

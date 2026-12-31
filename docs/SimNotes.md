@@ -18626,6 +18626,22 @@ for its last 8.6: a thing half a metre long and as far askew, brought before
 it then, would be taken for the wall, as one of 0.8 m would have been without
 this.
 
+**A long rest with no wall in view.** At rest the heading hold keeps the
+believed heading still, and the walls' filter reckoned on all the same with
+the offset it believed the gyro had left: wrong by 0.0015 and 0.0086 deg/s in
+the two flights where it was measured. Fed by hand from four flights' states,
+after 20 minutes of that (the larger) to two hours (the smaller) the error it
+expected was past its widest gate, 10 deg. The true walls were refused then,
+at rest and walking, until a charge or a stand-up; and after three hours the
+first one lay a quarter turn off what it expected, on the next axis, and
+turned the belief by 90 deg at once. No flight has rested so. The guard it had
+(`walls.HELD_RAD`) never fires in one: a frame falls between two of the
+odometry's ticks, and reads what the gyro turned since the last. So the
+mission tells it (`see(held=)`): at a rest with no plug in, the error it
+expects stays within a degree, or what it was when the rest began. Its gate
+widens as before, and the first true wall is taken. Plugged in it reckons on:
+there the body creeps under the held heading, and what it expects is that.
+
 **What it does not do.** With no wall in view nothing turns the heading, and
 it runs on as it did, by up to 3 deg a minute: nothing is guessed from the
 drift before. In the working stands the longest gap between two walls taken

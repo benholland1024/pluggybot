@@ -2734,6 +2734,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       # ...and the building's axes and when its heading was last known or
       # taken from a wall, which decide every turn its walls give
       kept["wallHeading"] = self.walls.kept_state()
+      # ...held at a rest or not, till its next tick says it again
+      kept["headingStill"] = bool(self.odo.hold.still)
       # ...and the faces its place is held by as it stands
       kept["faceHold"] = self.face_hold.kept_state()
       kept["takenBack"] = dict(self.taken_back)
@@ -2860,6 +2862,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       # ...a save from before the walls' heading: its axes learnt afresh at
       # the next known heading
       self.walls.restore_kept(state.get("wallHeading", walls.WallHeading().kept_state()))
+      self.odo.hold.still = bool(state.get("headingStill", False))
       # ...a save from before its place was held: no face held yet
       self.face_hold.restore_kept(state.get("faceHold"))
       self.taken_back = {**NOTHING_TAKEN, **state.get("takenBack", {})}
@@ -3521,8 +3524,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     self.walls.held(self.odo.hold.bias)
     axis = None if self.walls.unit_bias is None else self._eye_axis()[1]
     ran_on = self._ran_on() if stands else 0.0
+    plug = self.plugged_in()
     seen = self.walls.see(self._faces(points, axis), th, float(self._frame_t), (x, y), doubting=not stands,
-                          least=walls.PLUGGED_RUN_M if self.plugged_in() else walls.RUN_MIN_M)
+                          least=walls.PLUGGED_RUN_M if plug else walls.RUN_MIN_M,
+                          held=self.odo.hold.still and not plug)
     if seen.turn and abs(seen.turn) <= ran_on:
       self.odo.take_back(seen.turn)
       r = self.taken_back
