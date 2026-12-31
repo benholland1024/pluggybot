@@ -18481,6 +18481,24 @@ error). The hold runs the heading its faces were first seen by on by the gyro
 and turns it to the face held longest, a third a look: within 0.9 deg over
 twelve of the flights.
 
+**What it saw before its feet crept it goes on knowing**
+(`HumanoidMission._no_jump`). The knees', the arms' and the floor's memories,
+and the other robots' tracks, forget where the belief jumped: where
+`odo.corrected` has moved over 10 cm since each last read it. That is a sum,
+the hold's moves add into it, and a series of pulls reads none of the
+memories. In two of 24 flights (the chest at the store, draw 50001) it passed
+10 cm within a stand, and for 126 and 63 s a posture would have been judged
+against nothing (#763); none was taken then. Nor is it a jump: what they hold
+was laid before the feet crept, and the hold puts the belief back to where it
+lies right. In the three flights whose hold moved the most, 9-11 cm in a
+stand, a point laid half a metre ahead as the stand began was placed 0.6-1.2
+cm off at its end, and without those moves 9-11 cm off (the heading held, the
+next section). So each of its moves moves what each of them last read as well,
+and a station's fix among them is as far a jump as it ever was. ⚠ The move
+itself stays in `odo.corrected`, where a heading's run-on does not: what the
+legs alone walked is the belief less that sum (`HumanoidBody.reckoned`,
+`_held_routine`), and would read it as the feet moving.
+
 **What it did**, beside the same 22 flights without it, from a long stand's
 first look to its end (x, y, cm, the mean and in size):
 

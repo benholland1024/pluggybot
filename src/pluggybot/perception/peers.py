@@ -260,7 +260,8 @@ class PeerTrack:
   (`word_then`) -- so the OFFSET between where it was seen and where it says
   it was, carried onto what it says now, places it between sightings -- how
   far this robot had walked then (`walked_then`) and its own corrections
-  then (`corrected_then`), and its own falls then (`falls_then`). `loose`:
+  then (`corrected_then`; moved since by its place hold's own,
+  `HumanoidMission._no_jump`), and its own falls then (`falls_then`). `loose`:
   the gate as wide as an unseen robot's until it is seen again (its word
   said it was down, or this robot fell: a fall moves the body, never its
   belief). `still`: the frames running a body held the place taught while

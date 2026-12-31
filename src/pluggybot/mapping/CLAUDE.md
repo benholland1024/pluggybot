@@ -308,7 +308,11 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   minutes). ⚠ A step asked, a fall, a place put right by anything else and a
   plug in its port drop the faces: plugged in, its dock and its unplug read
   the creep by the station. ⚠ What reads a move of the belief as a step of
-  its feet takes `odo.corrected` off first (`HumanoidBody._held_routine`).
+  its feet takes `odo.corrected` off first (`HumanoidBody._held_routine`). ⚠
+  Its move is no JUMP: the near memories and the other robots' tracks forget at
+  10 cm of that SUM since they last read it, and no pull reads one, so what each
+  last read moves with it (`_no_jump`): left out, a stand's trunk is judged
+  against nothing (#763).
   Its state rides `kept_state` (`faceHold`).
 
 ## Placed again after a fall (`placing.py`, #837 lane C; SimNotes, "Placed again after a fall")
