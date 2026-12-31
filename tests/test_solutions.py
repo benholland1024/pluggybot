@@ -326,10 +326,10 @@ def test_the_clear_aims_the_napkin_at_its_look_1_1_cm_to_the_left():
   assert (napkin[0]["x"], napkin[0]["y"], napkin[0]["z"]) == (0.0, 0.011, 0.026), napkin
 
 
-def test_the_clear_aims_a_cup_its_hover_s_look_missed_1_2_cm_to_the_right(monkeypatch):
+def test_the_clear_aims_a_cup_its_hover_s_look_missed_0_6_cm_to_the_right(monkeypatch):
   """#837: where the look from over the cup reads nothing, the hand goes where the reach's reckoning puts the cup;
-  the feet turn left until it is there, and a jaw came down on the lid. So there, over the cup and on the way down
-  alike, it is aimed 1.2 cm to the robot's right, once, whether the look from the stance had read it or not -- and
+  the feet turn left until it sets off down, and a jaw came down on the lid. So there, over the cup and on the way
+  down alike, it is aimed 0.6 cm to the robot's right, once, whether the look from the stance had read it or not -- and
   nowhere else: a cup whose look reads, the fork whatever its look does and a plate go where they went, to the last
   bit. The reference's own source, run by the language."""
   from types import SimpleNamespace
@@ -360,7 +360,7 @@ def test_the_clear_aims_a_cup_its_hover_s_look_missed_1_2_cm_to_the_right(monkey
   for looks, at in (([first, None], first), ([None], card)):  # neither look reads: off the card
     x, y = reckoned(at["x"], at["y"])
     got = aims(2, looks)
-    assert len(got) == 2 and all(p[0] == x and math.isclose(p[1], y - 0.012, abs_tol=1e-9) for p in got), (got, x, y)
+    assert len(got) == 2 and all(p[0] == x and math.isclose(p[1], y - 0.006, abs_tol=1e-9) for p in got), (got, x, y)
   made = _clear_walk(monkeypatch, "take", (2, 0.0, 0.0, 0.0, a0), [card], tags={91: [first, None]},
                      refuse={"close_hand": {0}})
   verbs = [v for v, _ in made]  # closed on nothing, the hand closes again where it is: a plate's alone moves first

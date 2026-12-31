@@ -15018,7 +15018,7 @@ bin on the floor beyond the table's south-east corner, by our reference
 - **A piece is placed best by a look at its own tag from the hover; without
   one, by the reach's reckoning of the stance's move (`reach.dx`, `reach.dy`,
   `reach.turn`), never uncorrected -- though that move reads the reach's bow
-  as the feet moving (#803).** ⚠ The cup goes 1.2 cm to the right of the place
+  as the feet moving (#803).** ⚠ The cup goes 0.6 cm to the right of the place
   so reckoned ("The cup whose look read nothing"). On four dev draws from the
   set-out's start, the cup's tag read from the hover over it every time, and
   that look put the cup within 0.5-3.2 mm of the truth, where the reckoning put
@@ -19760,32 +19760,40 @@ an estimate, for the old flights carry no record of the jaws, and in all but the
 19 it slid off.
 
 **What is true now**: where that look reads nothing, and only there, the cup is
-aimed 1.2 cm further to the robot's right (`solutions.CLEAR_TAKE`). Flown on the
-87, no hand was held back, no jaw touched a cup before the hand closed, and 81
-jobs passed where 63 had: 18 won, on 18 different set-outs, none lost, no fall.
-(The one cup still lost was gone from its place before the hand came.) The moves
-are the same but for one: in 4 of the 87 the small move over the cup is now a
-`pull` where it was a `move_hand`, for `go` pulls past 1 cm. Thirteen flights
-whose look read were the same flights as before.
+aimed 0.6 cm further to the robot's right (`solutions.CLEAR_TAKE`).
 
-⚠ **Little is left on the right.** As the jaws pass the lid the cup stands 0.2
-cm to the hand's right on the average, at the least 0.5 cm from the left jaw and
-0.3 from the right. The feet turn on: as the jaws shut it stands 0.5 cm right,
-and on the way down the right jaw came within 0.03 cm of it (under 0.3 in 13 of
-the 86) without touching. The 1.2 cm is how fast the feet turn, times the
-seconds until the touch, times the distance ahead. So a slower way down or a
-further reach uses up what is left, and each needs its own figure, as the other
-hand does. `stance.heading` follows the turn to 0.2 deg, so a program could
-measure it instead: untried.
+**It was 1.2 cm while the hand turned with its body.** Flown so on the 87, no
+hand was held back, no jaw touched a cup before the hand closed, and 81 jobs
+passed where 63 had: 18 won, on 18 different set-outs, none lost, no fall. (The
+one cup still lost was gone from its place before the hand came.) As the jaws
+passed the lid the cup stood 0.2 cm to the hand's right on the average, and on
+the way down the right jaw came within 0.03 cm of it.
 
-⚠ If the robot's stance is ever held still, the 1.2 cm must go: the feet's slow
-turn is the soles creeping on the floor under a standing robot (lane C is
-measuring it; #765 is its other half), and without it the left jaw would come
-down 0.02 cm from the cup on the average.
+**Fitted again once the way down was carried through the turn** ("A hand's place
+carried through the turn"). Of the 1.2 deg the feet turn in those 3 s, 0.5 come
+before the hand sets off down and are carried by nothing; the 0.7 after are taken
+out of its way. In 27 of those flights flown again so, the 1.2 cm still in, the
+look read nothing in 12. The cup stood 0.59 cm to the hand's LEFT at the lid (sd
+0.17, 0.26 to 0.80), and the left jaw came within 0.15 cm of it; all 12 jobs
+passed.
+What puts it in the middle is 0.61 cm. With 0.6 the same 12 would have kept at
+least 0.75 cm to the left jaw and 0.51 to the right: arithmetic, the hand moved
+and the cup not. It has not flown.
 
-⚠ Where the look reads, the feet turn after it all the same: the cup then stands
-0.8 cm to the hand's right (13 flights), and in 4 of them a jaw touched it on
-the way down, and slid past.
+⚠ It is this take's own: how fast the feet turn, times the seconds until the hand
+sets off down, times the distance ahead, and 0.15 cm of the reckoning. A longer
+look or a further reach needs its own figure, as the other hand does.
+`stance.heading` follows the turn to 0.2 deg, so a program could measure it
+instead: untried.
+
+⚠ If the robot's stance is ever held still, or once a move is carried any other
+way, it must be fitted again: the feet's slow turn is the soles creeping on the
+floor under a standing robot (lane C is measuring it; #765 is its other half).
+
+Where the look reads, the way down is carried too: the cup stood 0.25 cm to the
+hand's right in 13 of those flights, no jaw nearer than 0.42 cm. Uncarried it
+stood 0.8 cm right (13 flights), and in 4 of them a jaw touched it on the way
+down, and slid past.
 
 Also flown, not taken: the hand brought in level from 9 cm short of the cup. It
 met every line set for it before the flights (16 jobs won, 1 lost, no fall), but
@@ -20333,7 +20341,8 @@ body as THAT verb begins, and now keeps to the place they were then.
   carried.
 - The aims fitted while a hand turned with its body are not fitted again: the
   shelves' 1 and 2.5 cm (`w` in `one`), `PASS_CUP_AT`, `PASS_FORK_AT`, the
-  cube's.
+  cube's. Only the cleared table's cup's is: 0.6 cm where it was 1.2 ("The cup
+  whose look read nothing").
 
 **What was measured.** The reach's rule alone, as an instrument on 6e84cb6d, 168
 cube draws on each robot, both arms on one pod: the camera robot set down 159
