@@ -18571,6 +18571,31 @@ switched off in its own code path, two of the flights are the flights without
 it to the last digit; a world saved in the middle of a stand and restored
 goes on the same to the last digit.
 
+**With its plug in** every level frame is a booked look, and the heading was
+lost all the same. The balancer creeps the body round on the charger, 10 to 15
+deg in 25 minutes here. The heading hold takes so slow a turn for its gyro's
+offset, and the wall its station hangs on shrinks in its view under the 0.8 m
+a wall must have: none was taken for the last 8 to 21 minutes. So with its
+plug in half a metre is a wall too (`walls.PLUGGED_RUN_M`): only within the
+gate, only where no run of 0.8 m speaks, and it teaches no axes; one off the
+gate is too short to say so, and opens no doubt. One charge at each station,
+walked to, held 25 minutes, unplugged and walked back from; the heading's
+worst after the first five minutes, deg:
+
+| | without | with | ...until its plug was out |
+|---|---|---|---|
+| mall | 7.7 | 0.08 | 0.23 |
+| house | 6.6 | 0.41 | 1.22 |
+| facility | 1.4 | 0.12 | 0.14 |
+
+Each came unplugged at the first try, and none fell. What keeps out a cart's
+side, an open leaf or the other robot's front is the gate, a degree wide while
+walls are taken. With none taken it widens, to 1.2 deg after two minutes, 4
+after five and 10 after ten, and the house's charge had no face at all in view
+for its last 8.6: a thing half a metre long and as far askew, brought before
+it then, would be taken for the wall, as one of 0.8 m would have been without
+this.
+
 **What it does not do.** With no wall in view nothing turns the heading, and
 it runs on as it did, by up to 3 deg a minute: nothing is guessed from the
 drift before. In the working stands the longest gap between two walls taken
@@ -18580,8 +18605,9 @@ turn past what the offset explains, or past 1 deg, is a correction and may
 empty the memories, as before.
 
 **What is true now:** under "cameras" the walls in view hold the heading of a
-robot that stands to a few tenths of a degree, a hand at work or not, and what
-it remembers of the near floor stays; a flight's row says what was taken back
+robot that stands to a few tenths of a degree, a hand at work or its plug in,
+and what it remembers of the near floor stays; a flight's row says what was
+taken back
 (`faceHeld`'s `turns`, `deg`, `mostDeg`, `corrected`). Under the LIDAR nothing
 of it runs.
 
