@@ -258,12 +258,13 @@ reference is `evaluation/CLAUDE.md`'s.
   and is held to that line again after its step, with one more (a step goes
   about half its way: `SHELF_FORK_STEP`), ⚠ goes 0.18 m short of the card where
   the last look at the fork, the hand over it, read it flat and was followed,
-  else 0.20 (`SHELF_FORK_LOOK`; ⚠ THE PASS'S RUN TAKES NO SUCH LOOK and goes
-  0.20 always: there the look moved the hand onto the fork, often past it, and
-  12 of the 207 forks it read lay past the grade's 2.5 cm, none of the 84 it
-  missed; the shelf's keeps it, for its run already aims by whether the hand
-  followed it, and lost jobs flown without it; #837, SimNotes, "The fork's aim
-  follows its last look"), and ⚠ a put-down waits on its hand
+  else 0.20 (`SHELF_FORK_LOOK`; ⚠ a look with 1 cm to go or less is not
+  followed: a `move_hand` that short ends half done; ⚠ THE PASS'S RUN TAKES NO
+  SUCH LOOK and goes 0.20 always: there the look moved the hand onto the fork,
+  often past it, and 12 of the 207 forks it read lay past the grade's 2.5 cm,
+  none of the 84 it missed; the shelf's keeps it, for its run already aims by
+  whether the hand followed it, and lost jobs flown without it; #837, SimNotes,
+  "The fork's aim follows its last look"), and ⚠ a put-down waits on its hand
   reading held (from the hanging arm the reach fell). ⚠ ITS BAR (the pass's) IS
   MET, BOTH HALVES: 24 of 32 over the tour and 27 of 32 on 32 draws sealed by
   bd98064e, no fall -- the bar's 24 round 10's own flights replayed, the sealed

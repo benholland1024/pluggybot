@@ -10364,11 +10364,12 @@ What is true now: the pass's run takes no look at the fork with the hand over it
 Every fork there is gripped where the reach ends and put down by one aim,
 `PASS_FORK_AT`. The kitchen shelf's run keeps the look and has two aims
 (`SHELF_FORK_LOOK`): where the look reads the fork flat (`SHELF_FORK_FLAT`, 18
-deg) the hand follows it and is put down `SHELF_FORK_SEEN_AT` (0.18 m) short of
-the card, else 0.20. The kitchen keeps the look because its run already aims by
-whether the hand followed it, and flown without it the kitchen lost jobs (on 100
-development set-ups the LIDAR robot lost 6 and won none; the camera robot, on
-200, won 6 and lost 2).
+deg) and more than 1 cm from the hand ("Two programs' aims, once a hand's place
+is carried") the hand follows it and is put down `SHELF_FORK_SEEN_AT` (0.18 m)
+short of the card, else 0.20. The kitchen keeps the look because its run already
+aims by whether the hand followed it, and flown without it the kitchen lost jobs
+(on 100 development set-ups the LIDAR robot lost 6 and won none; the camera
+robot, on 200, won 6 and lost 2).
 
 What the second aim did: the nine followed flights of the fork's run alone,
 flown again, ended between 0.5 cm toward the robot and 1.7 cm past the place (0.5
@@ -21627,3 +21628,29 @@ and `movesCarried` (`Body.moves_carried`), the same of a procedure's moves,
 absent where there was none. A crashed flight's `end` has no count, and
 `scripts/pair_scenes.py` writes none. Nothing decides on them, and no robot is
 told.
+
+## Two programs' aims, once a hand's place is carried (issue #837)
+
+A program's aim that had made up for the body's own turn is wrong once the body
+takes that turn out by itself ("A hand's place carried through the turn").
+
+**The kitchen's fork: a look followed for less than a centimeter.** With its hand
+over the fork the program looks once more, sends the hand onto the fork and then
+lays it 0.18 m short of the card, not 0.20, because the hand is then on the fork
+and no longer behind it (`SHELF_FORK_LOOK`). But a `move_hand` whose goal lies
+within 1 cm is over at once (`reach.ARRIVE_M`) with about half of it done, and
+the pull down takes the rest back. The fork then sits in the jaws as if no look
+had been followed, and 0.18 lays it 2 cm too far from the robot. The carried
+place made the case common: it brings the reach nearer the fork. Of 24 followed
+looks (both robots, e36b68de) 15 had under 1 cm to go; without it 3 would have.
+
+What is true now: a look that would move the hand by 1 cm or less is not
+followed, and that fork is laid 0.20 m short, as every other unfollowed one is.
+The camera robot's 58 kitchens on 3aca3daa, before the change (one never got to
+its fork):
+
+| the last look at the fork | forks | mean miss | past the 2.5 cm allowed |
+|---|---|---|---|
+| followed, 1 cm to go or less | 15 | 20.4 mm | 5 |
+| followed, further | 9 | 10.2 mm | 0 |
+| not followed | 33 | 8.5 mm | 0 |

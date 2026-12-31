@@ -1054,13 +1054,15 @@ SHELF_FORK_STEP = ('''  if read("spot.y") + %(fork_at_b)s > %(fork_left)g:
 #: The fork's put-down is aimed by whether the run's last look at the fork, the
 #: hand already over it, was followed (#837; SimNotes, "The fork's aim follows
 #: its last look"). `PASS_FORK_AT`'s 0.20 m stops the hand 2 cm short of the
-#: fork's place on purpose, which cancels only where that look missed and the
-#: fork sits 1.3 cm ahead of the hand in the jaws. Followed, `go` puts the hand
-#: on the fork, and it is put down `SHELF_FORK_SEEN_AT` short of the card.
+#: fork's place on purpose, which cancels only where the hand did not follow it
+#: and the fork sits 1.3 cm ahead of the hand in the jaws. Followed, `go` puts the
+#: hand on the fork, and it is put down `SHELF_FORK_SEEN_AT` short of the card.
 SHELF_FORK_SEEN_AT = 0.18
 #: ...and the look is followed only where it reads the fork flat: the tag's
 #: normal's level part, squared, under this (18 deg). One read 68 deg tilted
-#: stood 3.2 cm off, and the hand went there.
+#: stood 3.2 cm off, and the hand went there. ⚠ And only with the hand further
+#: from it than a move's arrival (`reach.ARRIVE_M`, 1 cm): a shorter move ends
+#: half done, and the fork sits in the jaws as if it had not been followed.
 SHELF_FORK_FLAT = 0.1
 #: The look, put in where the pass's run takes none: between its reach over the
 #: fork and its pull down to it. ⚠ The pair looks for those two lines side by
@@ -1071,7 +1073,9 @@ SHELF_FORK_LOOK = ('''  reach("left", px, py, gz + 0.06, 0.5 * c, 0.5 * e, -0.86
 ''', '''  reach("left", px, py, gz + 0.06, 0.5 * c, 0.5 * e, -0.866, e, -c, 0)
   k = %(fork_at_a)s
   if spot(92):
-    if read("spot.nx") * read("spot.nx") + read("spot.ny") * read("spot.ny") < %(fork_flat)g:
+    x = read("spot.x") - read("left.x")
+    y = read("spot.y") - read("left.y")
+    if x * x + y * y > %(fork_least2)g and read("spot.nx") * read("spot.nx") + read("spot.ny") * read("spot.ny") < %(fork_flat)g:
       go("left", read("spot.x"), read("spot.y"), gz + 0.06, 20, 0)
       k = %(fork_seen_at)s
   pull("left", 0, 0, -1, 12, read("left.z") - gz, give=0)
@@ -1207,6 +1211,7 @@ SHELF_FROM_PASS = {
 def _shelf_terms() -> dict:
   """The place laid from the kitchen's shelf's terms: the pass's
   (`_pass_terms`), and the shelf's constants above."""
+  from pluggybot.humanoid.reach import ARRIVE_M
   terms = _pass_terms()
   terms.update({"left_roll": SHELF_LEFT_ROLL, "left_elbow": SHELF_LEFT_ELBOW,
                 "cup_back": SHELF_CUP_BACK, "look_turn": SHELF_LOOK_TURN, "near_turn": SHELF_NEAR_TURN,
@@ -1219,6 +1224,7 @@ def _shelf_terms() -> dict:
                 "fork_edge": SHELF_FORK_EDGE, "stow_n": SHELF_FORK_STOW_N,
                 "shelf_fork_put": SHELF_FORK_PUT,
                 "fork_seen_at": _aim(SHELF_FORK_SEEN_AT), "fork_flat": SHELF_FORK_FLAT,
+                "fork_least2": ARRIVE_M ** 2,
                 "stow_z": SHELF_STOW_Z, "stow_above": round(SHELF_STOW_Z + 0.01, 4),
                 "cup_slide_up": PASS_CUP_SLIDE_UP})
   return terms
