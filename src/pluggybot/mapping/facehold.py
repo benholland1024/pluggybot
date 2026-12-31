@@ -36,14 +36,14 @@ FRAME_S = 0.01
 #: 17 past 1.5 m, where both walls of a lobby walked a stand 2.4 cm off.
 ALONG_M = 1.0
 #: A run is a face held where its direction is within this of the face's,
-#: rad, and it lies within this of where the belief puts the face, m: the
-#: belief slid 3.3 cm at most with a face out of view, and no two faces of
-#: one way stood nearer each other than 0.6 m.
+#: rad (`FaceHold.yaw`), and it lies within this of where the belief puts the
+#: face, m: the belief slid 5.6 cm at most with a face out of view, and no two
+#: faces of one way stood nearer each other than 0.6 m.
 SAME_RAD, SAME_M = math.radians(4.0), 0.06
 #: A face's first looks, running, are averaged into where it stands and move
 #: nothing; one missed before them is forgotten.
 FIRST_LOOKS = 3
-#: What one look takes out of the belief of what a face says it is off by...
+#: What one look takes out of what a face says the belief is off by...
 SHARE = 1.0 / 3.0
 #: ...and the least worth taking, m: near one look's own error (sd 1-1.5 mm).
 LEAST_M = 0.002
@@ -62,6 +62,12 @@ class FaceHold:
     #: robot (x, y), in the world as believed when first seen; the believed
     #: place along it plus how far it lay, m; and its looks, to `FIRST_LOOKS`.
     self.faces: list[list[float]] = []
+    #: The heading that has them stand as they were first seen: the belief's
+    #: as the first was, run on by the gyro alone (`gyro`, as last read) and
+    #: turned a `SHARE` a look to the face held longest. ⚠ Never the
+    #: belief's: nothing turns that while a hand works, and it ran 11.7 deg
+    #: off in a pull of four minutes, to be turned back at once after it.
+    self.yaw = self.gyro = 0.0
     #: The stand they are of: what must not change while it lasts (`of`).
     self.stand: tuple[float, ...] | None = None
     #: The newest frame weighed, and the first the next look may read, s.
@@ -81,15 +87,18 @@ class FaceHold:
       self.drop()
       self.stand = stand
 
-  def see(self, runs: Iterable[Run], pose: tuple[float, float, float]) -> tuple[float, float]:
-    """One look's sound runs (`walls.judge`: `wall`) from the believed `pose`:
-    how far to move the believed place, m, (0, 0) for not at all. Along the
-    faces' normals alone, never its heading: of the faces of one way the one
-    held longest speaks -- its place was read nearest the stand's beginning
-    -- and a run that is no face held is a new one, and moves nothing."""
+  def see(self, runs: Iterable[Run], pose: tuple[float, float, float], gyro: float) -> tuple[float, float]:
+    """One look's sound runs (`walls.judge`: `wall`) from the believed `pose`,
+    `gyro` its heading as if nothing had ever corrected it, rad: how far to
+    move the believed place, m, (0, 0) for not at all. Along the faces'
+    normals alone, never its heading: of the faces of one way the one held
+    longest speaks -- its place was read nearest the stand's beginning -- and
+    a run that is no face held is a new one, and moves nothing."""
     x, y, th = (float(v) for v in pose)
-    c, s = math.cos(th), math.sin(th)
-    seen: dict[int, float] = {}
+    self.yaw = self.yaw + gyro - self.gyro if self.faces else th
+    self.gyro = gyro
+    c, s = math.cos(self.yaw), math.sin(self.yaw)
+    seen: dict[int, tuple[float, float]] = {}  # how far, and how far round (its sine)
     fresh = []
     for run in runs:
       a, b = -math.sin(run.angle), math.cos(run.angle)
@@ -103,7 +112,7 @@ class FaceHold:
               if k not in seen and f[0] * nx + f[1] * ny >= math.cos(SAME_RAD)]
       off, k = min(near, default=(math.inf, -1))
       if off <= SAME_M:
-        seen[k] = d
+        seen[k] = d, self.faces[k][0] * ny - self.faces[k][1] * nx
       else:
         fresh.append((nx, ny, d))
     dx = dy = 0.0
@@ -113,15 +122,17 @@ class FaceHold:
       if looks < FIRST_LOOKS or any(abs(nx * u + ny * v) > ONE_WAY for u, v in spoken):
         continue
       spoken.append((nx, ny))
-      off = nx * (x + dx) + ny * (y + dy) + seen[k] - at
+      off = nx * (x + dx) + ny * (y + dy) + seen[k][0] - at
       self.most_m = max(self.most_m, abs(off))
       if abs(off) >= LEAST_M:
         dx -= SHARE * off * nx
         dy -= SHARE * off * ny
         self.times += 1
         self.took_m += abs(SHARE * off)
+    if seen:
+      self.yaw -= SHARE * math.asin(seen[min(seen)][1])
     x, y = x + dx, y + dy
-    for k, d in seen.items():
+    for k, (d, _) in seen.items():
       f = self.faces[k]
       if f[3] < FIRST_LOOKS:
         f[3] += 1
@@ -140,13 +151,14 @@ class FaceHold:
 
   def kept_state(self) -> dict:
     return {"faces": [list(f) for f in self.faces], "stand": None if self.stand is None else list(self.stand),
-            "read": self.read_t, "next": self.next_t, "told": [self.times, self.took_m, self.most_m]}
+            "yaw": [self.yaw, self.gyro], "read": self.read_t, "next": self.next_t, "told": [self.times, self.took_m, self.most_m]}
 
   def restore_kept(self, state: dict | None) -> None:
     """...a save from before it: nothing held yet."""
     state = state or FaceHold().kept_state()
     self.faces = [[float(f[0]), float(f[1]), float(f[2]), int(f[3])] for f in state["faces"]]
     self.stand = None if state["stand"] is None else tuple(float(v) for v in state["stand"])
+    self.yaw, self.gyro = (float(v) for v in state["yaw"])
     self.read_t, self.next_t = float(state["read"]), float(state["next"])
     times, took, most = state["told"]
     self.times, self.took_m, self.most_m = int(times), float(took), float(most)

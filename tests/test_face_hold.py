@@ -29,11 +29,17 @@ def _run(far=1.0, way=0.0, along=0.0, length=1.2):
   return W.Run((a + math.pi) % math.pi - math.pi / 2, length, 0.002, 0.0, 30, mid)
 
 
+def _see(hold, runs, pose=(0.0, 0.0, 0.0), gyro=None):
+  """A look at these runs from the believed `pose`, nothing having ever
+  corrected its heading where `gyro` says no other."""
+  return hold.see(runs, pose, pose[2] if gyro is None else gyro)
+
+
 def _held(*runs, pose=(0.0, 0.0, 0.0)):
   """A hold that has had its first looks at these."""
   hold = H.FaceHold()
   for _ in range(H.FIRST_LOOKS):
-    assert hold.see(runs, pose) == (0.0, 0.0)
+    assert _see(hold, runs, pose) == (0.0, 0.0)
   return hold
 
 
@@ -41,7 +47,7 @@ def test_the_first_looks_are_a_faces_place_and_move_nothing():
   hold = H.FaceHold()
   # ...each reading over `LEAST_M` off the others, and none of them believed
   for far in (1.02, 1.03, 0.98):
-    assert hold.see([_run(far)], (0.0, 0.0, 0.0)) == (0.0, 0.0)
+    assert _see(hold, [_run(far)]) == (0.0, 0.0)
   assert hold.faces == [[pytest.approx(1.0), pytest.approx(0.0, abs=1e-9), pytest.approx(1.01), H.FIRST_LOOKS]]
   assert hold.told() == {}
 
@@ -52,7 +58,7 @@ def test_a_slide_is_taken_back_a_third_a_look():
   hold, x = _held(_run(1.0)), 0.0
   went = []
   for _ in range(9):
-    dx, dy = hold.see([_run(0.97)], (x, 0.0, 0.0))
+    dx, dy = _see(hold, [_run(0.97)], (x, 0.0, 0.0))
     assert dy == pytest.approx(0.0, abs=1e-9)
     x += dx
     went.append(x)
@@ -65,11 +71,11 @@ def test_a_slide_is_taken_back_a_third_a_look():
 def test_it_is_moved_along_the_faces_own_way_in_the_world():
   th = math.radians(30.0)
   hold = _held(_run(1.0), pose=(5.0, -2.0, th))
-  dx, dy = hold.see([_run(0.97)], (5.0, -2.0, th))
+  dx, dy = _see(hold, [_run(0.97)], (5.0, -2.0, th))
   assert (dx, dy) == (pytest.approx(0.01 * math.cos(th)), pytest.approx(0.01 * math.sin(th)))
   # ...a wall ahead and one at its left, each its own way's word in one look
   hold = _held(_run(1.0), _run(0.8, way=90.0))
-  assert hold.see([_run(0.97), _run(0.86, way=90.0)], (0.0, 0.0, 0.0)) == (pytest.approx(0.01), pytest.approx(-0.02))
+  assert _see(hold, [_run(0.97), _run(0.86, way=90.0)]) == (pytest.approx(0.01), pytest.approx(-0.02))
 
 
 @pytest.mark.parametrize("off, taken", [
@@ -78,7 +84,7 @@ def test_it_is_moved_along_the_faces_own_way_in_the_world():
   (dict(far=0.97, way=-5.0), False)])
 def test_a_run_that_is_no_face_held_moves_nothing_and_is_a_new_one(off, taken):
   hold = _held(_run(1.0))
-  moved = hold.see([_run(**off)], (0.0, 0.0, 0.0))
+  moved = _see(hold, [_run(**off)])
   assert (moved != (0.0, 0.0)) == taken
   assert len(hold.faces) == (1 if taken else 2)
 
@@ -88,8 +94,8 @@ def test_a_run_seen_far_along_it_is_not_read():
   both walls of a lobby walked a stand 2.4 cm off (the datasheet's error)."""
   hold = _held(_run(1.0, along=0.95), _run(1.0, way=180.0, along=-1.05))
   assert len(hold.faces) == 1
-  assert hold.see([_run(0.97, along=-0.95)], (0.0, 0.0, 0.0))[0] == pytest.approx(0.01)
-  assert hold.see([_run(0.97, along=1.05)], (0.0, 0.0, 0.0)) == (0.0, 0.0)
+  assert _see(hold, [_run(0.97, along=-0.95)])[0] == pytest.approx(0.01)
+  assert _see(hold, [_run(0.97, along=1.05)]) == (0.0, 0.0)
 
 
 def test_of_two_faces_of_one_way_the_one_held_longest_speaks():
@@ -98,25 +104,41 @@ def test_of_two_faces_of_one_way_the_one_held_longest_speaks():
   for behind, front in ((3.0, 1.0), (1.0, 3.0)):
     hold = _held(_run(1.6, length=behind))
     for _ in range(H.FIRST_LOOKS):
-      hold.see([_run(0.97, length=front)], (0.0, 0.0, 0.0))
+      _see(hold, [_run(0.97, length=front)])
     for seen in ([_run(1.57, length=behind), _run(0.97, length=front)],
                  [_run(0.97, length=front), _run(1.57, length=behind)]):
       kept = json.dumps(hold.kept_state())
-      assert hold.see(seen, (0.0, 0.0, 0.0))[0] == pytest.approx(0.01)
+      assert _see(hold, seen)[0] == pytest.approx(0.01)
       hold.restore_kept(json.loads(kept))
+
+
+def test_a_face_is_known_by_the_heading_it_was_first_seen_at_never_the_beliefs():
+  """A hand pulls for minutes, and nothing turns the belief meanwhile: 0.1
+  deg off a look, and the wall ahead, out of view under a hand, was a new
+  one when it came back, whatever the belief had slid. The wall at its left
+  says how far the heading ran. And turned back at once as the hand ends,
+  by the walls, it is the same wall still."""
+  ahead, left = _run(1.0), _run(0.8, way=90.0)
+  hold, th = _held(ahead, left), 0.0
+  for _ in range(100):
+    th += math.radians(0.1)
+    hold.see([left], (0.0, 0.0, th), th)
+  assert hold.see([_run(0.97), left], (0.0, 0.0, th), th) == (pytest.approx(0.01, abs=1e-4), pytest.approx(0.0, abs=1e-4))
+  assert hold.see([_run(0.97), left], (0.01, 0.0, 0.0), th)[0] == pytest.approx(0.02 / 3, abs=1e-4)
+  assert len(hold.faces) == 2
 
 
 def test_a_face_is_said_by_one_run_a_look():
   """A front in two pieces, a hand between them: the longer, which
   `walls.runs` gives first, is the face; the other is not it again."""
   hold = _held(_run(1.0))
-  assert hold.see([_run(0.97, length=1.5), _run(0.95, length=0.9)], (0.0, 0.0, 0.0))[0] == pytest.approx(0.01)
+  assert _see(hold, [_run(0.97, length=1.5), _run(0.95, length=0.9)])[0] == pytest.approx(0.01)
   assert len(hold.faces) == 2
 
 
 def test_a_face_first_seen_as_the_belief_is_moved_stands_by_the_moved_one():
   hold = _held(_run(1.0))
-  x, _ = hold.see([_run(0.97), _run(0.7, way=90.0), _run(2.0, way=180.0)], (0.0, 0.0, 0.0))
+  x, _ = _see(hold, [_run(0.97), _run(0.7, way=90.0), _run(2.0, way=180.0)])
   assert x == pytest.approx(0.01)
   assert [f[2] for f in hold.faces] == [pytest.approx(1.0), pytest.approx(0.7), pytest.approx(2.0 - x)]
 
@@ -124,15 +146,15 @@ def test_a_face_first_seen_as_the_belief_is_moved_stands_by_the_moved_one():
 def test_a_face_missed_before_its_first_looks_are_had_is_forgotten_and_one_after_is_not():
   hold = H.FaceHold()
   for far in (1.0, 1.0):
-    hold.see([_run(far)], (0.0, 0.0, 0.0))
-  hold.see([], (0.0, 0.0, 0.0))
+    _see(hold, [_run(far)])
+  _see(hold, [])
   assert hold.faces == []
   # ...held, it may be out of view for minutes (an arm, a bow): the slide
   # meanwhile is put right as it comes back
   hold = _held(_run(1.0))
   for _ in range(200):
-    assert hold.see([], (0.0, 0.0, 0.0)) == (0.0, 0.0)
-  assert hold.see([_run(0.95)], (0.0, 0.0, 0.0))[0] == pytest.approx(0.05 * H.SHARE)
+    assert _see(hold, []) == (0.0, 0.0)
+  assert _see(hold, [_run(0.95)])[0] == pytest.approx(0.05 * H.SHARE)
 
 
 def test_a_robot_that_stands_for_hours_gathers_no_more_faces():
@@ -141,9 +163,10 @@ def test_a_robot_that_stands_for_hours_gathers_no_more_faces():
 
 
 def test_all_it_decides_by_rides_its_state():
-  hold, fresh = _held(_run(1.0), _run(0.8, way=90.0)), H.FaceHold()
+  hold, fresh = H.FaceHold(), H.FaceHold()
+  for far in (1.0, 1.0, 1.0, 0.97):
+    hold.see([_run(far), _run(0.8, way=90.0)], (0.0, 0.0, 0.02), 0.3)
   hold.stand, hold.read_t, hold.next_t = (4.0, 0.1, -0.2), 7.2, 8.0
-  hold.see([_run(0.97)], (0.0, 0.0, 0.0))
   assert all(v != vars(fresh)[k] for k, v in vars(hold).items()), "every field of it told apart from a new one's"
   fresh.restore_kept(json.loads(json.dumps(hold.kept_state())))
   assert vars(fresh) == vars(hold)
@@ -213,6 +236,15 @@ def test_a_frame_is_read_the_step_after_it_was_taken_or_never(stood):
   stood.mi._hold_step()
   assert stood.mi.pose[0] == 0.0
   assert stood.look(t + 6.0, 0.97) > 0.0
+
+
+def test_the_walls_turn_as_it_stands_ends_no_stand(stood):
+  """The belief turned back 10 deg at once, its body never having moved."""
+  t = _three(stood)
+  stood.mi.odo.correct(0.0, 0.0, math.radians(10.0))
+  x = stood.look(t, 0.97)
+  assert x == pytest.approx(0.01, abs=5e-4) and len(stood.hold.faces) == 1
+  assert stood.mi.pose[1] == pytest.approx(0.0, abs=5e-4), "along the way the wall was first seen"
 
 
 def test_a_face_too_short_for_a_wall_is_none(stood):

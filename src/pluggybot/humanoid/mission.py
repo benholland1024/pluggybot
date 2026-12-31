@@ -3432,7 +3432,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     drop = self._held_drop(HELD_LOW_M)
     found = walls.runs(self._faces(_held_out(self._frame.points, drop)))
     x, y, th = self.pose
-    dx, dy = hold.see([r for r in found if walls.judge(r, None) == "wall"], (x, y, th))
+    dx, dy = hold.see([r for r in found if walls.judge(r, None) == "wall"], (x, y, th),
+                      th - float(self.odo.corrected[2]))
     if dx or dy:
       self.odo.correct(x + dx, y + dy, th)
       hold.stand = self._stand_key()          # ...its own move ends no stand
