@@ -91,6 +91,14 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   to the loop goes through `_follow`, a plan's never does: another answer there
   is another posture (`tests/test_follow.py` reads every call). Rows say where
   it acted (`solvesAgain`, only where it did).
+  ⚠ **NOT FOR A HAND BESIDE ITS BODY** (`BESIDE_M`, `Reach.at_side`; "A hand
+  beside its body, solved as it was"): with its command under 0.10 m ahead of the
+  soles' middle, and until it stands at 0.12, the solver's answer is sent as it
+  comes. Solved again there a door's pulls went on until the hand was behind the
+  body, and its way home shoved the robot over (4 falls in 256 runs, none
+  before). ⚠ By the command, whatever place is asked: a tick's solves are of one
+  kind. ⚠ Never by the verb: Rowan's chests are won by pulls solved again, 0.33 m
+  ahead and more. Rows say where (`solvesBeside`).
 - ⚠ A plan makes no goal solve without slack that its slack pass saw come back
   none (#788, `_goal_arm`'s `memo`, one plan's own; "A plan's no-slack pass,
   remembered"): keyed on that solve's whole input bit for bit (the posed

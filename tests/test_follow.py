@@ -297,3 +297,45 @@ def test_its_runs_reach_the_rows_both_flyers_write_and_only_where_there_was_one(
   r._follow("right", h + RIGHT, rot)
   want = [{"t": 0.0, "to": 0.0, "side": "right", "phase": "hold", "n": 1, "kept": 0}]
   assert [row["solvesAgain"] for row in fly()] == [want, want]
+  assert not any("solvesBeside" in row for row in fly())
+  # ...and one the rule left, told apart from it
+  r.d.time = 1.0
+  r.cmd["right"].pos[0] = rc.BESIDE_M - 0.001
+  r.self_model._set_arm("right", SLIDE)
+  r._follow("right", h + RIGHT, rot)
+  left = [{"t": 1.0, "to": 1.0, "side": "right", "phase": "hold", "n": 1, "kept": 0, "beside": True}]
+  assert [(row["solvesAgain"], row["solvesBeside"]) for row in fly()] == [(want, left), (want, left)]
+
+
+def _asked_beside(r, h, rot, x):
+  """The slide's solve with the hand's command `x` m ahead of the soles' middle:
+  what the loop's one place sent, and the kind of the run it was told in."""
+  r.d.time += 0.01
+  r.cmd["right"].pos[0] = x
+  r.self_model._set_arm("right", SLIDE)
+  out = r._follow("right", h + RIGHT, rot)
+  return out, "solver" if r.told[-1].get("beside") else "again"
+
+
+def test_a_hand_beside_its_body_is_solved_as_the_solver_has_it():
+  """Solved again there, a door's pull drew the hand on behind the body and the
+  way home from there shoved the robot over."""
+  r, h, rot = _slid("hold")
+  sm = SelfModel()
+  sm._set_arm("right", SLIDE)
+  q, ep, er = sm.solve("right", h + RIGHT, rot)
+  got, kind = _asked_beside(r, h, rot, rc.BESIDE_M - 0.001)
+  assert kind == "solver" and got[0].tobytes() == q.tobytes() and got[1:] == (ep, er)
+  assert r.self_model.q[r.self_model.arm["right"]].tobytes() == q.tobytes()
+  got, kind = _asked_beside(r, h, rot, rc.BESIDE_M + rc.BESIDE_BAND_M)
+  assert kind == "again" and got[1] < 0.01 < 0.05 < ep
+
+
+def test_a_command_about_the_line_changes_solver_once_and_not_each_tick():
+  r, h, rot = _slid("hold")
+  line, band = rc.BESIDE_M, rc.BESIDE_BAND_M
+  kinds = [_asked_beside(r, h, rot, x)[1] for x in (
+    line + 0.001, line - 0.001, line + 0.001, line - 0.001, line + band - 0.001, line + band,
+    line + 0.001)]
+  assert kinds == ["again"] + ["solver"] * 4 + ["again"] * 2
+  assert "at_side" in rc.Reach.KEPT, "a restart would change solver in the middle of a move"

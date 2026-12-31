@@ -1028,7 +1028,9 @@ class Body(abc.ABC):
   #: joints on their stops left out (`humanoid.reach.Reach._follow`), in the
   #: order they came: each {t, to: when it began and its last, s, side, phase:
   #: the hand's, n: how many solves, kept: in how many the arm was left as it
-  #: was}. Evidence for the instruments' rows alone (`attempts.solved_again`).
+  #: was} -- and each run of ticks it would have been and was left to the solver
+  #: for a hand beside its body (`BESIDE_M`), its `beside` True. Evidence for the
+  #: instruments' rows alone (`attempts.solved_again`).
   solves_again: list
   #: The ways home its arms went that were judged on the posture going home
   #: beside them (`humanoid.reach.Reach.homes_turned`), {} where none was, a

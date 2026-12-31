@@ -331,8 +331,8 @@ class SelfModel:
     return (float(np.linalg.norm(np.asarray(pos, dtype=float) - have_p)),
             0.0 if rot is None else float(np.linalg.norm(_rot_error(np.asarray(rot), have_r))))
 
-  def follow(self, side: str, pos, rot=None,
-             turn: float = np.inf) -> tuple[np.ndarray, float, float, str | None]:
+  def follow(self, side: str, pos, rot=None, turn: float = np.inf,
+             plain: bool = False) -> tuple[np.ndarray, float, float, str | None]:
     """The joints an arm that is OUT is sent to next, how far off they leave
     its grip, m and rad, and what was done beside `solve`: None where its
     answer stands, to the bit. ⚠ `solve` works out one step for every joint
@@ -343,10 +343,11 @@ class SelfModel:
     the stopped joints left out of the step (`_solve_free`), none turned more
     than `turn`, rad, from where it began, or from its range's margin where it
     began past that ("again") -- and, that no nearer either, kept as it is
-    ("kept"). The model is left posed at what is returned, as `solve` leaves
-    it. ⚠ The arms' loop's alone (`Reach._follow`), never a plan's: another
-    answer there is another posture (SimNotes, "A joint on its stop, left out
-    of the arm's solve")."""
+    ("kept"). `plain`, `solve`'s answer stands there too, and is told ("plain").
+    The model is left posed at what is returned, as `solve` leaves it. ⚠ The
+    arms' loop's alone (`Reach._follow`), never a plan's: another answer there
+    is another posture (SimNotes, "A joint on its stop, left out of the arm's
+    solve")."""
     idx = self.arm[side]
     start, off = self.q[idx].copy(), self._off(side, pos, rot)
     q, ep, er = self.solve(side, pos, rot)
@@ -354,6 +355,8 @@ class SelfModel:
     if ((ep < IK_POS_TOL and er < IK_ROT_TOL) or not ((q <= lo) | (q >= hi)).any()
         or _miss(ep, er) < _miss(*off)):
       return q, ep, er, None
+    if plain:
+      return q, ep, er, "plain"
     self._set_arm(side, start)
     q, ep, er = self._solve_free(side, pos, rot, turn)
     if _miss(ep, er) < _miss(*off):
