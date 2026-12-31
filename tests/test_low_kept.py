@@ -613,8 +613,10 @@ def test_a_step_whose_way_none_of_them_lies_by_is_judged_and_walked_as_without_t
       flag, at = thing(mem, cell), _of(mem, cell)
       way = (mem, head, 1.0, 0.0, walk, (px, py, yaw), POSE, t, pelvis)
       keep: dict = {}
-      without = seen_before(*way, **off_)
+      other_keep: dict = {}
+      without = seen_before(*way, keep=other_keep, **off_)
       said = seen_before(*way, keep=keep) != without
+      assert len(keep["met"]) == 1 and not len(other_keep["met"]), "without the rule its point is not kept off"
       near = math.hypot(a - min(max(a, 0.0), walk), side) < STEP_LOW_M + 0.15
       n = B._by_the_way(cells(mem, t), pelvis, 1.0, 0.0, walk, (px, py, yaw))
       assert n or not (said or near or keep["cut"] is not None), (a, side, yaw)
@@ -632,7 +634,10 @@ def test_the_row_says_which_of_the_two_rules_let_a_step_go(bare):
   that rule alone. A step let go whose `withoutBeside` is a refusal owed it to
   that rule; one whose is not -- here a thing whose flag outlived a free word
   cuts the way short of the foot -- did not. The step's walk keeps off either:
-  its point is in what `_Room` is handed."""
+  its point is in what `_Room` is handed. All of it as of the walk (`now`): a
+  foot met 55 s before a check whose walk begins 10 s on counts by its
+  neighbour alone, and so near that its point cuts the way, the step without
+  that rule keeps off no such point: refused at the foot."""
   b = bare
   b.start_at(0.0, 0.0, 0.0)
   mi = b.mission
@@ -642,9 +647,11 @@ def test_the_row_says_which_of_the_two_rules_let_a_step_go(bare):
   def m(v):
     return None if v is None else pytest.approx(v, abs=0.03)
   try:
-    for own, foot, without, wrote in ((0.45, None, 0.45, {"cells": 1}),
-                                      (None, 0.45, 0.45, {"cells": 0, "beside": 1, "withoutBeside": m(0.45)}),
-                                      (0.3, 0.45, 0.3, {"cells": 1, "beside": 1, "withoutBeside": None})):
+    for own, foot, ago, later, without, wrote in (
+        (0.45, None, 100.0, 0.0, 0.45, {"cells": 1}),
+        (None, 0.45, 100.0, 0.0, 0.45, {"cells": 0, "beside": 1, "withoutBeside": m(0.45)}),
+        (None, 0.3, KNEE_S - 5.0, 10.0, 0.3, {"cells": 0, "beside": 1, "withoutBeside": m(0.3)}),
+        (0.3, 0.45, 100.0, 0.0, 0.3, {"cells": 1, "beside": 1, "withoutBeside": None})):
       mi.seen_floor, mi.low_kept = _all_seen_free(), []
       mi.seen_floor.seen = mi.odo.corrected.copy()
       mi.seen_floor._t[:] = now - 100.0
@@ -652,8 +659,9 @@ def test_the_row_says_which_of_the_two_rules_let_a_step_go(bare):
                for thing, aside in ((_low_thing, own), (_lent_thing, foot)) if aside is not None]
       mi.seen_floor._low_t[flags] = now - 200.0
       mi.seen_floor.pts = np.array([(x, y - aside) for aside in (own, foot) if aside is not None])
+      mi.seen_floor._t[_ring_at(_cell_keys(mi.seen_floor.pts))] = now - ago
       keep: dict = {}
-      assert b._remembered(0.0, -1.0, 0.2, now=now, keep=keep) is None, "let go"
+      assert b._remembered(0.0, -1.0, 0.2, now=now + later, keep=keep) is None, "let go"
       row, = b.low_kept
       assert row == {"t": round(now, 2), "without": m(without), "m": None, **wrote}, (own, foot)
       assert len(keep["met"]) == len(flags), "kept off"
