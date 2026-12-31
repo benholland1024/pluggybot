@@ -143,7 +143,7 @@ def test_an_easing_reaches_the_rows_both_flyers_write_and_only_where_there_was_o
   from pluggybot.challenge import solutions
   from pluggybot.evaluation import hands_check as hc
   from pluggybot.humanoid.mission import HumanoidMission
-  m = NS(reach=NS(), draw_ins=[], trunk_waits=[], toe_stops=[], rise_stops=[], solves_again=[],
+  m = NS(reach=NS(), draw_ins=[], trunk_waits=[], toe_stops=[], hand_eased={}, rise_stops=[], solves_again=[],
          homes_turned={}, press_stops=[], eased_arrivals=[])
   HumanoidMission._wire_draw(m)
   m.reach.on_arrival_eased({"t": 252.31, "side": "left", "n": 38.2})
@@ -160,7 +160,7 @@ def test_an_easing_reaches_the_rows_both_flyers_write_and_only_where_there_was_o
     return run
   b = NS(falls=0, step_hooks=[], run=ran, close=lambda: None, pose=(0.0, 0.0, 0.0),
          true_pose=lambda: (0.0, 0.0, 0.0), mission=NS(last_find=None), trunk_waits=[],
-         toe_stops=[], rise_stops=[], solves_again=[], homes_turned={}, press_stops=[],
+         toe_stops=[], hand_eased={}, rise_stops=[], solves_again=[], homes_turned={}, press_stops=[],
          eased_arrivals=m.eased_arrivals, face_turns=[])
   monkeypatch.setattr(hc, "facts", dict)
   monkeypatch.setattr(hc, "compiled", lambda job, k: None)

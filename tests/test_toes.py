@@ -410,6 +410,7 @@ def both_flyers(monkeypatch, **records):
                   "face_turns": [], "homes_turned": {}},
                **records})
   monkeypatch.setattr(hc, "facts", dict)
+  body.hand_eased = {}
   monkeypatch.setattr(hc, "compiled", lambda job, k: None)
   monkeypatch.setattr(hc.ep, "procedure_skill", lambda *a: lambda body: iter(()))
   monkeypatch.setattr(hc.at, "attempt", attempt)
@@ -425,7 +426,8 @@ def both_flyers(monkeypatch, **records):
 def test_a_stop_reaches_the_rows_both_flyers_write_and_only_where_there_was_one(monkeypatch):
   """Lost there, a flight the rule changed would read as one it did not."""
   from pluggybot.humanoid.mission import HumanoidMission
-  m = NS(reach=NS(), draw_ins=[], trunk_waits=[], toe_stops=[], press_stops=[], eased_arrivals=[],
+  m = NS(reach=NS(), draw_ins=[], trunk_waits=[], toe_stops=[], hand_eased={}, press_stops=[],
+         eased_arrivals=[],
          homes_turned={}, rise_stops=[], solves_again=[])
   HumanoidMission._wire_draw(m)
   assert toes_stopped(m.toe_stops) == {}

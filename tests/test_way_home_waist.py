@@ -722,7 +722,8 @@ def test_a_row_of_either_flyer_carries_the_mark_and_only_where_there_is_one(monk
     monkeypatch.setattr(hc.ep, "procedure_skill", skill)
     body = NS(falls=0, step_hooks=[], run=ran, close=lambda: None, pose=(0.0, 0.0, 0.0),
               true_pose=lambda: (0.0, 0.0, 0.0), mission=NS(last_find=None), trunk_waits=[],
-              toe_stops=[], press_stops=[], eased_arrivals=[], rise_stops=[], solves_again=[],
+              toe_stops=[], hand_eased={}, press_stops=[], eased_arrivals=[], rise_stops=[],
+              solves_again=[],
               face_turns=[], homes_turned=kept)
     life = NS(data=NS(time=5.0), body=body, tasks=NS(seq=0))
     monkeypatch.setattr(solve, "hand_life", lambda *a, life=life, **k: (life, None))
