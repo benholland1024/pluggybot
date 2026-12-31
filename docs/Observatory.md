@@ -218,9 +218,9 @@ served world says that either rule acted; the development rows do (`pressStops`,
 
 ### A turn on the spot that is carried away ends (`loop-1228-turn-carried`) — opens when this PR is deployed
 
-**What the robots read** keeps its words: no prompt or hello changes (the prompt
-stays `58cb0ab4…`). One existing sentence, "did not square up to heading … rad
-within its time", is said in two more cases.
+**What the robots read** keeps its words: no prompt or hello changes. One
+existing sentence, "did not square up to heading … rad within its time", is said
+in two more cases.
 
 **The change** (`mission.FACE_CAUGHT_RAD`, `FACE_LEANT_RAD`, `FACE_CARRIED_M`,
 `FACE_AGAIN_M`; SimNotes, "A turn that is carried away"). A procedure's `face` ends when an arm

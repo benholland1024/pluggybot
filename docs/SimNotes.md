@@ -19417,7 +19417,13 @@ on the camera robot):
   1.7 and 1.2 at the wrist. So a caught upper arm hardly shows, and a load of
   about a kilogram that slips could reach the line at the wrist. Neither is
   measured, nor the other robot pushing an arm, nor a hand on the robot's own
-  body. The camera robot has no turn into a bin on record.
+  body.
+- The camera robot on the same live task and keys, its D435 at the datasheet's
+  error: with the rule 23 of 24 stood. 16 turns ended caught (0.5-2.0 s in, 13
+  of them by the left hand) and seven carried (1.3-2.3 s in); key 6, which
+  neither half ended, fell with the rule and without. With no line 12 of the 17
+  keys flown so fell; 11 of those 12 stood with the rule, and none that stood
+  without it fell with it.
 - A turn ended so is not begun again where it was: until the walks since have
   moved its stance 5 cm or turned it 0.5 rad by its legs' own reckoning, or a
   program has sent an arm somewhere (`FACE_AGAIN_M`, `FACE_AGAIN_TURN_RAD`,
