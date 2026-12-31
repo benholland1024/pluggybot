@@ -123,12 +123,45 @@ def test_a_true_death_forgets_the_places_and_a_restart_keeps_them():
   assert len(p) == 0 and p.expected(FEED) is None
 
 
+def test_an_older_saves_own_turn_of_a_tag_is_not_read_back():
+  """Before a tag's turn was solved upright (`perception.plumb`) a look's could
+  be mirrored or reversed, and was blended in at a quarter a look: a save that
+  holds one gives back the place and where it was seen from, and the next look
+  that settles its turn counts whole, the one after it a half."""
+  p = _row()
+  p.restore_kept([{"tag": FEED, "x": 1.0, "y": 2.0, "seenT": 5.0, "firstT": 1.0, "n": 12,
+                   "view": -1.2, "tagFacing": 1.5, "facings": 9}])
+  assert p.facing(FEED) == (-1.2, "view") and p.get(FEED).n == 12
+  p.see(FEED, 1.0, 2.0, 6.0, view=-1.2, tag_facing=SOUTH)
+  assert p.facing(FEED) == (SOUTH, "tag")
+  p.see(FEED, 1.0, 2.0, 7.0, view=-1.2, tag_facing=SOUTH + 0.1)
+  assert p.facing(FEED)[0] == pytest.approx(SOUTH + 0.05)
+
+
 # ---- 2. the signs ------------------------------------------------------------------
 
 
 @pytest.fixture(scope="module")
 def world():
   return hw.home_spec().compile()
+
+
+def test_every_places_tag_hangs_plumb_and_on_nothing_that_can_tip(world):
+  """A look solves a place's tag UPRIGHT (`perception.plumb`), so each of them
+  is: the signs, the counter's row, the card, the shelf's labels, the rack's
+  and the checkout's. One put up leaning, or on a thing with a joint, would get
+  a confident wrong turn off some looks."""
+  m, d = world, mujoco.MjData(world)
+  mujoco.mj_kinematics(m, d)
+  ids, _ = lp.place_tags(m)
+  for tag in ids:
+    plates = np.flatnonzero(m.geom_matid == m.material(f"tagmat{tag}").id)
+    assert len(plates), tag
+    for g in plates:
+      ups = np.abs(d.geom_xmat[g].reshape(3, 3)[2])        # how upright each of its axes is
+      thin = int(np.argmin(m.geom_size[g]))
+      assert ups[thin] < 1e-6 and max(np.delete(ups, thin)) > 1 - 1e-6, (tag, ups)
+      assert m.body_weldid[m.geom_bodyid[g]] == 0, tag
 
 
 def test_the_signs_stand_where_the_rows_drawing_says_and_only_with_its_robots(world):
