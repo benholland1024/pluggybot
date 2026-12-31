@@ -559,72 +559,77 @@ TABLE_STANCES = '''def lay_place():
 #: it, carried by sidesteps to its label, set down 8 cm behind the board's
 #: edge from 17 cm in front of it, let go, backed out 15 cm and only then
 #: withdrawn (never from over an edge, #736's item 9). Written with the fewest
-#: spaces its words need (the 3,000-character cap). Each choice measured
-#: (SimNotes, "Stocking the shop's shelf"): ⚠ a sidestep's count reads 1-4
-#: cm short of the feet, so a trip in steps over-travels: the carried one is
-#: aimed to bring its label in 0.06 m left of the robot's middle (a carried
-#: product hides a label 0.25 m or more to its left, and a step left carrying
-#: often reads blocked), so `near` brings it to 0.23 mostly by steps right; ⚠ a
-#: look that misses steps the way its tag most likely went -- a frame or a
-#: candle at the cart to its left: uncarried, a step right to its mark there
-#: goes 0.1-1.3 times its ask (a candle's 10 cm, 15-17), and every candle its
-#: look missed stood 0.27-0.80 m left, where a search right lost it (⚠ this
-#: text alone: the check's shelf flight walks in by the reference's,
-#: `walk_in`, whose candle's search steps back, `solutions.STOCK_UNREAD`, and
-#: its table flight by one that steps ahead for the card); ⚠ at a label
-#: `near` steps no step back, and ahead only past 5 cm, half of it (carried,
-#: back steps of 3-5 cm read 'too short' and fell; one ahead of 4 cm went 8);
-#: at the cart 0.6 of a step ahead (one went 1.4 times its ask and lost the
-#: candle under the picture); ⚠ squared off the label's face past 2 deg before
+#: spaces its words need: ⚠ 2,999 characters with its job's labels in
+#: (`source`), of the language's 3,000. Each choice measured (SimNotes,
+#: "Stocking the shop's shelf"): ⚠ a sidestep's count reads 1-4 cm short of
+#: the feet, so a trip in steps over-travels: the carried one is aimed to bring
+#: its label in 0.06 m left of the robot's middle (a carried product hides a
+#: label 0.25 m or more to its left, and a step left carrying often reads
+#: blocked), so `near` brings it to 0.23 mostly by steps right; ⚠ a look that
+#: misses steps the way its tag most likely went -- a frame or a candle at the
+#: cart to its left: uncarried, a step right to its mark there goes 0.1-1.3
+#: times its ask (a candle's 10 cm, 15-17), and every candle its look missed
+#: stood 0.27-0.80 m left, where a search right lost it (⚠ the job's text, which
+#: the check flies too, seeks its candle a step back, `solutions.STOCK_UNREAD`);
+#: ⚠ HAND `near` NO SEARCH OF 3.5 CM OR LESS (its `o`, or the `b` a job's text
+#: puts there): it steps whenever it has not returned; ⚠ `one`'s `i` IS 0 (THE
+#: FRAME) OR 1 (THE CANDLE), NEVER ANOTHER: by it `lab>81*i` is any frame or an
+#: upper candle, `i*lab<82` any frame or a lower one; ⚠ at a label it steps no
+#: step back, and ahead only past 5 cm, half of it (carried, back steps of 3-5
+#: cm read 'too short' and fell; one ahead of 4 cm went 8); at the cart 0.6 of a
+#: step ahead (one went 1.4 times its ask and lost the candle under the
+#: picture); ⚠ squared off the label's face past 2 deg before
 #: each set-down and the trip back (a metre's sidestep 9 deg off square took
 #: the robot out of the labels' view); ⚠ the candle gripped 1.5 cm above its
 #: middle (held at its centre of mass it turned over in the swing to the carry
 #: pose); ⚠ a pick held back on a product's top tried again from a fresh look
 #: (the frame is 75 mm in the jaws' 90); ⚠ a set-down reach stopped short
-#: tried again from 0.25 m behind the set-down point (8 cm behind the pre-pose
-#: but for round 22b's clamp) and 3 cm higher; ⚠ a press that read under 3
-#: N never landed: the hand goes 5 cm lower before the let-go; ⚠ on the upper
-#: board the hand is aimed 2.5 cm left of its label, on the lower 1 cm right
-#: (where each board's placements landed); ⚠ a frame gripped never turned
-#: outward, and one read nearer than 0.20 m left 0.1 rad inward (round 5):
-#: turned to an outward face the arm's reach was refused, or its descent came
-#: down on the frame's top and the close knocked it over; ⚠ on the upper board
-#: the robot stands 3.5 cm further left of its label, the hand's aim off the
-#: label unchanged (round 6): aimed past about 0.26 m left there, the set-down's
-#: square grip planned only half a turn round, which turned the held product
-#: over; ⚠ a lower label is read off its twin above it, the set-down 0.40 m
-#: under it (round 6): from nearer than 0.48 m a lower label's tag is past the
-#: colour picture's bottom, and the carried trip's sidesteps creep 2-8 cm in; ⚠
-#: at the cart the candle's step is taken sideways alone while its sideways
-#: error is past near()'s tolerance (round 10): taken ahead and sideways at once
-#: after the trip back, the cart's front-right leg at the knees' height stopped
-#: it, and the pick was out of reach; ⚠ a frame whose label reads nearer than
-#: 0.45 m once the robot stands at it steps back 8 cm before its set-down (round
-#: 13): the carried trip's sidesteps bring the robot in, and from there the set-
-#: down's bow stopped short, its fallback was planned standing with the waist
-#: turned and the frame turned over, or the trip back was blocked by the cart's
-#: front-right leg (a carried step asked under about 6 cm moves nothing); ⚠ the
-#: lower candle is aimed 1 cm further right (round 13): the set-down's postures
-#: swivel the feet, and its placements landed a mean 1 cm left; ⚠ an upper
-#: candle whose label reads further than 0.50 m is set down 2 cm less deep
-#: (round 17): from there the press at full stretch ran out of reach with a jaw
-#: on the board and slid the hand back toward the board's edge, and the candle
-#: let go there fell; ⚠ an upper candle whose label reads nearer than 0.45 m
-#: steps back 8 cm before its set-down too (round 18): set down from nearer, the
-#: reach took its deepest posture and put the head on the board; ⚠ the frame is
-#: aimed 1 cm further right (round 20): its placements landed a mean 0.8-0.9 cm
-#: left of their labels, and every one off its label landed left of it; ⚠ on the
-#: upper board the set-down reach's pre-pose is at most 0.35 m ahead (round
-#: 22b): further out the stand reaches it, and the carry in and the press then
-#: each take another posture (reached at once in the deep bow, 295 of 299 ended
-#: on their label; standing, 41 of 85), its retry still 0.25 m behind the
-#: set-down point; ⚠ on the lower board a set-down is aimed no nearer the
-#: robot's middle than 0.19 m left (round 23): planned nearer, its first reach
-#: was refused, and in a tour its fallback too, the product still in the hand --
-#: never one of 3,578 planned at 0.19 or more (SimNotes, "Stocking the shop's
-#: shelf"); ⚠ a sidestep of `side` back to the cart that went nowhere is
-#: followed by a step back (`SIDE_BACK`). `%(candle)d` and `%(frame)d` are the
-#: job's labels (`source`): ⚠ 3,000 characters with them in, the language's cap.
+#: tried again from 0.25 m behind the set-down point and 3 cm higher; ⚠ a press
+#: that read under 3 N never landed: the hand goes 5 cm lower before the let-go;
+#: ⚠ on the upper board the hand is aimed 2.5 cm left of its label, on the lower
+#: 1 cm right (where each board's placements landed); ⚠ a frame gripped never
+#: turned outward, and one read nearer than 0.20 m left 0.1 rad inward (round
+#: 5): turned to an outward face the arm's reach was refused, or its descent
+#: came down on the frame's top and the close knocked it over; ⚠ one slanted
+#: outward past 5.7 deg is stood to with it 2.5 cm further left, EVERYWHERE BUT
+#: WHERE `near` STEPS RIGHT BY ITSELF (#837; SimNotes, "The shelf's slanted
+#: frame"): where `near` would take it from where the robot stands, that 0.1
+#: rad comes on top of its slant, and jaws closed on it past 14.9 deg turn it
+#: on until it falls; where `near` would step left, it steps 2.5 cm less, and
+#: takes one up to 0.27 m left as it stands; where `near` steps right by itself
+#: (`d<-0.0346`), 2.5 cm more of a long step put its tag past the picture's
+#: left edge; ⚠ on the upper board the robot stands 3.5 cm further left of its
+#: label, the hand's aim off the label unchanged (round 6): aimed past about
+#: 0.26 m left there, the set-down's square grip planned only half a turn round,
+#: which turned the held product over; ⚠ a lower label is read off its twin
+#: above it, the set-down 0.40 m under it (round 6): from nearer than 0.48 m a
+#: lower label's tag is past the colour picture's bottom, and the carried trip's
+#: sidesteps creep 2-8 cm in; ⚠ at the cart the candle's step is taken sideways
+#: alone while its sideways error is past `near`'s tolerance (round 10): taken
+#: ahead and sideways at once after the trip back, the cart's front-right leg at
+#: the knees' height stopped it, and the pick was out of reach; ⚠ a frame whose
+#: label reads nearer than 0.45 m once the robot stands at it steps back 8 cm
+#: before its set-down (round 13): the carried trip's sidesteps bring the robot
+#: in, and from there the set-down's bow stopped short and its fallback turned
+#: the frame over, or the trip back was blocked by the cart's front-right leg (a
+#: carried step asked under about 6 cm moves nothing); ⚠ the lower candle is
+#: aimed 1 cm further right (round 13): the set-down's postures swivel the feet,
+#: and its placements landed a mean 1 cm left; ⚠ an upper candle whose label
+#: reads further than 0.50 m is set down 2 cm less deep (round 17): from there
+#: the press at full stretch slid the hand back toward the board's edge, and the
+#: candle let go there fell; ⚠ an upper candle whose label reads nearer than
+#: 0.45 m steps back 8 cm before its set-down too (round 18): set down from
+#: nearer, the reach took its deepest posture and put the head on the board; ⚠
+#: the frame is aimed 1 cm further right (round 20): its placements landed a
+#: mean 0.8-0.9 cm left of their labels; ⚠ on the upper board the set-down
+#: reach's pre-pose is at most 0.35 m ahead (round 22b): further out the stand
+#: reaches it, and the carry in and the press then each take another posture
+#: (reached at once in the deep bow, 295 of 299 ended on their label; standing,
+#: 41 of 85); ⚠ on the lower board a set-down is aimed no nearer the robot's
+#: middle than 0.19 m left (round 23): planned nearer, its first reach was
+#: refused, and in a tour its fallback too -- never one of 3,578 planned at 0.19
+#: or more; ⚠ a sidestep of `side` back to the cart that went nowhere is
+#: followed by a step back (`SIDE_BACK`).
 SHELF = '''def stock_shelf():
   budget(steps=200,seconds=290)
   one(%(frame)d,0)
@@ -657,7 +662,7 @@ def one(lab,i):
   tz=0.035*(lab>81)
   side(my-0.87+0.36*i-0.25*k+tz)
   near(tl,0.5,0.23-tz,0.08)
-  if ((i<1)+i*(lab>81))*(read("spot.x")<0.45):
+  if (lab>81*i)*(read("spot.x")<0.45):
     if not step(-0.08,0):pass
     near(tl,0.5,0.23-tz,0.08)
   a=atan2(read("spot.ny"),read("spot.nx"))
@@ -670,7 +675,7 @@ def one(lab,i):
       if not step(0,ly-0.23+tz+0.03*(2*(ly>0.27-tz)-1)):pass
       x=x-read("step.dx");ly=ly-read("step.dy")
       if spot(tl):x=read("spot.x");ly=read("spot.y")
-  x=x+0.08-0.02*i*(lab>81)*(x>0.5)-q;z=z+0.075+oz;w=ly-r-0.01-0.01*(i*(lab<82)+1-i)+0.035*(lab>81);w=w+(0.19-w)*(w<0.19)*(lab<82)
+  x=x+0.08-0.02*i*(lab>81)*(x>0.5)-q;z=z+0.075+oz;w=ly-r-0.01-0.01*(i*lab<82)+tz;w=w+(0.19-w)*(w<0.19)*(lab<82)
   if not reach("left",x-0.17-(x-0.52)*(x>0.52)*(lab>81),w,z,1,0,0,0,1,0):reach("left",x-0.25,w,z+0.03,1,0,0,0,1,0)
   if not move_hand("left",x,w,z):
     if x-read("left.x")>0.01:pull("left",1,0,0,10,x-read("left.x"),give=0)
@@ -703,10 +708,10 @@ def side(d):
 def near(t,w,yt,o):
   for j in range(3):
     d=o;b=0;q=1
-    if spot(t):x=read("spot.x");d=read("spot.y")-yt;b=(x-w)*(w>0)*(1-(w>0.4)*(0.5+0.5*(x<w+0.05))-0.4*(w<0.4)*(x>w));q=0
+    if spot(t):
+      x=read("spot.x");d=read("spot.y")-yt;d=d-(w+(d<-0.0346)<read("spot.ny")-0.1)/40;b=(x-w)*(w>0)*(1-(w>0.4)*(0.5+0.5*(x<w+0.05))-0.4*(w<0.4)*(x>w));q=0
     if q+d*d+b*b<=0.0012:return
-    if d*d+b*b>0.0012:
-      if not step(b*(1-(w<0.4)*(d*d>0.0012)),d):pass
+    if not step(b*(1-(w<0.4)*(d*d>0.0012)),d):pass
   spot(t)
 '''
 
