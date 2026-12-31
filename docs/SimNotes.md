@@ -17609,7 +17609,7 @@ between two heights of this house. Over it stand the shelves' third boards
 (front edge 0.94-0.96), and with them the cupboard door's top (1.02) and the
 checkout's scanner (1.045). Under it stands what a head goes over: a station's
 boss and plug (0.92 and 0.912, read up to 7 mm high by a camera 2 % short), the
-fences, counters and chairs (0.90), and a plate's rim in a carrying hand (0.85).
+fences, counters and chairs (0.90), and a plate's rim in a carrying hand (0.84).
 `tests/test_step_look.py` holds those tops to the house, and asks that whatever
 hangs over the camera there stands over something seen that reaches the number.
 
