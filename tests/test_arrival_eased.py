@@ -160,11 +160,10 @@ def test_an_easing_reaches_the_rows_both_flyers_write_and_only_where_there_was_o
     return run
   b = NS(falls=0, step_hooks=[], run=ran, close=lambda: None, pose=(0.0, 0.0, 0.0),
          true_pose=lambda: (0.0, 0.0, 0.0), mission=NS(last_find=None), trunk_waits=[],
-         toe_stops=[], places_carried={}, moves_carried={}, hand_eased={}, rise_stops=[],
+         toe_stops=[], places_carried={}, moves_carried={}, head_kept=[], hand_eased={}, rise_stops=[],
          solves_again=[], press_stops=[],
          eased_arrivals=m.eased_arrivals, half_turns={}, full_outs={},
-         homes_turned={}, second_ways={}, lifts_kept=[], lifts_near=[], floor_share=None, low_kept=[],
-         head_kept=[])
+         homes_turned={}, second_ways={}, lifts_kept=[], lifts_near=[], floor_share=None, low_kept=[])
   monkeypatch.setattr(hc, "skill", lambda job, out, k: lambda body: iter(()))
   monkeypatch.setattr(hc.at, "attempt", attempt)
   monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
