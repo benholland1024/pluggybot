@@ -16455,6 +16455,20 @@ carrying it, its presentation to the scanner, a second sidestep, the set-down on
   11800-12199 against loop-764b's 7dee2a33, on the 62 draws where it acts: frames bagged 18 -> 55, held 39 -> 60, jobs
   passed 16 -> 45, the roll at its end 39 -> 6 and the half-turn grip 6 -> 0, falls 0 -> 1 (11916: asked at its bound,
   the roll still at its end, the robot fell bringing the frame's hand back in).
+- **...and it is asked no further than 0.2 rad off the frame's own turn** (`item`'s `a-c>0.2`, `FRAME_ASKEW`; #837:
+  the law is B91's, the rule A143's). The panel is 75 x 20 mm, so between the jaws it is widest 14.9 deg askew: closed
+  on past that the squeeze turns it further until it leaves the hand, at about 27 deg; closed on under it, the squeeze
+  squares it. Of 299 recorded grips (both robots) that held the frame, none of the 5 closed over 16.3 deg passed, and
+  261 of the 294 under it did. The two rules above turn the hand right only, so a frame turned left in the stance was
+  asked far askew: reckoned off the true headings of 428 flights that reached for it, none of 9 asked 17 deg or more
+  passed, 5 of 9 asked 15-16, 24 of 27 asked 11.5-14.5. Past 0.2 rad (11.5 deg) the hand is now asked after the frame,
+  less far right or left, up to 6.5 deg left over those flights; the close adds -1.8 to +2.9 deg to what is asked
+  (10-90 %). The wrist's end is met turning right, never left. Turned left, the pre-grasp (18 cm short, along the
+  fingers) comes nearer the middle, where the left hand gets no nearer than about 0.177 m: over those flights it would
+  lie under 17 cm twice (15.1 and 16.4), and a reach refused there falls to the pick's own straight one, as before.
+  Standing the robot otherwise instead -- a frame read turned left 2 cm further left, so that the wrist may stay
+  straight (287eb84d) -- lost six of 40 fresh flights that the tree before passed and won none: the tag stood nearer
+  the picture's edge, or the hand closed further askew.
 - **The candle picked nearer the middle than 0.185 m is turned to before its carry in** (`item`'s `m==4` and `z`,
   `CANDLE_IN_M`; the loop of 12-07's C25, rule b88c75f6): fingers ahead, the left hand gets no nearer the middle than
   about 0.177 m, and the reach turns the stance 4.6-7.9 deg, moving the candle 2.5-3.6 cm right in it, so a jaw

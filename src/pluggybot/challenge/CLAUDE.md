@@ -306,4 +306,7 @@ reference is `evaluation/CLAUDE.md`'s.
   PROGRAM WHERE IT READS NOTHING, so the reference's `near` takes its last one
   again a step back, and a pick's first look is that look (`near(t,j=3)`):
   never a bare `spot` in its place. Its eight sources fill the library, and
-  `item` stands at 2,989 of the language's 3,000 characters.
+  `item` stands at 2,989 of the language's 3,000 characters. ⚠ THE FRAME IS
+  NEVER ASKED FOR PAST ITS PANEL'S DIAGONAL (14.9 deg askew): the squeeze
+  then turns it out of the hand, so its pick's turn stays within
+  `FRAME_ASKEW` of the frame's own, whatever else turns it.

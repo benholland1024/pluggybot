@@ -1619,8 +1619,10 @@ FAR_LIBRARY, FAR = _far_job()
 #: back (`past`, `CHECKOUT_STAND_BACK`), the one to the mat ended by a step
 #: forward (`CHECKOUT_STAND_FORWARD`). The frame's pick turns right no further
 #: than 0.12 rad (`item`'s `a<-0.12`; #493's half-turn grip rolled it), and
-#: less from `TURN_FROM` m left (`TURN_SLOPE`). What each number here took to
-#: find, round by round, is SimNotes', "A checkout at the store".
+#: less from `TURN_FROM` m left (`TURN_SLOPE`), and no further off the frame's
+#: own turn than `FRAME_ASKEW`: left, where the frame stands turned left past
+#: it. What each number here took to find, round by round, is SimNotes', "A
+#: checkout at the store".
 #: Seven sources: the steps (`side`, `past`, `near`, `square`), the set-down at
 #: the mat (`bag`), one product's trip (`item`), and the run.
 CHECKOUT_SIDE = '''def side(d):
@@ -1709,10 +1711,11 @@ CHECKOUT_ITEM = '''def item(t,i):
     near(t,j=3)
     a=j*atan2(read("spot.ny"),read("spot.nx"));e=cos(a);s=sin(a)
     mx=read("spot.x")+0.01*e*j;my=read("spot.y")+0.01*s*j
-    c=a
+    c=a;b=%(turn_k)g*(my-%(turn_at)g)*(my<%(turn_at)g)
     if j*(a+0.1*(my<%(turn_from)g))>0:c=-0.1*(my<%(turn_from)g)
     if j*(a<-0.12)>0:c=-0.12
-    if j*(my>=%(turn_from)g)*(c<%(turn_k)g*(my-%(turn_at)g)*(my<%(turn_at)g)-%(turn_slack)g)>0:c=%(turn_k)g*(my-%(turn_at)g)*(my<%(turn_at)g)
+    if j*(my>=%(turn_from)g)*(c<b-%(turn_slack)g)>0:c=b
+    if a-c>%(askew)g:c=a-%(askew)g
     e=cos(c);s=sin(c)
     gz=read("spot.z")-0.035*i+%(frame_up)g*j;bz=read("spot.z")-0.0575-0.0425*i;h=0.03*j;o=h+%(pre)g
     m=0;w=0
@@ -2027,6 +2030,14 @@ REALIGN_IN_M = 0.02
 #: reach rolls it over. A turn asked within `TURN_SLACK` rad of the bound is
 #: left as asked (SimNotes, "A checkout at the store").
 TURN_FROM, TURN_STRAIGHT, TURN_SLOPE, TURN_SLACK = 0.2, 0.2333, 2.25, 0.02
+#: How far off the frame's own turn its pick's fingers are asked at most, rad:
+#: the panel, 75 x 20 mm, is widest between the jaws 14.9 deg askew, and closed
+#: on past that the squeeze turns it further until it leaves the hand, where
+#: closed on under it the squeeze squares it. The rules above turn the hand
+#: right only, for the wrist's sake, so a frame turned left in the stance was
+#: asked up to 21 deg askew. Asked 0.2 rad (11.5 deg), the hand turns left
+#: after a frame turned further (SimNotes, "A checkout at the store").
+FRAME_ASKEW = 0.2
 #: Where the look at the candle's tag taken once the hand is at its pre-grasp
 #: puts it nearer the robot's middle than this, m, its first pick is not
 #: carried in: the hand is withdrawn, the tag looked at again, and the robot
@@ -2100,6 +2111,7 @@ def _checkout_terms() -> dict:
           "mat_in": MAT_IN, "let_out": LET_OUT, "let_up": LET_UP, "out_near": OUT_NEAR, "squeeze": SQUEEZE_N, "back_in": BACK_IN, "reaim": REAIM_M ** 2,
           "realign_right": REALIGN_RIGHT_M, "realign_left": REALIGN_LEFT_M, "realign_in": REALIGN_IN_M,
           "turn_from": TURN_FROM, "turn_at": TURN_STRAIGHT, "turn_k": TURN_SLOPE, "turn_slack": TURN_SLACK,
+          "askew": FRAME_ASKEW,
           "candle_in": CANDLE_IN_M,
           "high": SETDOWN_HIGH, "rest_over": SETDOWN_OVER, "spread": MAT_SPREAD, "candle_x": cx, "candle_z": round(-cz + CANDLE_WINDOW_UP, 4),
           "frame_x": fx, "frame_z": round(CODE_FRAME_UP - (fz - FRAME_GRIP_UP), 4),

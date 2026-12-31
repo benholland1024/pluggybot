@@ -1791,9 +1791,33 @@ def test_the_checkout_reference_turns_the_frame_s_pick_less_the_further_left_it_
   assert _pick_turns(0, -0.03, 0.21) == [pytest.approx(-0.03, abs=1e-12)]     # turned less: as asked
   assert _pick_turns(0, -0.05, 0.25) == [pytest.approx(0.0, abs=1e-12)]       # from 0.2333 m: straight
   assert _pick_turns(0, -0.015, 0.25) == [pytest.approx(-0.015, abs=1e-12)]
-  assert _pick_turns(0, 0.3, 0.25) == [pytest.approx(0.0, abs=1e-12)]         # turned left: straight, as before
+  assert _pick_turns(0, 0.15, 0.25) == [pytest.approx(0.0, abs=1e-12)]        # turned left: straight (past 0.2 rad, the next test's)
   assert _pick_turns(0, -0.13, 0.195) == [pytest.approx(-0.12, abs=1e-12)]    # under 0.2 m: 0.12 alone
   assert _pick_turns(1, -0.5, 0.21) == [0.0]                                  # the candle: never turned
+
+
+def test_the_checkout_reference_asks_the_frame_s_pick_no_further_than_0_2_rad_off_the_frame():
+  """However far left the frame's tag reads turned, its pick's fingers are
+  asked within 0.2 rad of it (`FRAME_ASKEW`): between the jaws the panel is
+  widest at its diagonal, 14.9 deg askew, and closed on past that the squeeze
+  turns it further until it leaves the hand (SimNotes, "A checkout at the
+  store"). Nearer square than that, the turn asked is the rules' of the two
+  tests before (0.1 rad right under 0.2 m left, straight from there), so the
+  hand turns left only after a frame turned left more than 0.2 rad. The
+  candle is never turned."""
+  from pluggybot.challenge import solutions
+  assert _pick_turns(0, 0.3, 0.19) == [pytest.approx(0.1, abs=1e-12)]          # under 0.2 m left: left, after the frame
+  assert _pick_turns(0, 0.15, 0.19) == [pytest.approx(-0.05, abs=1e-12)]       # ...less far right
+  assert _pick_turns(0, 0.09, 0.19) == [pytest.approx(-0.1, abs=1e-12)]        # ...within 0.2 rad of it: the rule before's
+  assert _pick_turns(0, 0.3, 0.25) == [pytest.approx(0.1, abs=1e-12)]          # further left: the same, off straight
+  assert _pick_turns(0, 0.19, 0.25) == [pytest.approx(0.0, abs=1e-12)]
+  for left in (0.15, 0.19, 0.2015, 0.21, 0.25):
+    for turned in np.linspace(-0.12, 0.6, 37):
+      askew = turned - _pick_turns(0, turned, left)[0]
+      assert askew <= solutions.FRAME_ASKEW + 1e-9, (turned, left)
+  assert _pick_turns(1, 0.5, 0.19) == _pick_turns(1, 0.5, 0.25) == [0.0]       # the candle: never turned
+  # ...and what the close adds to it leaves it short of the panel's diagonal
+  assert solutions.FRAME_ASKEW + math.radians(3) < math.atan2(stock.PANEL[0], stock.PANEL[1])
 
 
 def test_the_checkout_reference_brings_the_frame_s_hand_across_before_its_carry_in_where_its_look_moves_it_far():
