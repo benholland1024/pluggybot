@@ -16485,6 +16485,107 @@ from the hall at draw 50005, on the LIDAR robot; and on the camera robot, in
 4,673 reaches more with its depth camera at the D435's datasheet error, the chest
 from the store at draw 50201 and the door from the hall at draw 50205.
 
+## A hand that let go of a lid goes home elbow first
+
+**What happened.** The robot's own programs set a chest's lid down well: they
+pull it shut by its knob, open the hand and withdraw. The hand backs out 8 cm
+along its fingers, and from there the arm went home straight or out to its side,
+whichever dips less ("The way home"). Both begin by carrying the open hand on,
+ahead or aside. At a shut lid the lid's own handle is there: the hand went
+through it and threw the lid open again, and it fell back at up to 6 rad/s,
+where the job allows 1.0. In the flights below it was mostly the way out to the
+side that did so: it lifted the lid after 9 of 21 let-gos as deployed, and after
+35 of 66 with the arm's new rules, which send every such hand by the side.
+Straight lifted it after 2 of 33.
+
+**What is true now** (`Reach.gave`, `_elbow_way`, `_judged`;
+`tests/test_let_go.py`). That hand goes home elbow first: its 8 cm out as they
+were, then its elbow bent to `TUCK_ELBOW` where the arm stands, then by the side.
+The bend draws the hand back where the wrist is bent down, as at a lid's knob;
+with the wrist bent up it first carries the jaws on by a few centimeters. At the
+134 let-gos of a shut lid the flights had recorded, on the robot's model of
+itself with its body rising and turning beside the arm:
+
+| way home | goes through the lid's handle | takes |
+|---|---|---|
+| straight | 95 % | 2.1 s |
+| by the side | 48 % | 3.7 s |
+| elbow first, then by the side | 1.5 % | 4.1 s |
+
+(⚠ Where a way goes, not whether it lifts the lid: flown, straight seldom did.)
+
+**When.** The hand's last move was a procedure's `pull`, begun with its gripper
+closed on something, in which the hand gave across its way (`give`, the verb's
+default: how a lid, a door or a drawer is moved). Every other call that sends
+the arm takes the mark (`_sent`), so what is put down with a `move_hand` or with
+`give=0` is left as it was, and so is what the loop itself pulls: a charge's
+plug, the lift a walk begins with. The mark outlives the 8 cm and a restart, and
+ends as the way home is chosen. A flight's row tells each way home gone so
+(`handEased`, `elbow`); no robot reads it.
+
+- ⚠ Not where the body goes home beside the arm and leaves straight clear
+  (`_picked_turning`; "A way home judged on the posture going home beside it"):
+  that hand goes home as any. Something set down low by such a pull, a cart at
+  the robot's side as at the store's shelf, would else send the arm under the
+  cart's top as the trunk comes up. In physics, on a bare floor with the shelf
+  and the cart, the arm struck that top in 15 of 51 such ways home (up to 291 N,
+  one fall) and, as that judge has them, in one (95 N). At a lid it changes
+  nothing: straight dips 16 to 34 cm there, and the elbow's way stands at the 134
+  let-gos above and at the 140 kept from the flights below.
+- ⚠ Not with none of the arm ahead of the robot's front: at a drawer pulled
+  close the side way swept a jaw into its face and pushed it 4 cm back in
+  (#560). That arm goes straight home, as it did.
+- ⚠ Not for a way to a carry pose, nor for the question a reach asks before it
+  goes, whether its hand could come home from there (`_returns`): that reach
+  takes the mark, so its hand will never go home so.
+- ⚠ The way is never handed to `_turning_home`: that picks between straight and
+  the side way, and a way it has no name for raises, which would end the flight.
+- With another robot by, this way is the first asked to keep off it and the ways
+  the arm had before are asked after it.
+- The lid is in no judge. "Does this way come back at the place the hand let go
+  of?" missed a third of the ways that went through the handle.
+- ⚠ Nor is the way asked of the robot's own trunk, as no way home is, and no
+  flight would show it: a robot does not meet itself in the simulation. On its
+  model of itself, at 129 recorded let-gos of a lid and 8 of a drawer the arm
+  came no nearer the trunk than it had begun or hangs at rest, but for 3 mm in
+  one. Of 400 arms drawn at random over the space ahead, 3 went through it as the
+  elbow bent; the way drawn in (`_tucked_way`) does so there too.
+
+**Flown** on the LIDAR robot: 80 flights of one robot's own chest program and 24
+of its drawer program, on set-ups nothing had flown before, the same on three
+trees.
+
+| | as deployed | the arm's new rules and the caught hand's | those and this |
+|---|---|---|---|
+| chests passed, of 80 | 29 | 30 | 61 |
+| flights with a fall | 0 | 2 | 0 |
+| shut lids let go of | 54 | 67 | 67 |
+| of these, lifted again on the way home | 11 | 36 | 0 |
+| drawers opened, of 24 | 24 | 22 | 22 |
+
+(The 36th lid was lifted in a flight that fell, its way home not on record.) The
+two drawers are lost to the arm's new solver, with this rule and without it. No
+way home moved anything but a chest's own parts by more than 5 mm. The first
+exception above was built after these flights and changes none of their let-gos.
+
+**What it leaves.**
+
+- An elbow past `TUCK_ELBOW` already is bent no further, so that arm goes by the
+  side alone. Of 68 shut lids let go of on the set-ups the rule was made on, one
+  was lifted, by such an arm: its elbow stood at 1.92, a jaw's pad came up under
+  the handle's bracket as the shoulder rolled out, and the lid rose 11 degrees.
+- A lid is left the old way where the hand's last move is not that pull: moved
+  off it with a `move_hand`; pulled again, empty, after the let-go; a step or a
+  walk begun with the hand still closed, whose own lift comes first; and an arm
+  held on its way home and sent again.
+- With another robot in the elbow's way a withdraw can be refused that would go
+  without this rule: at 8 recorded let-gos of a drawer in one of 320 made-up
+  places of that robot, at 66 others, nearly all of a lid, in none of 792.
+- Of two hands out together, the first home goes elbow first low beside a cart
+  too: the body stays for the other hand, so the judge of a body going home is
+  not asked. So may the second with another robot by, its way judged while the
+  first was still out.
+
 ## Depth from the cameras alone, scored (issue #816)
 
 Stage 1 asked whether a learned depth model reading the cameras the robot

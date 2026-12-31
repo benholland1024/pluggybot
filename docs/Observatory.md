@@ -167,6 +167,25 @@ been one that would have stood (8 of the 24 flown keys stand with no rule). ⚠
 The sentence is the same for a turn whose time ran out, so the live words cannot
 tell the two apart. The geometry, the maps and the pace do not move.
 
+### A hand that let go of a lid goes home elbow first (`loop-1228-letgo`) — opens when this PR is deployed
+
+**What the robots read** keeps its words: no prompt, hello or verdict changes
+(the prompt stays `58cb0ab4…`).
+
+**The change** (`reach.Reach.gave`; SimNotes, "A hand that let go of a lid goes
+home elbow first"). A robot that had pulled a chest's lid shut opened its hand,
+backed it out and sent the arm home ahead or aside. That went through the lid's
+handle and threw the lid open again. An arm that let go of what it pulled now
+bends its elbow first, which draws the hand back from a lid's knob, and then goes
+home by the side. Let go of low, with the body rising beside it, it goes straight
+home where that is clear.
+
+**How it is read**: a chest shut well, then a `withdraw`, then a job failed for a
+lid that came down too fast should become rarer. Such a `withdraw` takes up to 2
+s longer, at a drawer and a door too. From a drawer pulled close to the body
+nothing changes, nor low down where straight home is clear. The geometry, the
+maps and the pace do not move.
+
 ### A hand caught on its way out goes home from where it is (`loop-1228-caught`) — opens when this PR is deployed
 
 **What the robots read** keeps its words: no prompt, hello or verdict changes

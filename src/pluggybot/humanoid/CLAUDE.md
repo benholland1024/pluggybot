@@ -210,6 +210,20 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   2-4 rad/s ("A hand caught on its way out goes home from where it is"). ⚠ From
   rest only, and never one that holds: one already out, sent on and stopped, backs
   out along its fingers. Rows tell each (`handEased`), no robot reads it.
+- ⚠ A hand whose last move was a procedure's `pull`, begun closed on something and
+  giving across its way (`Reach.gave`: `verb and gripped and give`), goes home
+  elbow first once back `APPROACH_M` along its fingers (`_elbow_way`: to
+  `TUCK_ELBOW` where the arm stands, then the side way; "A hand that let go of a
+  lid goes home elbow first"): by the side alone it went through a shut lid's
+  handle and lifted it (35 of 66 let-gos; 0 of 67 so). ⚠ Not where the body going
+  home beside it leaves straight clear (`_picked_turning`): let go of low, it went
+  under a cart's top. ⚠ Nor with none of the arm ahead (a drawer pulled close,
+  #560), to a carry pose, or for a plan's question (`_returns`). ⚠ Never handed to
+  `_turning_home`, which raises on a way it has no name for. Another robot by is
+  asked of it first, of the other ways after it. The mark is taken by every other
+  call that sends the arm (`_sent`: after a `move_hand` or a `give=0` pull the
+  hand goes home as it did) and as its way home is chosen (`_go_home`); kept
+  through its line out and a restart. `hand_eased`'s `elbow` tells each.
 - ⚠ A withdraw is ok once its arm is home (`Reach.home`: the rest commanded and
   read by its drivers), by the way `Reach.way_home` judges on the same model
   (straight in joint space, an arm raised before its shoulder came down on the
