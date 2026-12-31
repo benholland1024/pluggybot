@@ -14425,14 +14425,26 @@ OUTWARD, the fingers would have to point to the robot's left to meet its face sq
   label. Taken 15 deg or more askew 6 of 7 were lost, at 13 to 15 one of 3, under 13 none of 35. One held by its corners
   creeps to the pads' tips at 0.18 to 0.32 mm/s, one held square at 0.02 to 0.13. The angle is a sum: the frame's slant,
   how far the robot stands turned right of square, the hand's 5.7 deg inward. The rule saved 4 of the 5 it flew.
-- **The squaring that saw nothing** (`square` in `solutions.STOCK_APPROACH`, both walks'). In 3 of the 45 the second squaring at
-  the cart, the frame 0.35 m ahead, found its code past the picture's left edge and did nothing; the robot stood 12, 11 and
-  7 deg off square at the take, where the 42 others stood 2 in the middle and 9 at most, and 2 of the 3 lost the frame. It
-  now steps 8 cm back, looks once more and squares off that. Flown alone, a text that looked twice at every squaring
-  stepped back in one of its three flights, `far.station.50300` by camera: it then stood square, and was taken 16.3 askew
-  for the hand's turn inward, which the rule takes away. `far.station.50000` by LIDAR passed, 9.8 askew for 18.9, but by
-  the extra looks alone: they made another walk of it from the first squaring on, and its second squaring read the code at
-  once. (The step back itself saved that one in the next flights.)
+- **The squaring that saw nothing** (`square` in `solutions.STOCK_APPROACH`, both walks'). In 3 of the 45 the far walk's
+  second squaring at the cart, the frame 0.35 m ahead, found its code past the picture's left edge and did nothing; the
+  robot stood 12, 11 and 7 deg off square at the take, where the 42 others stood 2 in the middle and 9 at most, and 2 of
+  the 3 lost the frame. It now steps 8 cm back, looks once more and squares off that. Flown alone, a text that looked
+  twice at every squaring stepped back in one of its three flights, `far.station.50300` by camera: it then stood square,
+  and was taken 16.3 askew for the hand's turn inward, which the rule takes away. `far.station.50000` by LIDAR passed, 9.8
+  askew for 18.9, but by the extra looks alone: they made another walk of it from the first squaring on, and its second
+  squaring read the code at once. (The step back itself saved that one in the next flights.)
+- **The shop's walk looks again as well.** In 300 flights its second squaring had been blind in 6, on four set-ups, three
+  of them lost: two frames met 24 deg askew and dropped, one never read again. Its first had been blind in 4, on two
+  set-ups, both lost: the walk ended at its next look. Flown again all six passed, no fall, but the second look ran in
+  three alone (f0ed8741). Those were the old flight to the digit up to the blind squaring, and it read the code:
+  `shelf.hall.50505` by LIDAR met its frame 17.2 deg askew for 23.6 (9.5 of it the frame's own slant),
+  `shelf.start.50512` by LIDAR read and took the frame it had never read again, and `shelf.checkout.50500` by camera,
+  passed before too, stood 2.1 deg off square for 11.7. The other three, all by camera, were new flights from their
+  first step on, every squaring read at once: `shelf.store.50209`, and on 3aca3daa the two whose FIRST squaring had been
+  blind, `shelf.hall.50505` and `shelf.start.50304`. ⚠ So a blind first squaring has not been met with the second look.
+  After a second look the frame stands 0.40 to 0.46 m ahead at the take, for 0.34 to 0.43 in the 293 flights before.
+  (Both walks together, the text as it stands has looked again in 8 flights: it read the code in all 8, and all 8 jobs
+  passed.)
 - **The two together**, on the same 45 set-ups (e5d8611a, its base another first walk): 43 passed for 38, the frame
   down in 2 for 7, no fall, the LIDAR robot 24 of 24. 21 flights were the old ones verb for verb; in 11 the first
   thing that differed was the change, 4 won and none lost: the rule's step in 9, the second look in 2, both by LIDAR
@@ -14443,11 +14455,15 @@ OUTWARD, the fingers would have to point to the robot's left to meet its face sq
   onto the upper board's edge and out of the jaws; `far.store.50001`'s press down sprang up 7 cm in a quarter second
   with the frame, its board reached, and dropped it back onto the board, `shelf.garden.50207`'s way.
 - **The step asked past a step's length** (`solutions.FAR_STEP_IN`, the far walk's alone). The walk steps in twice, to
-  0.62 m of the frame and to 0.35. The look at the floor refused the first in 35 of 652 flights, all by camera, and the
-  second was then asked for all of the way: past the 0.5 m a step goes in 11 of them (0.503 to 0.52), and refused unread.
-  The robot squared and reached from half a metre too far out (`near` steps never ahead to a frame), no posture held its
-  hand there, and all 11 jobs were lost. The second is now asked no longer than a step goes, and from there stops 2 cm
-  short. (A walk whose first squaring is blind too, never met, stands 8 cm further back and stops up to 10 cm short.)
+  0.62 m of the frame and to 0.35. The look at the floor refused the first in 35 of 652 flights, all by camera ("A
+  step's look after `face`"), and the second was then asked for all of the way. 24 of those robots stood 0.70 to 0.82 m
+  from the frame, and it went. The other 11 stood 0.85 to 0.86 m out: asked for 0.503 to 0.514 m, past the 0.5 a step
+  goes, it was refused unread. The robot squared and reached from half a metre too far out (`near` steps never ahead to
+  a frame), no posture held its hand there, and all 11 jobs were lost. The second is now asked no longer than a step
+  goes, which leaves those 11 up to 1.4 cm short. Flown on eada6cd3 by camera, the cap has acted twice: in
+  `far.cart.33401` (its depth told short) by itself, and in `far.lab.50203`, whose first step an instrument refused. Both
+  steps went, 0.50 and 0.48 m by the legs' count, and both jobs passed. (A walk whose first squaring is blind too, never
+  met, stands 8 cm further back and stops up to 10 cm short.)
 - **Tried and left.** The hand turned out to the slant, on the same head: held within 11.5 deg of the frame's face 14 of
   19 passed (3 won, 1 lost), within 5.7 deg 17 of 21 (4 won, 1 lost), its outward reach refused in 11 of the 21. And
   harder pads (`PAD_SOLIMP`'s 0.99 and 0.999 at 0.9999): on a bench they held the frame 60 s at 16 and 18 deg, creeping

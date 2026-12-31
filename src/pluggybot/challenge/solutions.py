@@ -1416,13 +1416,13 @@ FAR_FRAME_UP = 0.025
 #: R1's frames).
 FAR_UNREAD_BACK = 0.08
 #: The far walk's SECOND step in is asked no longer than a step goes, 0.5 m (#837;
-#: the text before, after): where its look at the floor refused the first, the
-#: robot still stood 0.85-0.87 m from the frame, and asked for all of the way to
-#: 0.35 m the second was refused unread; `near` steps never ahead to a frame, and
-#: every reach was out of its arm's length (11 of 652 flights, by camera, all
-#: lost). It stops 2 cm short instead. ⚠ Ahead alone: no walk asked more than 0.21
-#: m to a side (462 flights). ⚠ Inside the 0.5 m the step is the old one to the
-#: bit.
+#: the text before, after). Its look at the floor refused the first in 35 of 652
+#: flights, all by camera: 24 of those robots stood 0.70-0.82 m from the frame and
+#: the second went; 11 stood 0.85-0.86 m out, and asked for all of the way to 0.35
+#: m it was refused unread, `near` steps never ahead to a frame, every reach was
+#: out of its arm's length and all 11 jobs were lost. Those stop up to 1.4 cm short
+#: instead. ⚠ Ahead alone: no walk asked more than 0.21 m to a side (462 flights).
+#: ⚠ Inside the 0.5 m the step is the old one to the bit.
 FAR_STEP_IN = ("""  if not step(read("spot.x") - 0.35, read("spot.y") - 0.19): pass
 """, """  x = read("spot.x") - 0.35
   if x > 0.5: x = 0.5
