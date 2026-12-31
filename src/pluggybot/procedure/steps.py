@@ -715,19 +715,19 @@ def _bow_said(held: dict) -> str:
     # ...with no LIDAR (#837): a DRAFT for Ben, said only under "cameras"
     return BOW_UNSEEN
   m = max(0.0, float(held["m"]))
+  bow, asked = (f"{math.degrees(held[k]):.0f}" for k in ("bow", "asked"))
   if held.get("by") == "camera":
-    # ...with no LIDAR, what its depth camera saw from `OVER_SEEN_Z` up (#837):
-    # a DRAFT for Ben
-    there = (f"your depth camera saw something {OVER_SEEN_Z:g} m or more over the floor, {m:.2f} m "
-             "in front of your head. It may go on up to your head")
-    near = " and is too near for you to bow at all"
+    # ...with no LIDAR, what its depth camera saw from `OVER_SEEN_Z` up, which
+    # may go on up to its head (#837): a DRAFT for Ben. ⚠ 114 characters at
+    # most: past them History's run line cuts the refusal it ends, or says none
+    # of it (tests/test_watch.py)
+    there = f"what your depth camera saw {m:.2f} m in front of your head may go on up to it"
+    none, some = ": too near for you to bow at all", f", so you bowed only {bow} degrees of {asked}"
   else:
     there = f"your LIDAR reads something {m:.2f} m in front of your head"
-    near = ", too near for you to bow at all"
-  if held["bow"] <= 0.0:
-    return there + near
-  return (f"{there}, so you bowed only {math.degrees(held['bow']):.0f} degrees of the "
-          f"{math.degrees(held['asked']):.0f} you would have")
+    none = ", too near for you to bow at all"
+    some = f", so you bowed only {bow} degrees of the {asked} you would have"
+  return there + (none if held["bow"] <= 0.0 else some)
 
 
 #: `watch` waits this long at most for its first reading, s, looking every

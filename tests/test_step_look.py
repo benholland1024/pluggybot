@@ -246,7 +246,7 @@ def test_with_no_lidar_a_step_and_a_bow_at_a_shelf_keep_the_head_off_its_top_boa
   finally:
     mi._camera_look = look
   assert held["by"] == "camera" and held["bow"] < 0.45 and len(looks) == 1
-  assert _bow_said(held).startswith(f"your depth camera saw something {OVER_SEEN_Z:g} m or more over the floor, ")
+  assert _bow_said(held).startswith("what your depth camera saw ")
   assert met == []
   step, bow = b.head_kept
   assert step == {"t": step["t"], "act": "stopped", "m": step["m"], "without": None}
@@ -432,7 +432,7 @@ def test_a_bow_with_no_lidar_looks_first_and_reads_what_its_d435_saw(walled, mon
   b.run(b.hold_routine(0.5))
   held = b.run(b.gaze_routine(0.45))
   assert held is not None and held.get("by") == "camera" and 0.0 <= held["bow"] < 0.45
-  assert _bow_said(held).startswith("your depth camera saw")
+  assert _bow_said(held).startswith("what your depth camera saw ")
   assert b.head_kept == [], "a wall, which the LIDAR's number cuts it for as well"
   b.run(b.gaze_routine(0.0))
   mi = b.mission
