@@ -137,20 +137,21 @@ def test_what_stands_at_head_height_above_every_camera_stands_over_what_they_see
 def test_a_shelfs_highest_seen_board_counts_as_going_on_up_and_what_a_head_goes_over_does_not():
   """`OVER_SEEN_Z` LIES BETWEEN TWO HEIGHTS OF THE HOUSE (`TOPS`): folded into
   its arms' memory as its D435 reads it, a shelf's highest board it sees is
-  something at its head's height (`_camera_over`), and a fence's top, a
-  counter's, a chair's, a station's boss and its plug are not -- read true, and
-  by a camera 2 % long or short (the data sheet's; short, a top reads up to 7
-  mm high)."""
-  b = _body(scenery="")
-  mi = b.mission
+  something at its head's height (`_camera_over`), its whole front edge, and a
+  fence's top, a counter's, a chair's, a station's boss and its plug are not --
+  read true, and by a camera 2 % long or short (the data sheet's; short, a top
+  reads up to 7 mm high)."""
+  mi = _body(scenery="").mission
   for name, (top, counted) in TOPS.items():
-    for share in (0.0, 0.02, -0.02):
-      z = top - share * (EYE[2] - top)
-      mi.swing.forget()
-      mi.swing.fold(np.array([[0.5, y, z] for y in (-0.1, -0.05, 0.0, 0.05, 0.1)]), float(b._d.time),
-                    mi.pose, mi.odo.corrected)
-      mi._camera_over(1.5)
-      assert len(mi.over_returns[1]) == (5 if counted else 0), (name, share, round(z, 4))
+    # ...a board is 2 cm thick: its front edge's foot too
+    for z in (top, top - 0.02) if counted else (top,):
+      for share in (0.0, 0.02, -0.02):
+        read = z - share * (EYE[2] - z)
+        mi.swing.forget()
+        mi.swing.fold(np.array([[0.5, y, read] for y in (-0.1, -0.05, 0.0, 0.05, 0.1)]), 1.5, mi.pose,
+                      mi.odo.corrected)
+        mi._camera_over(1.5)
+        assert len(mi.over_returns[1]) == (5 if counted else 0), (name, z, share, round(read, 4))
 
 
 def test_a_way_is_seen_only_where_a_ray_met_it_or_passed_it():
