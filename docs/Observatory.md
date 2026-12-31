@@ -97,7 +97,7 @@ whether a hand job's first looks after a walk miss less where it does.
 ### A body coming up under an empty hand stops short of its toes (`loop-1228-arm`) — opens when this PR is deployed
 
 **What the robots read** does not move: no prompt, hello, verdict or sentence
-changes (the prompt stays `58cb0ab4…`).
+changes.
 
 **The change** (`reach.RISE_ROOM_M`, `Reach._stop_rise`; SimNotes, "A rise that
 stops short of the toes"). A procedure moves an empty hand that is far out, back
@@ -120,7 +120,7 @@ row does, `risesStopped`). The geometry and the maps do not move.
 ### A hand goes home by the way that is clear as its body stands up beside it (`loop-1228-arm`) — opens when this PR is deployed
 
 **What the robots read** does not move: no prompt, hello, verdict or sentence
-changes (the prompt stays `58cb0ab4…`, 78,414 characters).
+changes.
 
 **The change** (`Reach._turning_home`; SimNotes, "A way home judged on the
 posture going home beside it"). An arm's way home, straight or out to its side,
@@ -162,11 +162,10 @@ computing once, as the arm sets off.
 
 ### An arm on its stop is solved again with the stopped joint left out (`loop-1228-solve`) — opens when this PR is deployed
 
-**What the robots read** keeps its words: no prompt or hello changes (the prompt
-stays `58cb0ab4…`). Which of the existing sentences a hand's move ends in can
-change: fewer "your left hand could reach no further that way from any posture
-you hold", more moves that arrive, and more "your left hand stopped … cm short
-of it".
+**What the robots read** keeps its words: no prompt or hello changes. Which of
+the existing sentences a hand's move ends in can change: fewer "your left hand
+could reach no further that way from any posture you hold", more moves that
+arrive, and more "your left hand stopped … cm short of it".
 
 **The change** (the fault of #820; `SelfModel.follow`, `Reach._follow`;
 SimNotes, "A joint on its stop, left out of the arm's solve"). A hand that is
@@ -191,7 +190,7 @@ where nothing is done again) and not timed on the box.
 ### The body stops where its trunk presses an arm on something, and a hand that arrives pressing is eased (`loop-1228-trunkpress`) — opens when this PR is deployed
 
 **What the robots read** does not move: no prompt, hello, verdict or sentence
-changes (the prompt stays `58cb0ab4…`).
+changes.
 
 **The change** is two rules, each with a switch of its own. *The trunk stops for
 a pressed arm* (`Reach._press_stops`, `TRUNK_PRESS_N`; SimNotes, "The trunk stops
@@ -225,7 +224,8 @@ in two more cases.
 **The change** (`mission.FACE_CAUGHT_RAD`, `FACE_LEANT_RAD`, `FACE_CARRIED_M`,
 `FACE_AGAIN_M`; SimNotes, "A turn that is carried away"). A procedure's `face` ends when an arm
 joint is held 0.11 rad further off its command than as the turn began, or 0.05
-rad with the robot's pelvis, by its own belief, 18 cm from where the turn began.
+rad with the robot's pelvis, by its own belief (less, with no LIDAR, what
+corrections moved it), 18 cm from where the turn began.
 Beside a table a hanging hand caught the table's leg, and the turn walked the
 body into the trash bin, where it fell. The loop's own turns and a `step`'s are
 as they were. A turn ended so is not begun again from the same place
@@ -239,7 +239,10 @@ hand-over to a walk sends home lift nothing (but a run's end within the half
 second that arm is on its way does). ⚠ A sidestep to the left is read short, so
 several may leave it refused (eight of 3 cm did once, the feet 23 cm away), and a
 step that turns and walks counts some centimetres of the turn that the feet did
-not go. ⚠ Each other `face` takes its zero, the place and the arms' readings, as
+not go. ⚠ Where a camera robot has not seen the floor behind or beside it, a step
+that way is refused as well as every new `face`, until it has stepped ahead,
+turned by steps or sent an arm elsewhere.
+⚠ Each other `face` takes its zero, the place and the arms' readings, as
 it begins: a turn begun with a hand already caught, after a walk, is not ended by
 that hand, and a leg or the trunk caught with quiet arms has no line at all.
 
@@ -253,8 +256,7 @@ tell the two apart. The geometry, the maps and the pace do not move.
 
 ### A hand that let go of a lid goes home elbow first (`loop-1228-letgo`) — opens when this PR is deployed
 
-**What the robots read** keeps its words: no prompt, hello or verdict changes
-(the prompt stays `58cb0ab4…`).
+**What the robots read** keeps its words: no prompt, hello or verdict changes.
 
 **The change** (`reach.Reach.gave`; SimNotes, "A hand that let go of a lid goes
 home elbow first"). A robot that had pulled a chest's lid shut opened its hand,
@@ -272,8 +274,7 @@ maps and the pace do not move.
 
 ### A hand caught on its way out goes home from where it is (`loop-1228-caught`) — opens when this PR is deployed
 
-**What the robots read** keeps its words: no prompt, hello or verdict changes
-(the prompt stays `58cb0ab4…`).
+**What the robots read** keeps its words: no prompt, hello or verdict changes.
 
 **The change** (`reach.Reach.lineless`; SimNotes, "A hand caught on its way out
 goes home from where it is"). A `reach` that met something on its way out, before

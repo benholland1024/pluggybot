@@ -19437,6 +19437,12 @@ on the camera robot):
   and came back is free. ⚠ So does a run that ends, or is cut off, within the
   half second a hand-over's own arm is on its way home: the rest of that way
   reads as an arm sent.
+- ⚠ With no LIDAR a step goes only over floor the robot's camera has seen ("A
+  step over floor it saw"): where it has not, a step back or aside is refused as
+  well as every new `face`, until the robot has stepped ahead, turned by steps or
+  sent an arm elsewhere (on a bare floor after an ended turn 59 of 60 steps back
+  or aside were refused, 4 of 30 once it had looked round, and none of 40 turning
+  steps).
 - ⚠ Each walk is read from where the legs reckon the stance as it is asked to
   where they reckon it once they have come to rest (no walk asked, both soles
   planted 0.1 s, and the standing legs or 0.8 s since the last walk asked), and
@@ -20487,6 +20493,8 @@ open again, each the same flight, to the last figure, as with the way judged on
 the body held still. So does set-out 53's on both robots, which the first form
 lost at its lever: pressed 30 to 34 degrees in every flight there, where the
 latch lets go at 32.
+⚠ One robot was in the house in each of these flights: what the rule does beside
+another robot is pinned by placed ones alone.
 
 A row says what it did (`homesTurned`, `Body.homes_turned`): how many ways home
 an arm went were read on the body going home, how many went another way for it,
@@ -20503,15 +20511,21 @@ flights read each hand there had arrived, or pulled, last. With another robot
 by, the stand it is asked of too is still posed as the body holds it once that
 is asked (`_kept_off`): an older fault, left as it is. The commands are not the
 body: held back by something, the arm would come down over the work, and the way
-home's guards (its stall, its shove, its hold) are what is left. Two arms go
-home beside a body going to the stand and are judged on it held: one on its way
-to its carry pose, and the first home of two hands out together. The sweep
-against another robot (`_swept_clear`) takes the arm to be on its command, where
-a reach's swing allows it 0.2 s of lag: of 482 made-up places of a robot, one
-fell short of its bar so, by under 0.5 mm. A way judged with the posture going
-home too is kept where the other hand is sent out before the arm sets off, so an
-arm can go home by that pick beside a body that holds still: read in the code,
-not seen to happen.
+home's guards (its stall, its shove, its hold) are what is left. While something
+holds down the trunk of a body coming up, the waist's command itself stands
+still, for up to 10 s (`TRUNK_HELD_S`), and the arm's walks on. With the waist
+still all the way, on the robot's model, an arm the rule sent out to its side
+dips as the straight way would have, and one it sent straight comes 7 to 12 cm
+lower than the side way would have. No trunk was held in any of the 795
+development flights with the waist's rule, of eight jobs. Two arms go home
+beside a body going to the stand and are judged on it held: one on its way to
+its carry pose, and the first home of two hands out together. The sweep against
+another robot (`_swept_clear`) takes the arm to be on its command, where a
+reach's swing allows it 0.2 s of lag: of 482 made-up places of a robot, one fell
+short of its bar so, by under 0.5 mm. A way judged with the posture going home
+too is kept where the other hand is sent out before the arm sets off, so an arm
+can go home by that pick beside a body that holds still: read in the code, not
+seen to happen.
 
 ## The floor read as a thing in the way (issue #837, lane C, C118-C122)
 

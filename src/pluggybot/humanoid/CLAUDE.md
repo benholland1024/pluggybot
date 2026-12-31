@@ -967,7 +967,8 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   second count by height on the same ticks (`odometry.HeightCount`; SimNotes,
   "A step stops by the height's count"): the walks' stop, stall windows, "too
   short" and report (`_by_legs`), a reach's and a withdraw's feet
-  (`reckoned`), and both soles planted (`StanceOdometry.apart`: the
+  (`reckoned`), how far the walks since an ended turn went (`mission._gone`, by
+  `reckoned` too), and both soles planted (`StanceOdometry.apart`: the
   hand-back, #803's counter) -- the jobs' references and `STEP_DY_SHORT_M`
   were made on that step, and counted right the set-the-table job fell 17 ->
   6 of 20. Only the belief's own bookkeeping reads the load rule; under the

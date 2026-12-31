@@ -15,6 +15,7 @@ from pluggybot.humanoid.mission import (FACE_AGAIN_M, FACE_AGAIN_RAD, FACE_AGAIN
                                         FACE_CARRIED_M, FACE_CAUGHT_RAD, FACE_HELD_S,
                                         FACE_LEANT_RAD, FACE_WALK_LEAST_M, SETTLE_MORE_S,
                                         SETTLE_S, HumanoidMission)
+from pluggybot.navigator import SENSORS
 
 DT = 0.01
 #: The steps a reading takes to have been held.
@@ -664,15 +665,21 @@ def test_a_fall_as_it_stands_still_leaves_nothing_behind():
   assert fell and m._ended_turn is None
 
 
-def _bodied():
-  """The body on a bare floor, a turn of its own just ended where it stands."""
+#: Both robots, the camera one by name: its save, its fall, its odometry's tick
+#: and what its walks are read by have lines of their own (#837).
+both_robots = pytest.mark.parametrize("sensors", SENSORS)
+
+
+def _bodied(sensors="lidar"):
+  """The body on a bare floor, a turn of its own just ended where it stands --
+  the LIDAR robot, or the one with no LIDAR, its cameras' head on."""
   import mujoco
   from pluggybot.body import body_for
-  model = mujoco.MjModel.from_xml_string(hm.body_xml())
+  model = mujoco.MjModel.from_xml_string(hm.body_xml(hm.spec_for(sensors)))
   data = mujoco.MjData(model)
   mujoco.mj_resetDataKeyframe(model, data, 0)
   mujoco.mj_forward(model, data)
-  body = body_for(model, data)
+  body = body_for(model, data, sensors=sensors)
   m = body.mission
   body.run(body.hold_routine(0.1))      # ...its arms read at their rest
   _ends(m)
@@ -685,11 +692,12 @@ def _ends(m):
                    "shifted": False, "sent": m._sent(), "hand": "left", "joint": "elbow"}
 
 
-def test_standing_keeps_it_through_a_bow_and_any_correction_and_a_walk_lets_it_go():
+@both_robots
+def test_standing_keeps_it_through_a_bow_and_any_correction_and_a_walk_lets_it_go(sensors):
   """...a bow to a look's deepest, up again, its belief put 10 cm and 0.5 rad off
   as a scan or a station's fix does; then its own legs, asked to walk, once they
   rest and not on the way."""
-  body, m = _bodied()
+  body, m = _bodied(sensors)
   body.run(body.gaze_routine(0.45))
   assert m.reach.posture[1] == pytest.approx(0.45)
   body.run(body.gaze_routine(0.0))
@@ -741,10 +749,11 @@ def test_a_hand_over_cut_off_takes_what_it_sent_as_it_ends():
   assert m._ended_turn is None
 
 
-def test_a_correction_in_a_walk_is_no_way_walked_and_no_rest_is_read_unplanted():
+@both_robots
+def test_a_correction_in_a_walk_is_no_way_walked_and_no_rest_is_read_unplanted(sensors):
   """...its belief put 10 cm off as it walks; and the tick's own reading of its
   soles is what the rest waits for."""
-  body, m = _bodied()
+  body, m = _bodied(sensors)
   m._ended_turn.update(at=m.reckoned, walked=True, shifted=True)
   x, y, yaw = m.pose
   m._set_pose(x + 0.1, y, yaw)
@@ -797,8 +806,9 @@ def test_a_turn_in_place_that_is_no_face_is_a_walk_asked(heading, again):
     assert _ran(asked) is False and m._steps == steps
 
 
-def test_a_fall_and_a_stand_up_each_clear_it():
-  body, m = _bodied()
+@both_robots
+def test_a_fall_and_a_stand_up_each_clear_it(sensors):
+  body, m = _bodied(sensors)
   kept = dict(m._ended_turn)
   m._fell()
   assert m._ended_turn is None
@@ -807,12 +817,13 @@ def test_a_fall_and_a_stand_up_each_clear_it():
   assert m._ended_turn is None
 
 
-def test_a_restart_keeps_it():
+@both_robots
+def test_a_restart_keeps_it(sensors):
   """...through the save's own JSON, to the bit, a walk begun and all; one from
   the build before, which kept the metres its legs had gone, from where it
   stands; and a save from before that, or with none, brings none."""
   import json
-  _, was = _bodied()
+  _, was = _bodied(sensors)
   x, y, turn = was.reckoned
   was._ended_turn.update(at=(x - 0.03, y, turn), gone=(0.03, 0.0, 0.1), rest=turn + 0.02,
                          walked=True, shifted=True)
@@ -820,7 +831,7 @@ def test_a_restart_keeps_it():
   state = json.loads(json.dumps(state))
   # ...what the build before reads at its restore, a box rolled back
   assert state["endedTurn"]["went"] == [0.0, 0.0]
-  body, now = _bodied()
+  body, now = _bodied(sensors)
   now._ended_turn = None
   now.restore_kept(state, arrays)
   assert {k: v for k, v in now._ended_turn.items() if k != "sent"} == {

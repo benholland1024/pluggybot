@@ -104,7 +104,8 @@ STAND_BACK_S = 2.0 * max((HEIGHT_RANGE[1] - HEIGHT_RANGE[0]) / HEIGHT_RATE,
 #: (`verb_face_routine`; SimNotes, "A turn that is carried away"): a joint of
 #: an arm this much further off its command than as the turn began, rad, for
 #: `FACE_HELD_S` running -- `FACE_CAUGHT_RAD` at any distance, or
-#: `FACE_LEANT_RAD` with the pelvis `FACE_CARRIED_M`, m, by the belief, from
+#: `FACE_LEANT_RAD` with the pelvis `FACE_CARRIED_M`, m, by the belief (less,
+#: with no LIDAR, what corrections moved it), from
 #: where it began. A table's leg caught by a hanging hand walked the body 33-49
 #: cm (by the truth) into a bin, and it fell. Of 24 such turns 15 read 0.115-
 #: 0.162 rad (a hand under the table's top, before the leg) and nine 0.088-

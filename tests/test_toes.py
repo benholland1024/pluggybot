@@ -388,9 +388,10 @@ def test_a_restart_carries_the_time_under_the_line(_reach, monkeypatch):
   assert fresh.pulls["left"]["inward"] is True and "toes" not in fresh.pulls["left"]
 
 
-def both_flyers(monkeypatch, **records):
+def both_flyers(monkeypatch, flies=lambda body: None, **records):
   """The body `hands_check.fly` and `solve.hand_job` fly, its records
-  `records` and else empty, and a call that flies both: the two rows."""
+  `records` and else empty, and a call that flies both: the two rows. What
+  `flies(body)` tells it is told as each flight is under way."""
   from pluggybot.challenge import solutions
   from pluggybot.evaluation import hands_check as hc
 
@@ -402,6 +403,7 @@ def both_flyers(monkeypatch, **records):
 
   def ran(routine):
     routine.close()
+    flies(body)
     return run
   body = NS(falls=0, step_hooks=[], run=ran, close=lambda: None, pose=(0.0, 0.0, 0.0),
             true_pose=lambda: (0.0, 0.0, 0.0), mission=NS(last_find=None),
@@ -411,7 +413,7 @@ def both_flyers(monkeypatch, **records):
                   "lifts_kept": [], "lifts_near": [], "floor_share": None, "low_kept": [],
                   "places_carried": {}, "moves_carried": {}},
                **records})
-  monkeypatch.setattr(hc, "skill", lambda job, out, k: lambda body: iter(()))
+  monkeypatch.setattr(hc, "skill", lambda job, out, k: lambda body: iter(flies(body) or ()))
   body.hand_eased = {}
   monkeypatch.setattr(hc.at, "attempt", attempt)
   monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
@@ -435,8 +437,13 @@ def test_a_stop_reaches_the_rows_both_flyers_write_and_only_where_there_was_one(
   assert toes_stopped(m.toe_stops) == {}
   m.reach.on_toe_stop({"t": 1.0, "side": "left", "move": "pull", "room": 0.044, "out": 0.6})
   want = [[1.0, "left", "pull", 0.044, 0.6]]
-  body, fly = both_flyers(monkeypatch, toe_stops=m.toe_stops, face_turns=[{"t": 2.0, "m": 0.2, "rad": 0.06, "ended": {
-    "by": "carried", "s": 1.4, "m": 0.19, "hand": "right", "joint": "elbow", "rad": 0.06}}])
+
+  def flies(body):
+    # ...each flight's one turn, told as it flies: the check is handed the
+    # body's own list before it begins, and a copy of that would say none
+    body.face_turns[:] = [{"t": 2.0, "m": 0.2, "rad": 0.06, "ended": {
+      "by": "carried", "s": 1.4, "m": 0.19, "hand": "right", "joint": "elbow", "rad": 0.06}}]
+  body, fly = both_flyers(monkeypatch, flies, toe_stops=m.toe_stops)
   for row in fly():
     assert row["toesStopped"] == want
     # ...and how far its procedures' turns were carried (`attempts.face_carried`)

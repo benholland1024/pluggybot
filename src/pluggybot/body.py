@@ -1218,7 +1218,8 @@ class Body(abc.ABC):
   #: robot is told it.
   moves_carried: dict
   #: Every turn of a procedure's `face`, in the order they came: each {t, m:
-  #: the furthest its pelvis was from where the turn began, by its belief,
+  #: the furthest its pelvis was from where the turn began, by its belief
+  #: (less, with no LIDAR, what corrections moved it),
   #: rad: the most a joint of its arms grew further off its command since the
   #: turn began, held 0.3 s, ended: None, or what ended it for a hand caught --
   #: by: "caught" or "carried" (or "again": refused where one was ended, the
