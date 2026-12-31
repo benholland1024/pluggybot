@@ -554,7 +554,8 @@ def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS, held: str = "to
       rec.sample()
       t_saved = float(me.data.time)
       trace.write(e="saved", t=rec.now(), simT=round(t_saved, 4), heldS=round(t_saved - t_held, 3),
-                  clean=not unclean, why=unclean)
+                  clean=not unclean, why=unclean,
+                  placesCarried=me.body.places_carried)   # (the next world counts afresh)
       # ...the trace's clock and fall count go on from the first world's
       clock0, falls0 = rec.t0, rec.falls0
       # ...and so do its robot's marks of its second plans, which no save has
@@ -590,7 +591,8 @@ def fly(arm: str, k: int, out: pathlib.Path, legs: tuple = LEGS, held: str = "to
     trace.write(end={"result": result if isinstance(result, (bool, str, type(None))) else str(result),
                      "simS": round(float(me.data.time) - sr.STAND_S, 3), "wallS": round(time.time() - w0, 2),
                      "buildS": round(time.time() - wall0, 2), "charging": bool(me.body.charging()),
-                     "givenS": round(sum(given), 1), **sr.second_ways(me.body, rec)})
+                     "givenS": round(sum(given), 1), "placesCarried": me.body.places_carried,
+                     **sr.second_ways(me.body, rec)})
   except Exception as e:                          # a flight's crash is its end
     import traceback
     trace.write(end={"crashed": f"{type(e).__name__}: {e}", "trace": traceback.format_exc()[-3000:]})

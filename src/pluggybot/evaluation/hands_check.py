@@ -943,8 +943,10 @@ def fly(job: str, k: int, info: dict | None = None, noise: str | None = None,
   waited for a trunk held down (`trunkWaited`, `attempts.trunk_waited`), with
   the moves ended on its toes and the rises given up before them where there
   were any (`toesStopped`, `risesStopped`), the postures ended for a
-  pressed arm (`pressStops`) and the hands eased as they arrived pressing
-  (`easedAtArrival`). The
+  pressed arm (`pressStops`), the hands eased as they arrived pressing
+  (`easedAtArrival`), and the reaches whose place was carried through a turn
+  (`placesCarried`) and the
+  moves, where there were any (`movesCarried`). The
   set-out draws its own noise, or `noise`'s, its robot wearing `head` and fed by `sensors`
   (`attempts.builder`, #837), its depth camera at the preset `d435`
   (`perception.depth.PRESETS`), named in the row where it is not the part --
@@ -963,6 +965,7 @@ def fly(job: str, k: int, info: dict | None = None, noise: str | None = None,
       return (yield from runs(body))
     finally:
       out["halfTurns"], out["fullOuts"] = body.half_turns, body.full_outs
+      out["placesCarried"], out["movesCarried"] = body.places_carried, body.moves_carried
   row = at.attempt(at.Task(chest=k, body="humanoid", mount="counter", grader=job),
                    counted, 1,
                    budget_s=CHECK_LIMIT_S.get(job),
@@ -981,7 +984,9 @@ def fly(job: str, k: int, info: dict | None = None, noise: str | None = None,
   row.update(at.solved_again(out.get("solvesAgain", ())))
   row.update(at.presses_stopped(out.get("pressStops", ())))
   row.update(at.arrivals_eased(out.get("easedArrivals", ())))
-  row["fullOuts"] = out.get("fullOuts")
+  row["fullOuts"], row["placesCarried"] = out.get("fullOuts"), out.get("placesCarried")
+  if out.get("movesCarried"):
+    row["movesCarried"] = out["movesCarried"]
   if "walkIn" in out:
     row["run"]["walkIn"], row["walkIn"] = True, _ran(out["walkIn"])
   return row

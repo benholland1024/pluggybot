@@ -19732,9 +19732,10 @@ on it, which cures nothing (the pass's pick backs off and looks again). ⚠ And 
 `move_hand` is not under the bound that keeps a pull from asking a deeper,
 turned bow on its way (#795). Neither came in the 16 home flights (set-outs
 0-7, both robots): each descent went its 10 cm in one move, in the posture it
-began in. The stance's turn is left as it is: over the lid the near jaw then
-clears the cup by about 5 mm (sd 3-4; centred, it would be 10), where before it
-cleared it by none.
+began in. The stance's turn was left as it is in those flights: over the lid the
+near jaw then cleared the cup by about 5 mm (sd 3-4; centred, it would be 10),
+where before it cleared it by none. (That way down is a `move_hand`, carried
+through the turn since: "A hand's place carried through the turn", below.)
 
 ## The cup whose look read nothing (issue #837, lane B, B126 and E4)
 
@@ -20261,3 +20262,102 @@ posture in one tick, once the solver finds it. Of 300 random slides and pulls
 A row says where it acted: `solvesAgain`, a run of ticks an entry (when it
 began and ended, the hand, its phase, how many solves, in how many the arm was
 kept). No such key: the loop did what it did before the rule.
+
+## A hand's place carried through the turn (issue #837)
+
+**What goes wrong.** A procedure tells a hand a place in front of the body, and
+the hand goes to those numbers. On its way the body turns under it: a bow
+swivels the stance a degree or two, and for 15 to 25 s after every step the
+standing policy presses the feet back toward one stance of its own, and the
+whole robot turns with them. The hand then arrives at the same numbers in front
+of a turned body: 9 mm beside the place for each degree, half a meter out. A
+cube is met by one jaw and pushed to the jaws' middle, and is set down as far
+off its mat as it was pushed; a framed picture is met by a pad's tip, and slips
+in the lift. The robot knows the turn: its legs count it.
+
+**The rule.** A place told to a hand stays where it is in the room while the
+robot turns. It is turned back by what the stance's heading has moved since the
+place was taken, by the legs' own count (`reckoned`: a scan match or a
+station's look that corrects the belief turns no foot), always from the place as
+taken, never from the last tick's.
+- **A reach** (`HumanoidBody.reach_routine`, `_Place`): its place and the turn
+  asked of the hand, until the hand goes in from its waiting point. Only a reach
+  that asks a turn and follows no path; a charge's plug-in as a procedure's.
+- **A procedure's `move_hand`** (`move_hand_routine`'s `verb`, `_Move`): its
+  end, its path's points, their turns and the place it began at, for as long as
+  the hand is on its way; its command between them is carried by each tick's own
+  turn, so the line it walks is a line in the room. Its report's way (`moved`,
+  `dx`, `dy`) is then the way it went in the room.
+- **Not carried:** the unplug's reach (`carry=False`: to the robot's own port),
+  a pull (it goes along a way from where the hand is), the loop's own moves (a
+  charge's, which take the station afresh).
+
+⚠ It mends the turn alone. The shift of the stance's middle is left out: while
+the robot stands its feet's middle truly moves under 0.02 cm and is reckoned to
+move up to 0.8, and just after a turn on the spot 0.43 cm truly and 2.6
+reckoned. The arm's own error, about as large as the turn's, stays. After a
+large turn the hand goes in slantwise from its old waiting point, never further
+from the thing's line than before, and one left over 3 cm behind (`BLOCKED_M`)
+is stopped. ⚠ A known gap, read and not flown: the look taken at that waiting
+point goes by what the camera saw before the turn, which is not turned with the
+place (1.7 cm off at 2 deg). ⚠ A place on the robot's own body (a pose to carry
+a plate by), or on a thing its other hand holds, is carried like any other: no
+verb can say that it is not a place in the room.
+
+**What it changes for a program.** Each verb takes its numbers in front of the
+body as THAT verb begins, and now keeps to the place they were then.
+- ⚠ A `move_hand` given numbers read before its `reach` goes to them in front of
+  the turned body, sliding sideways on its way, and keeps the reach's turn
+  whole. Uncarried, the body's next turn was added to it: worse where the body
+  goes on turning the same way, better where it turns back. In 15 such moves
+  flown at home it truly went on in 10, hardly turned in 2 and turned back in 3.
+  In one of those it turned 1.83 deg out and 1.83 back: the candle ended 4.02 cm
+  from its label (4 is the limit), 1.8 cm of that the reach's turn. Five of our
+  eleven jobs' programs do this: `lay_cup` (from the pass and from the kitchen's
+  shelf), the two shelves' `one`, and the cleared table's `trash`. A program
+  turns its numbers by `reach.turn`, as the cleared table's `take` does, or
+  takes them off its hand after the reach (not flown).
+- ⚠ A piece's place in the jaws, booked as its place read before the last
+  `move_hand` less the hand's read after it, now holds what the body turned in
+  that move: 0.74 cm across the jaws for each degree, and the piece is set down
+  as far to the other side (`lay_cup`, `one`, the checkout's `item`). Across the
+  jaws nothing need be booked: they center the piece.
+- ⚠ The cup's second look (`PASS_CUP_SLIDE`) moves the hand on by the place it
+  now sees less the numbers it asked, though the reach has already taken its own
+  turn out: 39 of 80 cups were set again, moved too far by a median 0.37 cm, at
+  most 0.69. A program that looks again after a reach goes to the place it now
+  sees.
+- A hand that grips something FIXED no longer lets up as the body turns: told 8
+  cm by a `move_hand`, it turned the body 29 deg where it had turned it 6 (one
+  flight each). Our programs only `pull` on what is fixed, and no pull is
+  carried.
+- The aims fitted while a hand turned with its body are not fitted again: the
+  shelves' 1 and 2.5 cm (`w` in `one`), `PASS_CUP_AT`, `PASS_FORK_AT`, the
+  cube's.
+
+**What was measured.** The reach's rule alone, as an instrument on 6e84cb6d, 168
+cube draws on each robot, both arms on one pod: the camera robot set down 159
+cubes against 152, the LIDAR robot 159 against 153 (20 pairs won, 7 lost, a
+one-sided sign test's p 0.01), with no fall against one. Reaches stopped as out
+of reach were 8 against 6: a hand its body has left over 3 cm behind its waiting
+point is stopped as it goes in. A second rule, which sent such a hand in from
+where its arm was, fell twice where the robot without it stood, and is not
+built. The move's rule, as a hook on 24 of the checkout's picks flown on a bare
+floor with nothing there to take, each beside the same flight without it: the
+last carry in ended 0.07 cm to the side of its place against 0.32 (medians; at
+most 0.25 against 0.66), the stance turning about half a degree under it in
+both.
+
+**Every flight's path moves**, for a standing body's count is never quite still:
+a comparison across this change reads outcomes, never hashes. Where the count
+does not move, nothing is written.
+
+**What it did is on every row:** `placesCarried` (`Body.places_carried`), the
+reaches whose hand went in with its place carried by a turn of any size, and the
+largest, deg (a reach that ended before is not counted) -- in the `end` of a
+walk's, a charge's or a chain's trace too, where a chain restarted part-way
+counts only since the restart (the first world's count is on its `saved` event);
+and `movesCarried` (`Body.moves_carried`), the same of a procedure's moves,
+absent where there was none. A crashed flight's `end` has no count, and
+`scripts/pair_scenes.py` writes none. Nothing decides on them, and no robot is
+told.

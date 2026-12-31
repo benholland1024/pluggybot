@@ -104,7 +104,7 @@ def _stand_in(**marks):
   body = type("_Said", (NS,), {"second_ways": HumanoidBody.second_ways})(
     mission=mission, stepper=None, step_hooks=[], last_hooks=[], belief_events=[], last_drive=None,
     handle=NS(prefix=""), grid=NS(resolution=0.05, x_min=0.0, y_min=0.0), charging=lambda: False,
-    start_at=lambda *at: None, true_pose=lambda: (0.0, 0.0, 0.0), hold_routine=lambda s: None,
+    places_carried={"reaches": 0, "mostDeg": 0.0}, start_at=lambda *at: None, true_pose=lambda: (0.0, 0.0, 0.0), hold_routine=lambda s: None,
     go_to_routine=lambda *goal, timeout: iter(()))
   return NS(data=NS(time=5.0), body=body, fall_rows=[], world_fingerprint="",
             begin=lambda at, max_sim_time: NS(close=lambda: None))
