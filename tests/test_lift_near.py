@@ -234,6 +234,7 @@ class _Walk(hmis.HumanoidMission):
     self.falls, self.data, self.lifts_near, self.lifts_kept = 0, types.SimpleNamespace(time=0.0), [], []
     self.draw_ins, self.trunk_waits, self.toe_stops, self.tips = [], [], [], falls
     self.rise_stops, self.solves_again = [], []
+    self.press_stops, self.eased_arrivals = [], []
     self.went, self.near = went, []
     mission = self
 

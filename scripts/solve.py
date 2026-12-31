@@ -86,7 +86,14 @@ import numpy as np
 
 from pluggybot.economy.ledger import Ledger
 from pluggybot.economy.tasks import TaskBoard
-from pluggybot.evaluation.attempts import rises_stopped, solved_again, toes_stopped, trunk_waited
+from pluggybot.evaluation.attempts import (
+  arrivals_eased,
+  presses_stopped,
+  rises_stopped,
+  solved_again,
+  toes_stopped,
+  trunk_waited,
+)
 from pluggybot.lifecycle import HUMANOID_HOME, HubLifecycle, board_book, world_config
 from pluggybot.mind import overseer as ov
 from pluggybot.humanoid.model import HEADS
@@ -418,6 +425,7 @@ def hand_job(feature: str, start: str, draw: int | None, view: bool = False,
            "touches": said.touches, "touchesMore": said.more, "commit": flown,
            "trunkWaited": trunk_waited(body.trunk_waits), **toes_stopped(body.toe_stops),
            **rises_stopped(body.rise_stops), **solved_again(body.solves_again),
+           **presses_stopped(body.press_stops), **arrivals_eased(body.eased_arrivals),
            "sensors": sensors, "head": head, "halfTurns": body.half_turns, "fullOuts": body.full_outs,
            **({"liftsKept": body.lifts_kept} if body.lifts_kept else {}),
            **({"liftsNear": body.lifts_near} if body.lifts_near else {}),

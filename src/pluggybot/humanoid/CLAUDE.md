@@ -290,11 +290,11 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   `_stand_at_ease`): rising and turning home with the held arm fixed to the
   torso, the held hand swung into a cupboard's door at 36-134 N and the robot
   went over backward. The waist goes home with the next posture asked, the
-  arm's next way home, or a walk's hand-over, which asks it home once every arm
-  is at ease (an arm held there turns with it) and waits on it with the stand's
-  settle, `STAND_BACK_S` (4 s) at most from then: a terminal loop's budget,
-  none spent while a get-up has the legs (spent there, the walker took them the
-  step the get-up stood).
+  arm's next way home, or a walk's hand-over, which asks for whatever is left of
+  the stand once every arm is at ease (an arm held there turns with it) and
+  waits on it with the stand's settle, `STAND_BACK_S` (4 s) at most from then: a
+  terminal loop's budget, none spent while a get-up has the legs (spent there,
+  the walker took them the step the get-up stood).
 - ⚠ Any way home, a withdraw's too, is held so at once where what its arm
   reads tips the body away from the hand, or back over its heels, past
   `HOME_TIP_NM` (15 N m) for `HOME_TIP_S` (0.2 s) running (#693, #818,
@@ -450,6 +450,26 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   `trunk_held`, or those clocks could stand still past the 10 s. ⚠ Never on the
   way down. ⚠ A hand at its pre-grasp waits it out (`_ramps_done`), as it does
   not #763's. ⚠ It does not free the head. Rows count it (`trunkWaited`).
+- ⚠ A posture ends where the body has got to once the trunk carries an arm into
+  something (`reach.TRUNK_PRESS_N`/`_S`, `Reach._press_stops`; "The trunk stops
+  for a pressed arm"): an arm at rest, on its way home or left held whose
+  drivers read its hand pushing 20 N THE WAY THE TRUNK GOES, up in a rise and
+  down in a crouch or a bow, for 0.2 s running, not on its own body
+  (`_on_itself`). ⚠ Blind along a hanging arm: its hand must really be pushed up
+  with 52-118 N before it reads 20, and pushed down it reads less still, so one
+  that comes straight down on a flat top is mostly not caught (of 64 such
+  crouches 32 fell without the rule, 30 with it). ⚠ Never by the push's size
+  alone, nor waited out as a held trunk is: each was tried. ⚠ What was under way
+  takes no such posture again: a look another (`left`), a carry or a pull none
+  (`given`), a way home its stand once more as every arm is at ease
+  (`stand_home`). ⚠ Its trim stands still with it while that arm still reads 20
+  N (`_pressed_on`): trimmed on, the trunk was lifted into the arm and the arm's
+  next move tipped the robot over. ⚠ NEVER THE STAND A WALK ASKS
+  (`posture_must`, `HumanoidMission._walk_stand`: a hand-over's, a step
+  aside's): a posture ended reads as settled, and the walker would take a bowed
+  body. ⚠ An arm's alone: a hand at work has rules of its own, and a pelvis that
+  meets a counter's edge as the body rises has none. ⚠ No word a robot reads
+  tells it: rows do (`pressStops`, only where it acted).
 - ⚠ A procedure's move of a hand that holds nothing, a carry or a pull, ends out
   of reach where the body stands on its toes (`reach.TOES_ROOM_M`, 4.5 cm to the
   nearest edge of its soles the hand is out past, for 0.1 s running,
@@ -545,7 +565,13 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   ⚠ At 120 N a lever could not turn in the jaws. ⚠ A hand pressed on what it
   met is eased to where it is before it shuts (`Reach.ease`, `EASE_N`:
   pressed, a cube's jaws dragged across its board and the feet swivelled 4-6
-  deg, #560). ⚠ The jaws' inertia is stated against their drive's line
+  deg, #560), ⚠ and as its reach ARRIVES pushing on along its fingers past 33 N
+  (`ARRIVED_EASE_N`, `Reach._arrived`; "A hand that arrives pressing"): it has
+  arrived all the same. ⚠ Not from `EASE_N` on: at 10 N it changed 16 of 56
+  copies with nothing wrong in them. ⚠ Never a pull's end, nor a push begun
+  later; and 30 N for 0.15 s on the way in still stops it short. Rows count it,
+  with the verb it arrived in and the next (`easedAtArrival`, only where it
+  acted). ⚠ The jaws' inertia is stated against their drive's line
   (`parts.Gripper.jaw_armature`, #628; a test): a jaw's mechanical time
   constant at least a physics step.
 - ⚠ A `withdraw` opens its gripper `GRIP_S` before its hand moves, whatever
