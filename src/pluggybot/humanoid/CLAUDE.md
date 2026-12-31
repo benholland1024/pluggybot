@@ -378,7 +378,11 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   held, both of two alike in a gate; SimNotes, "The other robot by camera"),
   or a robot first seen as the move begins is kept off by no arm, and one
   plugged in or a fresh track's that the look missed at its word as this
-  robot places it; never one down or dead. A reach's
+  robot places it; ⚠ and one no look holds, beside or behind it, where its
+  track places it while that is sure (`PeerTrack.sure`: taught, not loose,
+  both robots' walks since at most `ARMS_PLACE_WALK_M`; never at its bare
+  word): an arm lay on the hand of the robot beside it and felled it; never
+  one down or dead. A reach's
   way out and home; a withdraw's way home, judged before #669's
   let-go from where it begins (its line out, 8 cm, first): the first way that
   keeps clear and dips no deeper over the work, else the verb is refused

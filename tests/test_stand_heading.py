@@ -19,6 +19,7 @@ from pluggybot.mapping import placing
 from pluggybot.mapping import walls as W
 from pluggybot.perception import imu
 from pluggybot.perception.depth import DepthFrame
+from pluggybot.perception.peers import PeerTrack
 from test_wall_heading import _body, _frame
 
 #: A wall a metre ahead, square to the room; one 3 deg off it; and no wall.
@@ -196,6 +197,28 @@ def test_a_booked_looks_turn_is_a_correction_however_small(stood):
   seen = stood.mi._walls_turn(WALL)
   assert seen.why == "turned" and stood.corrected() == pytest.approx(math.degrees(seen.turn)) != 0.0
   assert stood.body.face_held == {}, "and none of a stand's own"
+
+
+@pytest.mark.parametrize("ran, gap, kept", [(0.05, 0.2, True), (-0.3, 5.0, True), (1.3, 30.0, False)],
+                         ids=["a charge's", "...larger, the other way", "over a degree"])
+def test_the_walls_small_turns_drop_no_place_the_other_robot_was_seen_at(stood, monkeypatch, ran, gap, kept):
+  """Plugged in, a body creeps round its plug and every booked look's walls
+  turn its belief after it by hundredths of a degree, each a correction:
+  summed they passed 3 deg four to six minutes into a charge, and the place
+  its camera had learnt of the other robot went as at a jump, each turn right.
+  One of a degree or more says the belief was wrong, and three of those still
+  drop it."""
+  mi = stood.mi
+  track = PeerTrack()
+  track.saw(9.0, (0.2, -0.7), (0.3, -0.7), mi.walked_m, mi.odo.corrected)
+  monkeypatch.setattr(mi, "peer_tracks", {"r2_": track})
+  for k in range(1, 1 + round(4.0 / abs(ran))):
+    mi.odo.offset += math.radians(ran)
+    mi._frame_t = 9.0 + gap * k
+    mi._walls_turn(WALL)
+    track.heard((0.3, -0.7), mi.odo.corrected)
+  assert abs(stood.corrected()) > 3.1, "the premise: a jump, summed"
+  assert (track.at == (0.2, -0.7)) == kept
 
 
 def test_a_look_at_a_hands_work_opens_no_doubt(stood):

@@ -46,7 +46,9 @@ tag watched (`watch.py`) too.
   its word's walk of 0.10 m or more (furniture beside a walking robot taught
   1.9 m; ⚠ a still thing by a robot whose word walked less still teaches; a
   word jumped is no walk: the run begins again) -- and goes at either
-  belief's jump; a down word or this
+  belief's jump (its own by the SUM of its corrections since, ⚠ the walls'
+  turns under a degree left out, `_walls_turn`: a charge's added up to 3 deg
+  and dropped a right place); a down word or this
   robot's own fall loosens the gate to 1.5 m until it is seen (⚠ a loose
   track that keeps its offset is taught by one frame there). ⚠ ANY OTHER
   TAUGHT TRACK IS NEVER TAUGHT BY A BODY A BODY'S WIDTH OFF ITS PLACE
@@ -76,7 +78,10 @@ tag watched (`watch.py`) too.
   track refused, and while a robot is
   unaccounted every body near its word on floor the map holds measured free.
   ⚠ A hand's look keeps the arm off the first five of those where they were
-  kept (`unnamed_seen`, `keep_out`). ⚠ Under "lidar" none of it runs.
+  kept (`unnamed_seen`, `keep_out`), ⚠ and off a robot no look holds where its
+  track places it while that is `sure`: by both robots' walks since the
+  lesson, the other's its word's PATH (`word_walked`), never how far it has
+  got. ⚠ Under "lidar" none of it runs.
 - ⚠ WHAT A HAND HOLDS IS NO RETURN (#682, Ben's call 5;
   `HumanoidMission.HELD_DROP_M`, `HELD_DEPTH_M`, `HELD_LOW_M`, `_held_drop`,
   `Lidar.band`'s `drop`): every return within 0.16 m of a grip that reads held

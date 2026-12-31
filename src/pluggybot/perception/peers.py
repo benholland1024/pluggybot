@@ -236,6 +236,8 @@ DOUBT_PER_M = 0.05
 WORD_JUMP_M = 0.3
 #: This robot's own belief moved this far by a correction (`odo.corrected`,
 #: the knees' memory's `KNEE_JUMP_M` / `KNEE_JUMP_RAD`): the offset goes.
+#: ⚠ On the SUM since the lesson, of which its walls' turns under a degree are
+#: none (`mission.WALLS_TOLD_RAD`): a charge's added up to 3 deg in minutes.
 BELIEF_JUMP_M, BELIEF_JUMP_RAD = 0.10, math.radians(3.0)
 #: ⚠ A BODY'S WIDTH (`body.SEAT_HELD_M`): a body found farther than this from
 #: where a TAUGHT track places it teaches that track nothing, unless the track
@@ -251,6 +253,20 @@ BELIEF_JUMP_M, BELIEF_JUMP_RAD = 0.10, math.radians(3.0)
 #: so after a long walk unseen a right move past it is refused until either
 #: belief jumps (SimNotes, "The other robot by camera").
 RETEACH_JUMP_M = SEAT_HELD_M
+#: ⚠ A HAND KEEPS OFF A ROBOT ITS LOOK CANNOT SEE WHERE ITS TRACK PLACES IT
+#: (`PeerTrack.sure`, `HumanoidMission.keep_out`) only while both robots
+#: together have walked no more than this since the lesson, m: this robot's
+#: own walk as `walked_m` counts it (0.7 m a radian turned in it, about twice
+#: its path), the other's its word's path alone. A place off by more than the
+#: other's own body (`reach.OTHER_BODY_M`, 0.28 m) refuses more good reaches
+#: than it saves bad ones. Counted so over the camera pairs' 2.2 h of 12-31,
+#: one place in ten was off by 0.04-0.2 m or more in every step up to 60, and
+#: by 1.5 at 60-90, where one belief had slipped (SimNotes, "The other robot
+#: by camera").
+ARMS_PLACE_WALK_M = 60.0
+#: The other's walk is counted off its word as this robot's own is off its
+#: belief (`mission.WALK_GRAIN_M`): once over this, m, and then whole.
+WORD_GRAIN_M = 0.01
 
 
 @dataclass
@@ -261,11 +277,14 @@ class PeerTrack:
   it was, carried onto what it says now, places it between sightings -- how
   far this robot had walked then (`walked_then`) and its own corrections
   then (`corrected_then`; moved since by its place hold's own,
-  `HumanoidMission._no_jump`), and its own falls then (`falls_then`). `loose`:
+  `HumanoidMission._no_jump`, and by its walls' small turns, `_walls_turn`),
+  and its own falls then (`falls_then`). `loose`:
   the gate as wide as an unseen robot's until it is seen again (its word
   said it was down, or this robot fell: a fall moves the body, never its
   belief). `still`: the frames running a body held the place taught while
-  its word walked (`held_still`)."""
+  its word walked (`held_still`). `word_walked`: how far its word has WALKED
+  since, its path, where `radius` reads how far it has got (`sure`), last
+  counted at `counted`."""
   t: float | None = None
   at: tuple[float, float] | None = None
   word_then: tuple[float, float] | None = None
@@ -276,6 +295,8 @@ class PeerTrack:
   falls_then: int = 0
   cand: tuple | None = None
   still: tuple[float, int] | None = None
+  word_walked: float = 0.0
+  counted: tuple[float, float] | None = None
 
   def offset(self) -> tuple[float, float]:
     if self.at is None or self.word_then is None:
@@ -298,6 +319,15 @@ class PeerTrack:
     moved = math.dist(word, self.word_then) + abs(walked - self.walked_then)
     return min(GATE_UNSEEN_M, GATE_SEEN_M + DOUBT_PER_M * moved)
 
+  def sure(self, walked: float) -> bool:
+    """Whether a hand is kept off its place with nobody in the look: taught,
+    its gate not loosened since, and both robots' walks since, together,
+    `ARMS_PLACE_WALK_M` at most (`walked`: this robot's own count now). ⚠ The
+    other's PATH: at one drawer for an hour and a half, a robot's belief crept
+    0.7 m off its body in 36 m of small walks that got it nowhere."""
+    return (self.at is not None and not self.loose
+            and self.word_walked + abs(walked - self.walked_then) <= ARMS_PLACE_WALK_M)
+
   def heard(self, word, corrected, standing: bool = True, falls: int = 0) -> None:
     """What its word says now, before a frame is searched: a jump of its
     belief or of this robot's own drops the offset; a word that it is down,
@@ -314,12 +344,17 @@ class PeerTrack:
       self.at = self.word_then = None
     if not standing or falls > self.falls_then:
       self.loose = True
+    if self.counted is not None:
+      gone = math.dist(word, self.counted)
+      if gone > WORD_GRAIN_M:
+        self.word_walked, self.counted = self.word_walked + gone, word
     self.last_word = word
 
   def saw(self, t: float, at, word, walked: float, corrected=(0.0, 0.0, 0.0), falls: int = 0) -> None:
     self.t, self.at, self.falls_then = t, (float(at[0]), float(at[1])), int(falls)
     self.word_then, self.walked_then = (float(word[0]), float(word[1])), float(walked)
     self.corrected_then = tuple(float(v) for v in corrected)
+    self.word_walked, self.counted = 0.0, self.word_then
     self.loose, self.cand, self.still = False, None, None
 
   def seen(self, t: float) -> None:
@@ -389,16 +424,21 @@ class PeerTrack:
             self.falls_then, None if self.cand is None else [self.cand[0], list(self.cand[1]), self.cand[2],
                                                                list(self.cand[3]), list(self.cand[4]), self.cand[5],
                                                                self.cand[6], list(self.cand[7]), list(self.cand[8])],
-            None if self.still is None else list(self.still)]
+            None if self.still is None else list(self.still),
+            [self.word_walked, None if self.counted is None else list(self.counted)]]
 
   @classmethod
   def back(cls, kept: list) -> "PeerTrack":
     t, at, word, walked, corrected, last, loose, *later = kept
-    falls, cand, still = (later + [0, None, None][len(later):])[:3]
+    falls, cand, still, gone = (later + [0, None, None, None][len(later):])[:4]
+    if gone is None:
+      # ...a save from before its walk was counted: how far its word has got
+      gone = [0.0 if word is None or last is None else math.dist(word, last), last]
     return cls(t=t, at=None if at is None else tuple(at), word_then=None if word is None else tuple(word),
                walked_then=float(walked), corrected_then=tuple(corrected),
                last_word=None if last is None else tuple(last), loose=bool(loose), falls_then=int(falls),
                cand=None if cand is None or len(cand) < 9 else (float(cand[0]), tuple(cand[1]), int(cand[2]),
                                                                  tuple(cand[3]), tuple(cand[4]), float(cand[5]),
                                                                  float(cand[6]), tuple(cand[7]), tuple(cand[8])),
-               still=None if still is None else (float(still[0]), int(still[1])))
+               still=None if still is None else (float(still[0]), int(still[1])),
+               word_walked=float(gone[0]), counted=None if gone[1] is None else tuple(gone[1]))
