@@ -682,7 +682,7 @@ HOLD_POSTURES = ((0.0, 0.0), (0.0, 0.15), (0.0, 0.3), (-0.08, 0.0), (-0.08, 0.15
 #: hand's line; the first that ends within `LED_END_M` of it, half what a move arrives
 #: within (`ARRIVE_M`), its arm sagging by the rest, else the nearest of those as near
 #: as a plan reaches (`REACH_POS_TOL`); and at most `LED_TRIES` postures, the one found
-#: among them, and `LED_STEPS` steps an ask: at the worst 1.6 s of the one physics
+#: among them, and `LED_STEPS` steps an ask: at the worst 1.8 s of the one physics
 #: thread in a new process, which works each posture's statue out once (20 postures
 #: passed 2 s).
 LED_S, LED_M, LED_END_M, LED_TRIES, LED_STEPS = 0.1, 0.01, 0.005, 18, 200

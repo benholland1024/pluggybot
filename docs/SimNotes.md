@@ -17976,6 +17976,13 @@ found the stand again. After those 4 s a look is what it was.
 - A posture lower, or more bowed, is taken as before, and so is one that is higher
   and more bowed at once: which way that takes the hand is not known.
 
+**In whole jobs** it is worth little (`settle1`: 100 hand jobs of the LIDAR and the
+camera robot, on the camera line, each flown without and with the three changes of the
+reach described here and in the next two sections; 60 of them picked because a build
+before had lost them). It acted on 10 moves out with a thing in the hand; 3 of the 10
+arrived either way, and no job was won by it. A robot that fell in such a move fell 10 s
+later instead, on its way home.
+
 A row says where it acted: `replansRefused`, each as [sim s, the hand, the posture
 asked, the one refused]. No word a robot reads says so.
 
@@ -18005,6 +18012,9 @@ out it goes by the side; from 1.6 s (the door's from later) it is still straight
 ⚠ An arm sent straight on the body as it STOOD, not as it would rise, is left to
 its way: at the store both judges say straight, it dips 30 cm where the rise ends
 after 0.2 s, and the side way there is no better (39 cm; better only from 0.6 s).
+
+In `settle1`'s 100 jobs it never acted: its case is a rare one, seen so far on the
+robot's model alone.
 
 A row says where it acted: `homesTurned`'s `again`, each as [sim s, the hand, the
 way it took]. No word a robot reads says so.
@@ -18058,9 +18068,15 @@ nearest to it of those within 1 cm, a plan's own reach; else the one found, as e
   all, #699), nor a body its other hand keeps (#719).
 - ⚠ It stands on the one physics thread, asked once a plain move that would rise (a
   put-down has one, as a rule): 18 postures and 200 steps at most, 0.9 s of CPU in the
-  median and 1.6 at the worst, in a new process, which works each posture's statue out
+  median and 1.8 at the worst, in a new process, which works each posture's statue out
   once. Past that it is the best so far, or the posture found. Every success came by
   the 15th posture; 20 passed 2 s.
+
+**In whole jobs** (`settle1`, two sections up) the fault is rarer than in those let-gos:
+2 of 87 moves back in ended short without the rule. With it another posture was taken 30
+times, in 26 jobs, and all 30 moves arrived. Draw 50500 was won by it, and 50403 in part:
+the push had turned that frame 23 degrees. The things let go of ended 0.9 cm off their
+marks in the median either way.
 
 A row says where it acted: `posturesLed`, each as [sim s, the hand, "held" or "other",
 the posture found, the posture taken]. No word a robot reads says so.
