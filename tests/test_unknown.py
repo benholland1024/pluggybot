@@ -222,6 +222,70 @@ def test_a_straight_crossing_costs_the_toll_once_for_a_wall_up_to_three_cells_th
   assert op.way_cost(floor + tolls, way, 0.1) - op.way_cost(floor, way, 0.1) == pytest.approx(op.END_TOLL_M)
 
 
+def _scanned(wall, seen, reach, run, door, hole):
+  """`op._past_ends` as a scan of every cell of every row: what it answers."""
+  far = np.int16(9999)
+  at = np.arange(wall.shape[1], dtype=np.int16)
+
+  def last(m):
+    return np.maximum.accumulate(np.where(m, at, -far), axis=1)
+
+  def following(m):
+    return np.minimum.accumulate(np.where(m, at, far)[:, ::-1], axis=1)[:, ::-1]
+
+  line = op._askew(wall)
+  line |= following(line) - last(line) - 1 <= hole
+  walls = wall & (following(~line) - last(~line) - 1 >= run)
+  before, after = last(walls), following(walls)
+  off = np.minimum(np.where(before == last(seen), at - before, far),
+                   np.where(after == following(seen), after - at, far))
+  beside = op._askew(walls)
+  off[seen | (off > reach) | (following(beside) - last(beside) - 1 <= door)] = far
+  past = off < far
+  for n in (1, 2):
+    past[n:] &= off[n:] < off[:-n]
+    past[:-n] &= off[:-n] <= off[n:]
+  return past
+
+
+def _some_walls(rng, shape) -> np.ndarray:
+  """Walls along both ways, one to three thick, some holed, some off a side."""
+  wall = np.zeros(shape, bool)
+  for _ in range(rng.integers(0, 7)):
+    y, x = (int(rng.integers(0, n)) for n in shape)
+    length, thick = int(rng.integers(1, 30)), int(rng.integers(1, 4))
+    piece = (slice(y, y + thick), slice(x, x + length)) if rng.random() < 0.6 else (
+      slice(y, y + length), slice(x, x + thick))
+    wall[piece] = True
+  return wall & (rng.random(shape) > rng.choice([0.0, 0.05, 0.3]))
+
+
+def test_the_ends_off_the_walls_runs_are_a_scans_of_every_cell(monkeypatch):
+  """The search works off the walls' runs and their ends, and answers what a scan
+  of every cell does, to the byte: on lattices of walls and lone cells half seen,
+  at the rule's lengths and at others, and in the prices of maps of odd and even
+  sides."""
+  rng, priced = np.random.default_rng(0), 0
+  for case in range(300):
+    shape = tuple(int(v) for v in rng.integers(1, 45, 2))
+    wall = _some_walls(rng, shape) | (rng.random(shape) < rng.choice([0.0, 0.05]))
+    seen = wall | (rng.random(shape) < rng.choice([0.0, 0.05, 0.3]))
+    lengths = (12, 8, 16, 6) if case % 2 else tuple(int(v) for v in rng.integers(1, 16, 4))
+    scan = _scanned(wall, seen, *lengths)
+    assert op._past_ends(wall, seen, *lengths).tobytes() == scan.tobytes(), (case, shape, lengths)
+    priced += bool(scan.any())
+  assert priced > 150, "the premise: most of them have an end to price"
+  for case in range(30):
+    shape = tuple(int(v) for v in rng.integers(20, 90, 2))
+    g = np.where(rng.random(shape) < 0.1, FREE, UNSEEN)
+    g[_some_walls(rng, shape)] = WALL
+    tolls = op.end_tolls(g, 0.1)
+    with monkeypatch.context() as scan:
+      scan.setattr(op, "_past_ends", _scanned)
+      old = op.end_tolls(g, 0.1)
+    assert (tolls is None) == (old is None) and (old is None or tolls.tobytes() == old.tobytes()), case
+
+
 def test_no_diagonal_step_slips_past_a_wall_read_askew():
   """A wall a hair off the map's lines reads as two, each with its own end. ⚠
   Laid in the first of them, the tolled cells changed over at the end of that

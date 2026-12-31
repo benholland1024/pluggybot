@@ -115,17 +115,16 @@ def second_costs(logodds: np.ndarray, lone: np.ndarray, inflation_cells: int,
   return cost
 
 
-_FAR = np.int16(9999)   # no such column: past any lattice's last
+_FAR = np.int16(9999)   # past a wall's end further than any toll reaches, cells
 
 
-def _last(mask: np.ndarray, at: np.ndarray) -> np.ndarray:
-  """Per cell, the nearest column of `mask` at or before it along its row."""
-  return np.maximum.accumulate(np.where(mask, at, -_FAR), axis=1)
-
-
-def _next(mask: np.ndarray, at: np.ndarray) -> np.ndarray:
-  """...and at or after it."""
-  return np.minimum.accumulate(np.where(mask, at, _FAR)[:, ::-1], axis=1)[:, ::-1]
+def _runs(mask: np.ndarray, hole: int) -> tuple[np.ndarray, np.ndarray]:
+  """The first and the last cell of each run of `mask` along its rows, as
+  places in its flat cells; a gap of up to `hole` cells ends no run."""
+  at = np.flatnonzero(mask)
+  new = np.ones(len(at) + 1, dtype=bool)
+  new[1:-1] = (np.diff(at) - 1 > hole) | (np.diff(at // mask.shape[1]) > 0)
+  return at[new[:-1]], at[new[1:]]
 
 
 def _askew(mask: np.ndarray) -> np.ndarray:
@@ -138,23 +137,40 @@ def _askew(mask: np.ndarray) -> np.ndarray:
 
 def _past_ends(wall: np.ndarray, seen: np.ndarray, reach: int, run: int, door: int,
                hole: int) -> np.ndarray:
-  """`end_tolls`' cells for the walls along the rows, its lengths in cells."""
-  at = np.arange(wall.shape[1], dtype=np.int16)
-  line = _askew(wall)
-  line |= _next(line, at) - _last(line, at) - 1 <= hole
-  walls = wall & (_next(~line, at) - _last(~line, at) - 1 >= run)
-  before, after = _last(walls, at), _next(walls, at)
-  off = np.minimum(np.where(before == _last(seen, at), at - before, _FAR),
-                   np.where(after == _next(seen, at), after - at, _FAR))   # nothing seen since the wall
-  beside = _askew(walls)
-  off[seen | (off > reach) | (_next(beside, at) - _last(beside, at) - 1 <= door)] = _FAR
-  past = off < _FAR
+  """`end_tolls`' cells for the walls along the rows, its lengths in cells;
+  every wall is seen. ⚠ Off the walls' runs and their ends alone, never a scan
+  of every cell: 1.3 ms a plan for 5.6 on a long day's maps."""
+  rows, cols = wall.shape
+  first, last = _runs(_askew(wall), hole)
+  # ...a line that runs off the lattice is long enough
+  long = (last - first + 1 >= run) | (first % cols == 0) | (last % cols == cols - 1)
+  at = np.flatnonzero(wall)
+  at = at[long[np.searchsorted(first, at, "right") - 1]]
+  walls = np.zeros(wall.size, dtype=bool)
+  walls[at] = True
+  unseen, off = ~seen.ravel(), np.full(wall.size, _FAR)
+  for step in (1, -1):
+    go = at
+    for cells in range(1, reach + 1):      # past each end, till something was seen
+      col = go % cols + step
+      go = go[(col >= 0) & (col < cols)] + step
+      go = go[unseen[go]]
+      off[go] = np.minimum(off[go], cells)
+  past = np.flatnonzero(off < _FAR)
+  # ...the wall before each and the one after it, off its row where there is none
+  beside = np.concatenate([[-1], np.flatnonzero(_askew(walls.reshape(rows, cols))), [wall.size]])
+  before = beside[np.searchsorted(beside, past, "right") - 1]
+  after = beside[np.searchsorted(beside, past)]
+  row = past // cols
+  off[past[(before // cols == row) & (after // cols == row) & (after - before - 1 <= door)]] = _FAR
+  off = off.reshape(rows, cols)
+  tolled = off < _FAR
   # One cell across, for a wall up to three thick, in the row it was seen furthest
   # in: laid in the first of its rows, a diagonal step slips by where that one ends.
-  for rows in (1, 2):
-    past[rows:] &= off[rows:] < off[:-rows]
-    past[:-rows] &= off[:-rows] <= off[rows:]
-  return past
+  for n in (1, 2):
+    tolled[n:] &= off[n:] < off[:-n]
+    tolled[:-n] &= off[:-n] <= off[n:]
+  return tolled
 
 
 def end_tolls(logodds: np.ndarray, cell_m: float) -> np.ndarray | None:
