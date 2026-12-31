@@ -10431,17 +10431,35 @@ swap alone changed nothing: the turn was taken by the empty hand.
 What is true now (`Reach.half`, one bit a hand): a procedure's reach by an empty
 hand that took the half turn sets it; while that hand holds, a procedure's
 `reach`, or `move_hand` with a turn, goes half a turn round and, where that does
-not go, is refused: as asked it would turn the thing over. The two flights pass, the frame upright from its
-lift to its let-go. ⚠ The bit is true only while the hand's turn is still the
-one that reach left: a later reach or turned `move_hand` that does not keep the
-turn, a joint moved by hand, a way home to its rest, a withdraw, a let-go, a
-get-up, a stand-up and a charge's own reach end it; a piece carried at the side,
-and jaws opened and shut again where they are, keep it. An empty hand's reach
-stopped on its way out (a stop condition, or the arm caught) keeps it only where
-the hand, by its drivers, had come nearer the reach's turn than half a turn
-round from it; a hand that holds keeps it wherever it is stopped. ⚠
+not go, is refused: as asked it would turn the thing over. The two flights pass,
+the frame upright from its lift to its let-go. ⚠ The bit is true only while the
+hand's turn is still the one that reach left: a later reach or turned
+`move_hand` that does not keep the turn, a joint moved by hand, a way home to
+its rest, a withdraw, a let-go, a stand-up, a charge's own reach and a get-up
+that finds the hand empty as the fall began end it; a piece carried at the side,
+jaws opened and shut again where they are, and a get-up of a hand that held as
+the fall began keep it (of a thing that fell out it is read by nothing until the
+next reach, which ends it: every reader asks whether the hand holds). An empty
+hand's reach stopped on its way out (a stop condition, or the arm caught) keeps
+it only where the hand, by its drivers, had come nearer the reach's turn than
+half a turn round from it; a hand that holds keeps it wherever it is stopped. ⚠
 `move_hand`'s half stands on the code and a test: no flight has shown one turn a
 thing over.
+
+**And through a fall, while the jaws stay shut on it (lane C, C148).** No policy
+drives a gripper, and a fall need not empty it: of 16 falls with a can or a flat
+frame in the left jaws (the robot pushed over four ways, at two strengths), 13
+ended with the thing still there and still read held once the robot stood. The
+get-up builds the arms' reach afresh, and with it went how the hand held the
+thing: half a turn round, that it had come away (`raised`) and the height the
+jaws shut at (`shut_at`). So the next reach went as asked and turned the thing
+over: 106 to 177 deg off the way up it was held, in all 12 that kept it to the
+reach's end. All three are kept now for a hand whose gripper still reads held
+(`HumanoidMission._stood_up`), and the same 12 end 3 to 79 deg off, 10 of them
+within 32: what is left is how far the fall turned the thing in the jaws, and no
+part of the hand reads that. One whose thing fell out reads empty at its first
+tick. ⚠ The arm hangs at its rest after a get-up, so a walk carries what it holds
+there, never at the carry pose (`carries`).
 
 **And a hand that holds never takes the other grip.** The two grips are one for
 an empty hand alone: a held thing ends turned over, and a frame has a picture
@@ -17745,7 +17763,7 @@ to 14 degrees on its plug in 25 minutes. A chest's stand never aged a wall: the
 robot is bowed or busy for nearly all of it, and the map folds 10 to 26 of its
 frames. Two others read the count. The gate round the other robot (`PeerTrack.radius`, 5 cm wider a metre
 walked) no longer opens from 0.6 to 1.27 m over such a charge, and the placing
-window's bound (10 m or 60 s) loses the half metre a minute's tremble took of it.
+window's bound (10 m) loses the half metre a minute's tremble took of it.
 The LIDAR's robot folds no such frame and counts none. A row says what was left
 out (`swayM`, `Body.sway_m`); nothing decides on it.
 
@@ -18154,8 +18172,9 @@ every posture). Under "lidar" nothing reads any of it.
   m; B50): a taught track, not loose, learns nothing from a body found
   farther than that from where it places it -- that body is kept off the map
   unseen, and so is what stands round the place, as a frame that missed it
-  keeps it -- unless this robot's own belief is still being placed after its
-  fall (lane C's placing window); one that holds the place the track was
+  keeps it -- unless this robot's own belief is young after its fall (lane C's
+  placing window, its first 60 s or until both ways are fixed, as long as that
+  window lasted when this was flown); one that holds the place the track was
   taught at (within 0.3 m) three frames running while its word walked away
   (`held_still`, a first sighting's still-thing test) drops the offset.
   Before it a taught track was taught again by any one frame. Over the
@@ -18204,8 +18223,8 @@ every posture). Under "lidar" nothing reads any of it.
   of the side of the simulated D435's 120-column picture; B50) teaches no
   offset -- no first sighting, no loose track, no taught one -- while its
   points leave the map as ever and a taught track stays fresh
-  (`PeerTrack.seen`), unless this robot's own belief is still being placed
-  after its fall (lane C's placing window, as the far rule). Only its inner
+  (`PeerTrack.seen`), unless this robot's own belief is young after its fall
+  (as the far rule). Only its inner
   side is in the picture, and the cluster's middle lies on that side, toward
   the picture's middle. In the near-spot flights (b50-rt, at c3dee458; robot
   2's bearing and width read off the true poses), of the re-teaches under
@@ -19063,24 +19082,104 @@ in view): left as laid, on one fall it held a line 0.30 m off the
 study's wall, laid at the belief the get-up moved, and the line and the
 wall laid after the fit walled the robot in, its nearest start 0.70 m
 off, past the 0.5 m halo escape, so every walk and the charge gave up
-(held back for the whole window instead, the front stop went blind for
-up to 60 s). Each level frame's wall points are
+(held back for the whole window instead, the front stop went blind).
+Each level frame's wall points are
 gathered where the belief puts them and fitted, once a second, to the map
 the fall left (a correlation over offsets on the map's cells and headings
 within 2 deg, each wall point weighted by its distance to a wall cell). The
 belief moves only along a way the fit fixes: the peak's spread along it
 under 0.10 m, no second peak at 0.8 of the best further than 0.20 m along
-it, at least 50 points on walls, the best not on the search's edge -- a
-corridor fixes its width, never its length -- as a `relocated` belief event.
+it, at least 50 points on walls and a quarter of all it holds, the best not on
+the search's edge -- a corridor fixes its width, never its length -- as a
+`relocated` belief event.
 A turn of the heading by the walls turns the points gathered so far with
-it. It closes once both ways are fixed, at a station's look (agreeing, or
-the fix that drops the map), at its bound (10 m walked or 60 s), or at a
+it. It closes as its second look places it (below), at a station's look
+(agreeing, or the fix that drops the map), at its bound of 10 m walked, or at a
 second fall, which opens another; and the map is laid again. ⚠ The bound is
 read as the robot stands too (`_hold_step`): a hand's work books no step and
-fits no frame, and up from a fall and straight to it, the window stood open
-all through, with neither the place nor the heading held. None opens
+fits no frame, so a walk whose last look passed the bound left the window open
+all through the work after it. None opens
 where the map round the robot holds fewer than 50 wall cells (a fix just
 dropped it): nothing there to fit to.
+
+**The search ends by metres, and looks twice (lane C, C148).** It ended as soon
+as both ways were fixed, and after 60 s whatever they were. A robot with a mind
+does not walk on from a fall: it stands until it is answered, 307 to 672 s for the
+eight in two camera days that lived on. One spot shows it one view, so the clock
+ended the search there with one way fixed or none, and the belief stayed 0.3 to
+1.1 m off for 11 to 21 minutes, walls laid again beside themselves meanwhile. And
+the first wall seen fixes a way for good, be it the right wall or not. Measured by
+geometry alone, on 53 falls at places where those robots had worked, over the maps
+they had laid there: the get-up's error drawn from flown falls, 300 s of standing,
+a walk of up to 10 m; wrong is a belief over 0.30 m off the robot's own map after it.
+
+| the search ends | wrong, of 53 | made wrong, of the 21 within 0.15 m as they stood up | off, median |
+|---|---|---|---|
+| no search at all | 23 | 0 | 0.21 m |
+| both ways fixed, 10 m or 60 s | 26 | 6 | 0.29 m |
+| both ways fixed, or 10 m | 15 | 7 | 0.13 m |
+| the second look, or 10 m (now) | 8 | 1 | 0.06 m |
+
+So no clock ends it, nor do two ways fixed. From 4 m of walk on all its pictures are
+fitted once a second from where the window opened, as if no way had been fixed, and
+the first of those fits to fix both ways at once is taken and ends it: one way alone
+is not, for the wrong wall fixes one as well as the right one does. Until then each
+way goes by the first fit that fixes it, as before. In 48 of the 53 that look came, at
+4.1 m in the median. Of the 8 still wrong, 4 took it on a map that was itself wrong
+there (laid askew after an earlier fall), and in 4 no look fixed both ways in 10 m.
+The second look was found while those falls were read, so it was counted again on 120
+others, with two pictures before the walk. The map could judge 82 of them: 34 wrong with
+no search, 33 by the clock, 15 by metres alone, 7 with it; of the 28 good ones it made
+none wrong, the others 3 each (one that stood up 0.16 m off, just outside the 28, ended
+0.67 m off). ⚠ The other 38 ended where the map holds too little to judge anything. By the
+truth, wrong there being over 0.45 m, for the maps themselves lie askew: 16 wrong with no
+search, 16 by the clock, 17 by metres alone, 14 with the second look; and of their 16 good
+ones the clock made 4 wrong, metres alone 7, the second look's rule 4. In three of those
+four no second look came, and a first fit with 45 to 97 % of its points on walls had moved
+the belief 0.9 to 1.2 m: where the map holds little wall, a robot up from a fall may still
+be placed wrong.
+The metres are the walk's: the fall's turn and the get-up's move, 2 m of a typical one as
+a frame's fold counts them, and a fit's own move of the belief are none of the window's.
+While the window is open the standing robot's place and heading are held as ever
+(`_hold_step`, which reads no map); they were not, and a hand's work ran both on for
+as long as one stood open. ⚠ What it costs: after every fall the map takes nothing in
+until 4 m have been walked, where two ways fixed at the first look had closed the
+window within seconds.
+
+**A quarter of its points on walls, at every fit (lane C, C148).** Fifty points on
+walls were asked for and no share: a window that has walked holds 500 to 1,500, so one
+in ten was enough. Where the map holds little wall that is a thing standing there,
+fitted onto the nearest wall: by geometry over the saved maps, at 2 of 16 places
+(72 and 215 wall cells in the search, none within 3 m), 5 of the 63 tries that began
+within 0.3 m of the truth ended 1.3 to 1.7 m off it, on 11 to 19 % of the points. With
+the share 0 of 63 did, and none of 89 right second looks there was refused, nor any of
+177 on the made falls above and before them (the lowest 0.33). Asked of the second look
+alone it did not hold: a first fit made the same move in 3 of the 5. ⚠ Its price: three
+first fits that brought the belief nearer along one way, by 0.09, 0.14 and 0.62 m and
+none to the right place, are no longer taken; and a place whose map holds little of what
+stands there is not searched to an answer, the window ending at its 10 m.
+
+**A wall in view stops it in a window too (lane C, C148).** With no window open
+the front stop reads the map's walls by themselves, those a frame hit in the last
+2 m of walk (`FRESH_M`), and the layer is kept 15 cm off them. In a window no
+frame is laid, so none is hit, while the walk goes on counting: after 2 m of it
+(half a turn on the spot is 2.2 m) the wall in full view was old, left out by the
+stop, and kept off the layer too. Where the belief was right to 15 cm it was in
+neither, and a doubting plan leads up to an old wall. On the legs, a long wall
+where the map has it and the goal behind it: the robot walked into it at 0.4 m/s,
+600 N at the most, and pressed there 8 s; pushed over 2.0, 2.6 and 3.2 m before such
+a wall and up by itself, in the window its own get-up opened, 560 to 790 N for 2.5
+to 7.5 s. No stop fired in the four. So in a window the layer keeps the map's walls
+too (`_fold_low`), and the same four walks stop 0.34 to 0.37 m short of the wall and
+touch nothing. The planner reads none of it and it goes at the close, after a restart
+too. ⚠ It goes at a fit that moves the belief as well, and the next three frames lay
+it again: one long wall fixes the distance to it alone, the window stays open, and
+left where the belief had been the wall stood a second time inside itself, beside the
+way, where no floor point clears it. After a fall 0.7 m beside a wall the robot
+stopped 27 times and ended leaning on the real one, 358 N for 7.5 s, on a walk that
+had gone through while the layer was kept off the map's walls. ⚠ The plan still takes
+the wall in view for an old one until the window closes: the walk goes up to it, is
+stopped up to five times and ends `no_route` after 10 to 19 s.
 
 The get-up from a fall backward is nearly one move: in the frame of the
 heading at the count it ends 0.67 m behind and 0.27 m left on the 47 of 60
@@ -19122,6 +19221,44 @@ under 0.20 m, 0.6-4 m out, fitted again on those within 0.03 m of the first
 -- the window's wall points kept 0 of 11,147 fake ones after the stands and 0
 of 5,223 in plain walking, and lost 0.06 % and 0.5 % of the real. The map,
 the walls' heading and the planner's layer still level by the IMU alone.
+
+## Hung by an arm (issue #837, lane C, C148)
+
+On a served camera day a robot's left hand caught on the stock cart it had worked
+at. Two withdraws and the walk's own way home left it there (`Reach.held`), and a
+walk may set off with an arm held. For 76 s the robot hung on that arm, its trunk 11
+to 31 deg over, stepping: in the first 10 s its body moved 0.08 m, and its legs went
+on being counted, 2.3 m by the time the hand came free. It stood 1.46 m off its
+place, its heading right, and nothing took that back. (A LIDAR's robot is told no
+sooner, for it matches no scan while it leans; but upright again its scans, matched
+wide, put it right.)
+
+So what its legs count as it hangs is summed (`HumanoidMission.hung_by`), and with
+0.30 m of it or more its place is searched at the first level picture, before that
+is laid anywhere, as after a fall that is not typical: wide, round where the belief
+stands, the map taking nothing in until 4 m have been walked. On that robot's own
+pictures the first fit took the 1.46 m to 0.16, its map being itself 0.11 m off
+there. What tells the hang is the three together: its legs walking, an arm held, its
+trunk over 12 deg off its posture, as it was in 98 % of the caught seconds and in
+none of the free ones; no other walk of that day's four runs had them. An arm held
+lightly, the trunk upright, changes nothing: two such walks went as any other.
+
+It is the count that decides, not a clock: 10 s of the hang counted 0.19 m with the
+belief 0.13 m off, 12 s 0.24 and 0.18, 14 s 0.30 and 0.25. Held for less, the robot
+is off by no more than its own walls lie, and its map goes on.
+
+Nor does the belief take that count. While it hangs its place is put back at every
+tick of the odometry, the sum counted all the same; so its walk gets nowhere, and
+the 10 s any walk may go without gaining ends it as "stalled". Counted on, the
+belief walked away from the body for as long as the arm was held, past the 1.50 m a
+search reaches (1.7 m as that hand came free), and the walk arrived where the body
+was not. ⚠ Past its reach a search finds nothing, and does not always say so: begun
+2.0 m off, by geometry over the saved maps, 28 tries of 28 stayed wrong, 8 of them
+"placed", and begun 1.5 m off 16 of 28 came right. What the body itself is dragged
+nobody counts: put back, that robot's belief
+is 0.2 m off after 25 s and 0.7 m after 75, which is the search's to find. A step
+goes on measuring itself by what its legs alone walked (`_by_legs`), and what the
+near memories and the other robot's track hold is forgotten by no jump (`_no_jump`).
 
 ## A station's fix keeps the camera robot's map (issue #837, lane C, C73)
 

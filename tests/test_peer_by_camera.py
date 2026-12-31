@@ -28,6 +28,7 @@ import pytest
 
 from pluggybot.body import KeepClear, StubBody
 from pluggybot.humanoid.mission import HumanoidMission
+from pluggybot.mapping import placing
 from pluggybot.mapping.occupancy_grid import OccupancyGrid
 from pluggybot.perception import peers as pp
 from pluggybot.perception.depth import DepthFrame
@@ -606,14 +607,19 @@ def test_a_body_holds_the_place_taught_only_within_a_hold_and_three_frames_runni
   assert pp.PeerTrack.back(tr.kept()[:9]).still is None, "an older save begins again"
 
 
-def test_while_its_own_belief_is_placed_after_a_fall_a_far_body_teaches_at_once():
+def _window(mi, t0, ways=0):
+  """A placing window open since `t0`, `ways` of its two fixed."""
+  return placing.Window(mi.grid, (0.0, 0.0), placing.WIDE_HALF_M, 0.0, fixed=[(1.0, 0.0), (0.0, 1.0)][:ways], t0=t0)
+
+
+def test_while_its_own_belief_is_young_after_a_fall_a_far_body_teaches_at_once():
   """B50's fallen_hall: robot 2 up from its fall believed its heading 88 deg
   off, its placing window open; robot 1 walked past it, and an offset carries
   no turn, so each frame moved it 0.08-0.18 m and a frame missed moved it
-  0.52 m -- toward the truth. Until this robot's own belief is placed
-  (`placing`), a far body teaches as before."""
+  0.52 m -- toward the truth. While this robot's own belief is young
+  (`Window.young`, one way fixed as none), a far body teaches as before."""
   mi, tr = _taught()
-  mi.placing = object()
+  mi.placing = _window(mi, 3.61 - 60.0, ways=1)
   HumanoidMission._found_peers(mi, _depth(np.vstack([_near_floor(), _standing(2.65, 0.0)])), 3.6)
   assert tr.t == 3.6 and math.dist(tr.at, (2.6, 0.0)) < 0.1 and mi.peer_far == 0
 
@@ -700,21 +706,34 @@ def test_a_body_cut_by_the_pictures_side_edge_teaches_no_first_sighting_nor_a_lo
   assert tr.at is None and tr.cand is None and mi.peer_cut == 3, "unaccounted: no re-anchor"
 
 
-def test_while_its_own_belief_is_placed_after_a_fall_a_cut_body_teaches_too():
+def test_while_its_own_belief_is_young_after_a_fall_a_cut_body_teaches_too():
   """The cut rule's review: in B50's flights every teach made while robot 2's
   own belief was placed after its fall came in fallen_hall, and 178 of the
   295 were of a body cut by the picture's side edge; they put the place nearer
   its robot in 117 (median 0.108 m before, 0.067 after), where an offset kept
-  under a belief still being placed is the worse error. In the placing window
-  the cut rule stands aside, as the far rule does: a cut body teaches a
-  taught track and a loose one."""
+  under a belief a fall left off is the worse error. While it is young the cut
+  rule stands aside, as the far rule does: a cut body teaches a taught track
+  and a loose one."""
   mi, tr = _taught()
-  mi.placing = object()
+  mi.placing = _window(mi, 3.5)
   HumanoidMission._found_peers(mi, _framed((_near_floor(), 10), (_standing(2.3, 0.0), 0)), 3.6)
   assert tr.t == 3.6 and math.dist(tr.at, (2.3, 0.0)) < 0.12 and mi.peer_cut == 0, "taught, cut, in the window"
   mi.falls = 1                         # ...loose
   HumanoidMission._found_peers(mi, _framed((_near_floor(), 10), (_standing(2.0, -0.9), W - 1)), 3.8)
   assert tr.t == 3.8 and not tr.loose and math.dist(tr.at, (2.0, -0.9)) < 0.12, "loose, cut, in the window"
+
+
+@pytest.mark.parametrize("t0, ways", [(3.6 - 60.0, 0), (3.5, 2)], ids=["a minute on", "both ways fixed"])
+def test_a_window_open_for_its_robots_walk_leaves_the_track_its_rules(t0, ways):
+  """⚠ The window stands open till its robot has walked (`AGAIN_M`), a stand of
+  minutes or an hour with it: from its first minute's end, or once both ways
+  are fixed, neither a far body nor a cut one teaches the other robot's track."""
+  mi, tr = _taught()
+  mi.placing, at = _window(mi, t0, ways), tr.at
+  HumanoidMission._found_peers(mi, _depth(np.vstack([_near_floor(), _standing(2.65, 0.0)])), 3.6)
+  assert tr.at == at and (mi.peer_far, mi.peer_cut) == (1, 0), "far"
+  HumanoidMission._found_peers(mi, _framed((_near_floor(), 10), (_standing(2.3, 0.0), 0)), 3.8)
+  assert tr.at == at and (mi.peer_far, mi.peer_cut) == (1, 1), "cut"
 
 
 def test_a_frames_found_robots_are_kept_across_a_restart():

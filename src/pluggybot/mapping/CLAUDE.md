@@ -338,19 +338,24 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
 - ⚠ **Under `sensors="cameras"` alone, opened as a get-up stands**
   (`HumanoidMission._open_placing`, from `_stood_up`); under the LIDAR
   `HumanoidMission.placing` is always None and nothing of it runs.
-- ⚠ **Nothing is laid into the map while a window is open** (`_fold_map`):
-  laid at the belief the get-up moved, every wall seen went in twice
-  (450-1,000 cells a fall until a fix dropped the map). ⚠ The planner's
-  layer is laid through it for the front stop, but planned over as the fall
-  left it (`_plan_low`, a doubting plan's `_old_walls` too), and put back
-  so as the window closes (`_placing_low`, kept with the window): left as
-  laid, a line 0.30 m off a wall walled a robot in past the halo escape,
-  and its charge and search gave up (c73-headfall). ⚠ What the layer learnt
-  in the window goes at the close, whatever closed it; the next frames lay
-  again only what is in view. ⚠ So an obstacle first laid in the window
-  stops the walk and the plan comes back through it, until the window's
-  bound (`placing.BOUND_S` 60 s or `BOUND_M` 10 m walked) or the walk's own
-  `STAGNATION_S` (10 s, no map growth while the fold is held) ends it.
+- ⚠ **Nothing is laid into the map while a window is open** (`_fold_map`): laid
+  at the belief the get-up moved, every wall seen went in twice (450-1,000
+  cells a fall until a fix dropped the map). ⚠ The planner's layer is laid
+  through it for the front stop, but planned over as the fall left it
+  (`_plan_low`, a doubting plan's `_old_walls` too), and put back so as the
+  window closes (`_placing_low`, kept with the window): left as laid, a line
+  0.30 m off a wall walled a robot in past the halo escape, and its charge and
+  search gave up (c73-headfall). ⚠ In a window the layer holds the map's walls
+  too (`_fold_low`; with none open it is kept 15 cm off them): no frame stamps
+  one then, so past `FRESH_M` of walk the one in full view is old, and in
+  neither: no stop fired before it. ⚠ What the layer learnt in the window goes
+  at the close, whatever closed it, and at a fit that moves the belief (left
+  where the belief was, a wall stood a second time beside the way, where
+  nothing clears it); the next frames lay again only what is in view. ⚠ So an
+  obstacle first laid in the window stops the walk and the plan comes back
+  through it, until the window closes (after 4 m of walk at the least, 10 at
+  the most) or the walk's own `STAGNATION_S` (10 s, no map growth while the
+  fold is held) ends it.
 - ⚠ **A window's wall point stands above the frame's OWN floor, never above
   the IMU's level** (`placing.above_floor`, in `_placing_step` alone): a
   get-up leaves the attitude 1.5-3 deg off, the floor 2-4 m out then reads in
@@ -360,8 +365,10 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   by the IMU alone.
 - ⚠ **The belief moves only along a way the fit fixes** (`Window._judge`:
   the peak's spread under `TIGHT_SD_M`, no rival over `RIVAL_SHARE` further
-  than `RIVAL_AXIS_M` along it, `MIN_ON_WALLS` points on walls, the best not
-  on the search square's edge, whatever way is judged), as a `relocated`
+  than `RIVAL_AXIS_M` along it, `MIN_ON_WALLS` points on walls ⚠ and
+  `MIN_SHARE` of all it holds, at the first fits as at the second look (one in
+  ten of 800 points on a thing the map lacks moved a right belief 1.3-1.7 m),
+  the best not on the search square's edge, whatever way is judged), as a `relocated`
   belief event -- the LIDAR's word on the wire, never a new one; the heading
   is the walls' (`walls.py`), never the fit's, so its turns are tried about
   where the belief stands (`Window.fit`'s `about`: about the window's centre,
@@ -378,15 +385,41 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   get-up**, applied only where `placing.typical` reads the get-up as that
   kind off the robot's own IMU and clock (`_fallen_at`, set in `_fell`),
   never off the fall row; its numbers are draws 0-9's, never a judgment's.
-- ⚠ It closes when both ways are fixed, at a station's look (one that agrees,
+- ⚠ **It ends by METRES walked, never by a clock, and two ways fixed end
+  nothing** (C148): from `AGAIN_M` (4 m) on, its second look fits all it saw
+  from where the window opened, as if no way had been fixed (`Window.fit`'s
+  `again`), and is taken only where it fixes both ways at once; else `BOUND_M`
+  (10 m) ends it as it stands. A served robot up from a fall stands 5-11 min
+  for its mind before one view: 60 s ended every window there unplaced, and a
+  way the first wall fixed wrong was never judged again (53 falls: 26 ended
+  over 0.30 m off, 8 now). ⚠ Metres its legs walked: neither the fall's turn
+  and the get-up's move (2 m as a fold counts them) nor a fix's jump
+  (`_walked_here`). ⚠ One definition of the bound (`Window.ends`), read where
+  frames are fitted and as the robot stands (`_hold_step`: a hand's work fits
+  none). ⚠ An open window ends no stand: the place and the heading
+  are held in it. It closes too at a station's look (one that agrees,
   `HumanoidBody._fix_at`'s no-move branch; one that moves the belief, through
-  `forget_map`, or closed where it keeps the map), or at its bound
-  (`BOUND_M`, `BOUND_S`), and the map is laid
-  again. A second fall closes it (`fell`) and opens it afresh, and a warp
+  `forget_map`, or closed where it keeps the map). However it closes, the map
+  is laid again. A second fall closes it (`fell`) and opens it afresh, and a warp
   (`HumanoidBody.start_at`: `unclip` keeps the map) closes it and forgets
   the fall it read: its points were placed at the old belief. ⚠ None opens
   over a map with fewer wall cells round it than `MIN_ON_WALLS` (the move
   still applies): it could only end at the bound, the map held for nothing.
+- ⚠ **Upright again after HANGING BY AN ARM its place is searched too** (C148;
+  `HumanoidMission._hangs`, `_open_hung`; SimNotes, "Hung by an arm"): its
+  legs walking, an arm held (`Reach.held`) and its trunk too far off its
+  posture to map (`maps`), its legs step on and are counted, its body with them
+  or not (2.3 m in 76 s, 1.5 m off for good). ⚠ What was counted so decides,
+  never a clock: summed (`hung_by`, which rides a save) to `placing.HUNG_M`
+  (0.30 m; 12 s come to 0.24) it opens a WIDE window at the first level
+  picture, before that is laid, and a fall from there opens a wide one whatever
+  its get-up. ⚠ The belief takes none of that count: put back at every tick
+  (`odo.correct`, `_no_jump`), so a walk it hangs in ends "stalled" in 10 s
+  and never arrives where its body is not, nor runs past the 1.5 m a search
+  reaches (2.0 m off, 28 tries of 28 stayed wrong); a step's own measure (`_by_legs`)
+  counts on. ⚠ An arm held with the trunk upright is any other walk. Whatever
+  puts its place right or searches it afresh forgets the sum
+  (`_close_placing`); the bound does not. Never the LIDAR's robot.
 - ⚠ The window and the fall it read ride a restart (`placing`,
   `placingPoints`, `fallenAt`), restored only with the map it fits to, its
   field laid out round where it opened (`fieldAt`): laid round a moved centre

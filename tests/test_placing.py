@@ -1,6 +1,7 @@
 """Placed again after a fall with no LIDAR (#837 lane C; `mapping/placing.py`,
 `HumanoidMission._open_placing`): the fit on made-up walls, the gate on the
 ways the walls fix, the get-up's measured move and its gate."""
+import json
 import math
 
 import numpy as np
@@ -38,7 +39,7 @@ def test_a_corner_fixes_both_ways_and_the_fit_finds_the_truths_offset():
   """The belief 0.30 m west and 0.20 m north of the truth: the corner's
   points, placed by it, fit the map at (+0.30, -0.20) to a cell; both ways
   fixed, and the correction is the offset."""
-  w = placing.Window(_grid(CORNER), (5.0, 5.0), placing.TYPICAL_HALF_M, 0.0, 0.0)
+  w = placing.Window(_grid(CORNER), (5.0, 5.0), placing.TYPICAL_HALF_M, 0.0)
   w.add(_seen(CORNER, (-0.30, 0.20)))
   fit = w.fit(1.0)
   assert fit is not None
@@ -50,7 +51,7 @@ def test_a_corner_fixes_both_ways_and_the_fit_finds_the_truths_offset():
 def test_a_corridor_fixes_its_width_and_never_its_length():
   """The belief 0.25 m off along the corridor and 0.15 m across it: only
   the way across is fixed, and the correction moves the belief across alone."""
-  w = placing.Window(_grid(CORRIDOR), (5.0, 5.0), placing.TYPICAL_HALF_M, 0.0, 0.0)
+  w = placing.Window(_grid(CORRIDOR), (5.0, 5.0), placing.TYPICAL_HALF_M, 0.0)
   w.add(_seen(CORRIDOR, (0.25, 0.15)))
   fit = w.fit(1.0)
   assert fit is not None
@@ -63,7 +64,7 @@ def test_a_corridor_fixes_its_width_and_never_its_length():
 def test_a_way_fixed_once_is_judged_again_only_across_it():
   """Once the corridor's width is fixed, the next fit judges its length
   alone: still unfixed."""
-  w = placing.Window(_grid(CORRIDOR), (5.0, 5.0), placing.TYPICAL_HALF_M, 0.0, 0.0,
+  w = placing.Window(_grid(CORRIDOR), (5.0, 5.0), placing.TYPICAL_HALF_M, 0.0,
                      fixed=[(0.0, 1.0)])
   w.add(_seen(CORRIDOR, (0.25, 0.0)))
   fit = w.fit(1.0)
@@ -71,10 +72,10 @@ def test_a_way_fixed_once_is_judged_again_only_across_it():
 
 
 def test_too_few_points_or_no_walls_fit_nothing():
-  w = placing.Window(_grid(CORNER), (5.0, 5.0), placing.TYPICAL_HALF_M, 0.0, 0.0)
+  w = placing.Window(_grid(CORNER), (5.0, 5.0), placing.TYPICAL_HALF_M, 0.0)
   w.add(_seen(CORNER, (0.0, 0.0))[:placing.MIN_POINTS // 4])
   assert w.fit(1.0) is None
-  empty = placing.Window(_grid([]), (5.0, 5.0), placing.TYPICAL_HALF_M, 0.0, 0.0)
+  empty = placing.Window(_grid([]), (5.0, 5.0), placing.TYPICAL_HALF_M, 0.0)
   empty.add(_seen(CORNER, (0.0, 0.0)))
   assert empty.fit(1.0) is None
 
@@ -85,7 +86,7 @@ def test_a_rival_as_good_along_a_way_keeps_it_unfixed():
   but over `RIVAL_SHARE` of it, 0.40 m along x -- the way along x is not
   fixed, the way along y is."""
   copy = [((7.4, 3.5), (7.4, 7.0))]
-  w = placing.Window(_grid(CORNER + copy), (5.0, 5.0), placing.TYPICAL_HALF_M, 0.0, 0.0)
+  w = placing.Window(_grid(CORNER + copy), (5.0, 5.0), placing.TYPICAL_HALF_M, 0.0)
   w.add(_seen(CORNER, (0.15, 0.0)))
   fit = w.fit(1.0)
   along_x = [f for e, _, _, f in fit.ways if abs(e[0]) > 0.9]
@@ -93,10 +94,10 @@ def test_a_rival_as_good_along_a_way_keeps_it_unfixed():
   assert along_x == [False] and along_y == [True], fit.ways
 
 
-def test_the_bound_and_the_fit_clock():
-  w = placing.Window(_grid(CORNER), (5.0, 5.0), placing.TYPICAL_HALF_M, 10.0, 3.0)
-  assert not w.ends(10.0 + placing.BOUND_S - 0.1, 3.0 + placing.BOUND_M - 0.1)
-  assert w.ends(10.0 + placing.BOUND_S, 3.0) and w.ends(10.0, 3.0 + placing.BOUND_M)
+def test_the_bound_is_metres_and_a_fit_comes_once_a_second():
+  w = placing.Window(_grid(CORNER), (5.0, 5.0), placing.TYPICAL_HALF_M, 3.0)
+  assert not w.ends(3.0 + placing.BOUND_M - 0.1) and w.ends(3.0 + placing.BOUND_M)
+  assert not w.again(3.0 + placing.AGAIN_M - 0.1) and w.again(3.0 + placing.AGAIN_M)
   assert w.due(10.0)
   w.add(_seen(CORNER, (0.0, 0.0)))
   w.fit(10.0)
@@ -108,7 +109,7 @@ def test_the_wide_window_finds_a_get_up_its_whole_move_off_either_way():
   body up to 1.23 m off it, any way (C71's falls): the wide window round
   the belief finds 1.2 m ahead as it finds 1.2 m behind."""
   for off in ((-1.2, 0.3), (1.2, -0.3)):
-    w = placing.Window(_grid(CORNER), (5.0, 5.0), placing.WIDE_HALF_M, 0.0, 0.0)
+    w = placing.Window(_grid(CORNER), (5.0, 5.0), placing.WIDE_HALF_M, 0.0)
     w.add(_seen(CORNER, off))
     fit = w.fit(1.0)
     assert fit is not None and all(f for *_, f in fit.ways), (off, fit.ways)
@@ -116,7 +117,7 @@ def test_the_wide_window_finds_a_get_up_its_whole_move_off_either_way():
 
 
 def test_a_way_placed_moves_the_points_and_the_centre_and_stays_fixed():
-  w = placing.Window(_grid(CORNER), (5.0, 5.0), placing.WIDE_HALF_M, 0.0, 0.0)
+  w = placing.Window(_grid(CORNER), (5.0, 5.0), placing.WIDE_HALF_M, 0.0)
   w.add(_seen(CORNER, (0.0, 0.0))[:10])
   pts = w.points.copy()
   w.placed(np.array([1.6, 0.0]), [np.array([1.0, 0.0])])
@@ -129,7 +130,7 @@ def test_a_best_on_the_squares_edge_fixes_no_way():
   search's x edge: the best on the edge is 0.20 m south of the top, and the
   spread there is one cell. Judged along the edge's own way (y), its
   projection is inside the window, but it is cut short: no way is fixed."""
-  w = placing.Window(_grid([]), (5.0, 5.0), placing.TYPICAL_HALF_M, 0.0, 0.0)
+  w = placing.Window(_grid([]), (5.0, 5.0), placing.TYPICAL_HALF_M, 0.0)
   res = w.grid.resolution
   k = int(round(w.half_m / res))
   offs = (np.arange(2 * k + 1) - k) * res
@@ -139,7 +140,7 @@ def test_a_best_on_the_squares_edge_fixes_no_way():
   d = np.stack([gx - top[0], gy - top[1]], axis=-1)
   per = np.exp(-0.5 * ((d @ along) / 0.30) ** 2 - 0.5 * ((d @ across) / 0.03) ** 2)
   best = float(per.max())
-  fit = w._judge(per, best, 0.0, 200, k, res)
+  fit = w._judge(per, best, 0.0, 200, k, res, [])
   assert math.isclose(fit.offset[0], w.half_m) and abs(fit.offset[1] - top[1]) > 0.15, fit.offset
   assert best * 200 >= placing.MIN_ON_WALLS and all(sd < placing.TIGHT_SD_M for _, sd, _, _ in fit.ways)
   assert not any(f for *_, f in fit.ways), fit.ways
@@ -149,12 +150,12 @@ def test_a_narrow_window_past_its_reach_finds_its_best_on_the_edge_and_widened_f
   """The body 0.6 m off the moved belief, past the typical window's 0.40 m
   (C71's back push of 70 N s stood 0.51 m off): the best on the edge, no
   way fixed; widened, both ways and the whole offset."""
-  w = placing.Window(_grid(CORNER, 30.0), (5.0, 5.0), placing.TYPICAL_HALF_M, 0.0, 0.0)
+  w = placing.Window(_grid(CORNER, 30.0), (5.0, 5.0), placing.TYPICAL_HALF_M, 0.0)
   w.add(_seen(CORNER, (0.6, -0.2)))
   fit = w.fit(1.0)
   assert fit.edge and not any(f for *_, f in fit.ways)
   w.widen()
-  wide = placing.Window(w.grid, (5.0, 5.0), placing.WIDE_HALF_M, 0.0, 0.0)
+  wide = placing.Window(w.grid, (5.0, 5.0), placing.WIDE_HALF_M, 0.0)
   assert w.half_m == placing.WIDE_HALF_M and np.array_equal(w.field, wide.field)
   fit = w.fit(2.0)
   assert not fit.edge and all(f for *_, f in fit.ways)
@@ -164,21 +165,21 @@ def test_a_narrow_window_past_its_reach_finds_its_best_on_the_edge_and_widened_f
 def test_a_turned_window_turns_its_points_about_where_the_belief_stands():
   """About the belief as it stands now (6, 5), never the window's centre
   where it opened (5, 5): the robot has walked on."""
-  w = placing.Window(_grid(CORNER), (5.0, 5.0), placing.TYPICAL_HALF_M, 0.0, 0.0)
+  w = placing.Window(_grid(CORNER), (5.0, 5.0), placing.TYPICAL_HALF_M, 0.0)
   w.points = np.array([[8.0, 5.0], [6.0, 3.0]])
   w.turned(math.pi / 2, (6.0, 5.0))
   assert np.allclose(w.points, [[6.0, 7.0], [8.0, 5.0]])
 
 
 def test_the_window_comes_back_from_its_kept_state_and_fits_the_same():
-  w = placing.Window(_grid(CORNER), (5.0, 5.0), placing.TYPICAL_HALF_M, 0.0, 0.0)
+  w = placing.Window(_grid(CORNER), (5.0, 5.0), placing.TYPICAL_HALF_M, 0.0, t0=1.5)
   w.add(_seen(CORNER, (-0.30, 0.20)))
   w.placed(np.array([0.1, -0.05]), [])
   state, arrays = w.kept_state()
   back = placing.Window.from_kept(w.grid, state, arrays)
   a, b = w.fit(2.0), back.fit(2.0)
   assert np.array_equal(a.offset, b.offset) and a.score == b.score
-  assert back.kept_state()[0] == w.kept_state()[0]
+  assert back.kept_state()[0] == w.kept_state()[0] and back.t0 == 1.5
 
 
 def test_the_get_up_is_typical_only_as_it_was_measured():
@@ -196,14 +197,15 @@ def test_the_get_up_is_typical_only_as_it_was_measured():
 
 
 def test_a_tight_peak_on_too_little_wall_fixes_nothing():
-  """A metre of wall seen and the rest of the points on open ground: the
-  peak is tight across the wall, but under `MIN_ON_WALLS` points lie on it."""
-  wall = [((4.0, 7.0), (5.0, 7.0))]
-  w = placing.Window(_grid(wall), (5.0, 5.0), placing.TYPICAL_HALF_M, 0.0, 0.0)
+  """Two metres of wall seen and the rest of the points on open ground: the
+  peak is tight across the wall, and more than `MIN_SHARE` of its points lie on
+  it, but under `MIN_ON_WALLS` of them."""
+  wall = [((4.0, 7.0), (6.2, 7.0))]
+  w = placing.Window(_grid(wall), (5.0, 5.0), placing.TYPICAL_HALF_M, 0.0)
   ground = np.stack(np.meshgrid(np.arange(2.0, 8.0, 0.05), np.arange(2.0, 4.0, 0.05)), axis=-1).reshape(-1, 2)
-  w.add(np.concatenate([_seen(wall, (0.0, 0.1)), ground]))
+  w.add(np.concatenate([_seen(wall, (0.0, 0.1)), ground[:115]]))
   fit = w.fit(1.0)
-  assert fit is not None and fit.score * fit.n < placing.MIN_ON_WALLS
+  assert fit.score * fit.n < placing.MIN_ON_WALLS and fit.score > placing.MIN_SHARE, (fit.n, fit.score)
   assert not any(f for *_, f in fit.ways), fit.ways
 
 
@@ -313,7 +315,7 @@ def test_nothing_is_laid_while_a_window_is_open(mi):
   walls = _corner_round(mi)
   frame = _frame_of(walls, mi.pose)
   mi.grid.grid[...] = 0.0
-  mi.placing = placing.Window(mi.grid, mi.pose[:2], placing.TYPICAL_HALF_M, 0.0, 0.0)
+  mi.placing = placing.Window(mi.grid, mi.pose[:2], placing.TYPICAL_HALF_M, 0.0)
   mi._fold_map(frame)
   assert not mi.grid.grid.any()
   mi.placing = None
@@ -383,6 +385,86 @@ def test_the_layer_laid_in_a_window_is_put_back_as_the_fall_left_it(mi, monkeypa
   assert again.any() and (mi.grid.grid > 0).any(), "laid again from the next frames, the map too"
 
 
+@pytest.mark.parametrize("window", [True, False])
+def test_a_wall_in_view_stops_the_walk_however_far_it_went_in_a_window(mi, monkeypatch, window):
+  """In a window a robot walked into a wall its map held at 0.4 m/s and
+  pressed on it, no front stop: no frame stamps a wall as hit there
+  (`_fold_map`), so past `FRESH_M` of walk the one in full view is old,
+  which the stop leaves out, and the layer was kept off it too. With none
+  open the map's own wall stops it and the layer stays off it. No plan reads
+  what the window lays, and it goes at the close."""
+  from pluggybot.humanoid.mission import FRESH_M, LOW_OCC
+  from pluggybot.perception.depth import DepthFrame
+  x, y, th = mi.pose
+  c, s = math.cos(th), math.sin(th)
+  at = lambda ahead, left: (x + ahead * c - left * s, y + ahead * s + left * c)  # noqa: E731
+  walls = [(at(0.35, -2.0), at(0.35, 2.0))]                    # ...inside the stop's 0.40 m
+  monkeypatch.setattr(mi, "low", np.zeros_like(mi.low))
+  monkeypatch.setattr(mi, "wall_walk", np.full_like(mi.wall_walk, -np.inf))
+  monkeypatch.setattr(mi, "walked_m", 10.0)
+  monkeypatch.setattr(mi, "_walk_pose", None)
+  monkeypatch.setattr(mi, "_walk_from", None)
+  for u in np.linspace(0.0, 1.0, 400):                         # ...the wall, hit just before the fall
+    ix, iy = mi.grid.world_to_cell(*(np.array(walls[0][0]) + u * np.subtract(walls[0][1], walls[0][0])))
+    mi.grid.grid[iy, ix], mi.wall_walk[iy, ix] = 3.0, 10.0
+  wall = mi.grid.grid > 2.5
+  monkeypatch.setattr(mi, "maps", lambda: True)
+  if window:
+    mi.placing = placing.Window(mi.grid, (x, y), placing.WIDE_HALF_M, mi.walked_m)
+    mi._placing_low = mi.low.copy()
+  seen = _frame_of(walls, mi.pose, floor=False)
+  frame = DepthFrame(z=np.zeros((1, 1)), points=seen, self_fraction=0.0,
+                     peers=np.zeros((0, 3)), peer_geoms=np.zeros(0, dtype=np.int32))
+  plan = mi._planning_grid() > 2.5
+  assert mi._camera_blocked(frame)
+  for k in range(4):                                           # ...the wall in every frame of the walk
+    mi._frame_used_t = 100.0 + k
+    mi._fold_low(seen)
+    mi._fold_map(seen)
+    mi.walked_m += FRESH_M / 3
+  aged = mi.walked_m - mi.wall_walk[wall].max() > FRESH_M
+  assert aged == window, "the premise: only in a window does a wall in full view grow old"
+  assert mi._camera_blocked(frame)
+  assert (mi.low[wall] > LOW_OCC).any() == window, "with none open the layer is kept off the map's walls"
+  if window:
+    assert np.array_equal(mi._planning_grid() > 2.5, plan)
+    mi._close_placing("bound")
+    assert not mi.low.any()
+
+
+def test_a_fit_that_leaves_the_window_open_leaves_no_wall_where_the_belief_was(mi, monkeypatch):
+  """One long wall fixes the distance to it alone. Left where the belief was,
+  the wall the window had laid stood a second time inside itself, beside the
+  way, where no floor point clears it: 27 stops, and the robot leaning on the
+  real one."""
+  from pluggybot.humanoid.mission import LOW_OCC
+  x, y, th = mi.pose
+  c, s = math.cos(th), math.sin(th)
+  at = lambda ahead, left: (x + ahead * c - left * s, y + ahead * s + left * c)  # noqa: E731
+  for name in ("low", "wall_walk"):
+    monkeypatch.setattr(mi, name, np.zeros_like(getattr(mi, name)))
+  monkeypatch.setattr(mi, "_walk_pose", None)
+  has, sees = (at(0.82, -4.5), at(0.82, 4.5)), (at(0.67, -4.5), at(0.67, 4.5))
+  for u in np.linspace(0.0, 1.0, 900):
+    ix, iy = mi.grid.world_to_cell(*(np.array(has[0]) + u * np.subtract(has[1], has[0])))
+    mi.grid.grid[iy, ix] = 3.0
+  mi.placing = placing.Window(mi.grid, (x, y), placing.WIDE_HALF_M, mi.walked_m)
+  mi._placing_low = mi.low.copy()
+  mi._placing_low[2, 2] = -1.0                                 # ...as the fall left it: floor
+  frame = _frame_of([sees], mi.pose)
+  for _ in range(4):
+    mi._fold_low(frame)
+  assert (mi.low > LOW_OCC).sum() > 20                         # ...laid where the belief had it
+  mi._frame_t = float(mi.data.time)
+  mi._placing_step(frame)
+  assert mi.placing is not None and len(mi.placing.fixed) == 1  # ...one way fixed, the window open
+  g = mi.grid
+  iy, ix = np.nonzero(mi.low > LOW_OCC)
+  ahead = c * (g.x_min + (ix + 0.5) * g.resolution - x) + s * (g.y_min + (iy + 0.5) * g.resolution - y)
+  assert not len(ahead) or np.abs(ahead - 0.82).max() < 0.10
+  assert mi.low[2, 2] == -1.0
+
+
 def test_a_typical_get_up_moves_the_belief_by_its_move_and_opens_the_narrow_window(mi):
   _corner_round(mi)
   x, y, th = mi.pose
@@ -397,10 +479,11 @@ def test_a_typical_get_up_moves_the_belief_by_its_move_and_opens_the_narrow_wind
   assert mi.placing_log[-1]["kind"] == "open" and mi.placing_log[-1]["typical"]
 
 
-def test_any_other_get_up_leaves_the_belief_and_opens_the_wide_window_round_it(mi):
+def test_any_other_get_up_leaves_the_belief_and_opens_the_wide_window_round_it(mi, monkeypatch):
   """Never round the back fall's move: a front fall's body lay 1.2 m from it
   (C71's door:front90, a wall aliased 1.8 m behind fixed)."""
   _corner_round(mi)
+  monkeypatch.setattr(mi.data, "time", 90.0)
   x, y, th = mi.pose
   t = float(mi.data.time)
   fell_heading = th + math.radians(100.0)
@@ -409,6 +492,7 @@ def test_any_other_get_up_leaves_the_belief_and_opens_the_wide_window_round_it(m
   assert mi.pose == (x, y, th)
   assert mi.placing.half_m == placing.WIDE_HALF_M
   assert np.allclose(mi.placing.centre, (x, y)) and np.allclose(mi.placing.field_at, (x, y))
+  assert mi.placing.t0 == t, "young from here (`Window.young`)"
 
 
 def test_a_get_up_over_a_map_with_too_little_wall_opens_no_window(mi):
@@ -427,12 +511,17 @@ def test_a_get_up_over_a_map_with_too_little_wall_opens_no_window(mi):
 def test_a_second_fall_closes_the_window_open_and_opens_another(mi):
   _corner_round(mi)
   t = float(mi.data.time)
-  mi.placing = placing.Window(mi.grid, mi.pose[:2], placing.TYPICAL_HALF_M, t - 5.0, mi.walked_m)
+  mi.placing = placing.Window(mi.grid, mi.pose[:2], placing.TYPICAL_HALF_M, mi.walked_m)
   first = mi.placing
+  mi._placing_low = mi.low.copy()
+  mi.low[2, 2] = 3.0                                           # ...laid in the first window
   mi._fallen_at = (t - 6.0, mi.pose[2], -150.0)
   mi._open_placing()
   assert [e["kind"] for e in mi.placing_log[-2:]] == ["close", "open"]
   assert mi.placing_log[-2]["why"] == "fell" and mi.placing is not first
+  # ...the first closed before the layer is copied for the second: copied
+  # first, what it laid was the layer as the fall left it, for good
+  assert not mi.low[2, 2] and not mi._placing_low[2, 2]
 
 
 def test_a_walls_turn_while_the_window_is_open_turns_its_points(mi, monkeypatch):
@@ -442,7 +531,7 @@ def test_a_walls_turn_while_the_window_is_open_turns_its_points(mi, monkeypatch)
 
   from pluggybot.humanoid import mission as hmission
   x, y, th = mi.pose
-  mi.placing = placing.Window(mi.grid, (x - 1.0, y), placing.TYPICAL_HALF_M, 0.0, 0.0)   # opened 1 m back
+  mi.placing = placing.Window(mi.grid, (x - 1.0, y), placing.TYPICAL_HALF_M, 0.0)   # opened 1 m back
   mi.placing.points = np.array([[x + 2.0, y]])
   monkeypatch.setattr(mi, "walls", NS(held=lambda bias: None, unit_bias=None,
                                       see=lambda *a, **kw: NS(turn=0.02, gate=0.0, length=1.0)))
@@ -452,16 +541,17 @@ def test_a_walls_turn_while_the_window_is_open_turns_its_points(mi, monkeypatch)
   assert np.allclose(mi.placing.points, [[x + 2.0 * math.cos(0.02), y + 2.0 * math.sin(0.02)]])
 
 
-def test_a_frame_of_a_corner_places_the_belief_and_closes_the_window(mi, monkeypatch):
+def test_a_frame_of_a_corner_places_the_belief_and_its_second_look_closes_the_window(mi, monkeypatch):
   """The belief 0.20 m west and 0.15 m north of where the frame was taken:
   the level frame the layer takes (`_layer_step`) is fitted -- one fit
   fixes both ways, a `relocated` event, the belief within a cell of the
-  truth, the window closed as placed."""
+  truth. ⚠ And the window stays open: `AGAIN_M` of walk on, the same corner
+  read again closes it as placed."""
   from pluggybot.perception.depth import DepthFrame
   walls = _corner_round(mi)
   x, y, th = mi.pose
   truth = (x + 0.20, y - 0.15, th)
-  mi.placing = placing.Window(mi.grid, (x, y), placing.TYPICAL_HALF_M, 0.0, 0.0)
+  mi.placing = placing.Window(mi.grid, (x, y), placing.TYPICAL_HALF_M, mi.walked_m)
   n0 = len(mi.belief_events)
   frame = DepthFrame(z=np.zeros((1, 1)), points=_frame_of(walls, truth), self_fraction=0.0,
                      peers=np.zeros((0, 3)), peer_geoms=np.zeros(0, dtype=np.int32))
@@ -469,11 +559,45 @@ def test_a_frame_of_a_corner_places_the_belief_and_closes_the_window(mi, monkeyp
   monkeypatch.setattr(mi, "_place_step", lambda: None)
   monkeypatch.setattr(mi, "_walls_turn", lambda pts: None)
   mi._frame_t, mi._frame_used_t, mi._frame_level = float(mi.data.time), -1.0, True
+  mapped = mi.grid.grid.copy()
+  mi._layer_step()
+  assert [e["why"] for e in list(mi.belief_events)[n0:]] == ["relocated"]
+  assert math.hypot(mi.pose[0] - truth[0], mi.pose[1] - truth[1]) <= 0.051
+  assert mi.placing is not None and len(mi.placing.fixed) == 2
+  mi._frame_t += placing.FIT_EVERY_S
+  mi._layer_step()
+  assert np.array_equal(mi.grid.grid, mapped), "both ways fixed, and nothing laid till the second look"
+  monkeypatch.setattr(mi, "walked_m", mi.placing.walked0 + placing.AGAIN_M + 0.01)
+  mi._frame_t += placing.FIT_EVERY_S
   mi._layer_step()
   assert mi.placing is None and mi.placing_log[-1] == {**mi.placing_log[-1], "kind": "close",
                                                         "why": "placed"}
-  assert [e["why"] for e in list(mi.belief_events)[n0:]] == ["relocated"]
   assert math.hypot(mi.pose[0] - truth[0], mi.pose[1] - truth[1]) <= 0.051
+
+
+@pytest.mark.parametrize("again", [False, True], ids=["a first fit", "the second look"])
+def test_a_wall_under_a_tenth_of_its_points_moves_no_belief(mi, again):
+  """A window that stood and walked, over a map that holds one short wall, an
+  end of it turned (100 cells, twice `MIN_ON_WALLS`): 800 points, and 100 of
+  them a thing of that shape 1.4 m off that wall. ⚠ By the count alone, a tight
+  peak on a hundred points, a belief that was right went the 1.4 m; a hundred
+  of 370 still move it."""
+  x, y, th = mi.pose
+  cx, cy = mi.grid.world_to_cell(x, y)
+  short = [(i, j) for i in range(25) for j in (0, 1)] + [(i, -j) for i in (0, 1) for j in range(1, 26)]
+  for i, j in short:
+    mi.grid.grid[cy + 60 + j, cx + i] = 3.0
+  thing = np.array([_cell_middle(mi, (cy + 60 + j, cx + i - 28)) for i, j in short])
+  ground = np.array([_cell_middle(mi, (cy - 40 - j, cx + i)) for i in range(35) for j in range(20)])
+  for others, goes in ((700, 0.0), (320, 0.0), (270, 1.4)):
+    mi._set_pose(x, y, th)
+    mi.placing = placing.Window(mi.grid, (x, y), placing.WIDE_HALF_M, mi.walked_m)
+    mi.placing.add(np.concatenate([thing, ground[:others]]))
+    assert mi._placing_look(1.0, again=again) == bool(goes)
+    fit = mi.placing_log[-1]
+    assert fit["n"] == 100 + others and fit["n"] * fit["score"] > 1.9 * placing.MIN_ON_WALLS
+    assert fit["offset"] == pytest.approx([1.4, 0.0], abs=0.051), "found, to a cell"
+    assert (mi.pose[0] - x, mi.pose[1] - y) == pytest.approx((goes, 0.0), abs=0.051 if goes else 1e-9)
 
 
 def test_a_narrow_windows_fit_on_its_edge_widens_it_and_the_next_places(mi):
@@ -483,7 +607,7 @@ def test_a_narrow_windows_fit_on_its_edge_widens_it_and_the_next_places(mi):
   walls = _corner_round(mi)
   x, y, th = mi.pose
   truth = (x + 0.6, y - 0.1, th)
-  mi.placing = placing.Window(mi.grid, (x, y), placing.TYPICAL_HALF_M, float(mi.data.time), mi.walked_m)
+  mi.placing = placing.Window(mi.grid, (x, y), placing.TYPICAL_HALF_M, mi.walked_m)
   frame = _frame_of(walls, truth)
   mi._frame_t = float(mi.data.time)
   mi._placing_step(frame)
@@ -491,7 +615,7 @@ def test_a_narrow_windows_fit_on_its_edge_widens_it_and_the_next_places(mi):
   assert mi.placing_log[-1]["widened"] and mi.placing_log[-1]["edge"]
   mi._frame_t += placing.FIT_EVERY_S
   mi._placing_step(frame)
-  assert mi.placing is None and math.hypot(mi.pose[0] - truth[0], mi.pose[1] - truth[1]) <= 0.051
+  assert len(mi.placing.fixed) == 2 and math.hypot(mi.pose[0] - truth[0], mi.pose[1] - truth[1]) <= 0.051
 
 
 def test_a_frame_levelled_off_gives_the_window_its_walls_and_none_of_its_floor(mi):
@@ -501,11 +625,11 @@ def test_a_frame_levelled_off_gives_the_window_its_walls_and_none_of_its_floor(m
   wrong way): the window gathers the walls alone; from a frame holding no
   floor, nothing."""
   walls = _corner_round(mi)
-  win = placing.Window(mi.grid, mi.pose[:2], placing.TYPICAL_HALF_M, float(mi.data.time), mi.walked_m)
+  win = placing.Window(mi.grid, mi.pose[:2], placing.TYPICAL_HALF_M, mi.walked_m)
   mi.placing, mi._frame_t = win, float(mi.data.time)
   mi._placing_step(_frame_of(walls, mi.pose, pitch_deg=2.5))
   assert len(win.points) >= 150 and _off_walls(win.points, walls).max() <= 0.05
-  win = placing.Window(mi.grid, mi.pose[:2], placing.TYPICAL_HALF_M, float(mi.data.time), mi.walked_m)
+  win = placing.Window(mi.grid, mi.pose[:2], placing.TYPICAL_HALF_M, mi.walked_m)
   mi.placing = win
   mi._placing_step(_frame_of(walls, mi.pose, floor=False))
   assert not len(win.points)
@@ -534,42 +658,206 @@ def test_a_fit_far_from_where_the_window_opened_moves_the_belief_to_the_truth(mi
   rot = np.array([[math.cos(a), -math.sin(a)], [math.sin(a), math.cos(a)]])
   off = belief - centre - rot @ (truth - centre)
   seen = (_seen(walls, (0.0, 0.0)) - centre) @ rot.T + centre + off
-  mi.placing = placing.Window(g, centre, placing.WIDE_HALF_M, float(mi.data.time), mi.walked_m)
+  mi.placing = placing.Window(g, centre, placing.WIDE_HALF_M, mi.walked_m)
   mi.placing.add(seen)
   mi._frame_t = float(mi.data.time)
+  mi._placing_step(np.zeros((0, 3)))
+  assert len(mi.placing.fixed) == 2, mi.placing_log[-1]
+  assert math.hypot(mi.pose[0] - truth[0], mi.pose[1] - truth[1]) <= 0.01, (mi.pose, truth)
+  # ...and so are the second look's, which moves it no further
+  mi.placing.walked0 = mi.walked_m - placing.AGAIN_M - 0.01
+  mi._frame_t += placing.FIT_EVERY_S
   mi._placing_step(np.zeros((0, 3)))
   assert mi.placing_log[-1]["why"] == "placed", mi.placing_log[-2:]
   assert math.hypot(mi.pose[0] - truth[0], mi.pose[1] - truth[1]) <= 0.01, (mi.pose, truth)
 
 
 def test_the_window_ends_at_its_bound_and_a_lost_map_ends_it(mi):
-  mi.placing = placing.Window(mi.grid, mi.pose[:2], placing.TYPICAL_HALF_M,
-                              float(mi.data.time) - placing.BOUND_S, mi.walked_m)
+  mi.placing = placing.Window(mi.grid, mi.pose[:2], placing.TYPICAL_HALF_M, mi.walked_m - placing.BOUND_M)
   mi._frame_t = float(mi.data.time)
   mi._placing_step(np.zeros((0, 3)))
   assert mi.placing is None and mi.placing_log[-1]["why"] == "bound"
-  mi.placing = placing.Window(mi.grid, mi.pose[:2], placing.TYPICAL_HALF_M, float(mi.data.time),
-                              mi.walked_m)
+  mi.placing = placing.Window(mi.grid, mi.pose[:2], placing.TYPICAL_HALF_M, mi.walked_m)
   mi.forget_map()
   assert mi.placing is None and mi.placing_log[-1]["why"] == "forgotten"
+
+
+@pytest.fixture
+def searched(mi, monkeypatch):
+  """A room's three walls in its map (`room`), the belief where the body
+  stands; `moved`, a long thing that stands 0.5 m before the east one and is
+  in no map, with a little clutter: fitted, that wall. And `begin(east,
+  half_m)`, the belief put `east` m off and a window opened round it, as it is
+  at first; `look(walls, walked, after)`, `after` s and `walked` m later a frame
+  of those, taken from where the body stands; `off()`, how far the belief is
+  off it."""
+  from types import SimpleNamespace as NS
+  x, y, th = at = mi.pose
+  east, north, west = (((x + 2.0, y - 3.0), (x + 2.0, y + 3.0)), ((x - 3.0, y + 3.0), (x + 2.0, y + 3.0)),
+                       ((x - 3.0, y - 3.0), (x - 3.0, y + 3.0)))
+  room = [east, north, west]
+  for (x0, y0), (x1, y1) in room:
+    for u in np.linspace(0.0, 1.0, 600):
+      ix, iy = mi.grid.world_to_cell(x0 + u * (x1 - x0), y0 + u * (y1 - y0))
+      mi.grid.grid[iy, ix] = 3.0
+  clutter = [((x - 1.2, y + v), (x - 0.2, y + v)) for v in (-0.5, 0.5)]
+  me = NS(mi=mi, room=room, east=[east], clutter=clutter, moved=[((x + 1.5, y - 3.0), (x + 1.5, y + 3.0)), *clutter],
+          off=lambda: (mi.pose[0] - x, mi.pose[1] - y))
+
+  def begin(east=0.0, half_m=placing.WIDE_HALF_M):
+    mi._set_pose(x + east, y, th)
+    mi.placing_log.clear()
+    for name, value in (("walked_m", 20.0), ("_walk_from", mi.pose), ("_walk_pose", mi.pose)):
+      monkeypatch.setattr(mi, name, value)
+    mi.placing = placing.Window(mi.grid, mi.pose[:2], half_m, mi.walked_m)
+    mi._placing_low, me.t = mi.low.copy(), float(mi.data.time)
+
+  def look(walls, walked=0.0, after=1.0):
+    me.t += after
+    mi.walked_m += walked
+    mi._frame_t = me.t
+    mi._placing_step(_frame_of(walls, at) if walls else np.zeros((0, 3)))
+    mi._count_walk()                           # ...as the frame's fold after it does
+  me.begin, me.look = begin, look
+  begin()
+  return me
+
+
+def test_no_time_ends_a_window_and_ten_metres_of_walk_do(searched, monkeypatch):
+  """⚠ A served robot up from a fall stands till its mind has answered, 307 to
+  672 s for the 8 that lived on, one wall before it and one way fixed: at 60 s
+  the clock closed each window there, for good."""
+  from pluggybot.humanoid import mission as hmission
+  mi = searched.mi
+  monkeypatch.setattr(hmission, "PLACING_LOG_MOST", 5)
+  for _ in range(7):
+    searched.look([*searched.east, *searched.clutter], after=100.0)
+  assert mi.placing is not None and len(mi.placing.fixed) == 1
+  assert [e["t"] for e in mi.placing_log] == pytest.approx([searched.t - 100.0 * k for k in range(4, -1, -1)], abs=0.01), \
+      "an instrument's list keeps the last"
+  searched.look([*searched.east, *searched.clutter], walked=placing.BOUND_M - 0.1)
+  assert mi.placing is not None
+  searched.look([*searched.east, *searched.clutter], walked=0.11)
+  assert mi.placing is None and mi.placing_log[-1]["why"] == "bound"
+
+
+@pytest.mark.parametrize("east, half_m", [(0.0, placing.WIDE_HALF_M), (0.3, placing.TYPICAL_HALF_M)], ids=["wide", "narrow"])
+def test_a_way_fixed_on_the_wrong_wall_is_put_right_by_the_second_look(searched, east, half_m):
+  """The first thing it sees fixes one way half a metre off, and a way fixed is
+  not judged again: the room itself, seen 2 m on, settles the other way alone.
+  ⚠ Both fixed so end nothing; 4 m on, all it saw is fitted from where the
+  window opened, and the belief comes back. ⚠ From there, never from where the
+  wrong wall has the belief: in the narrow one the truth lies past its reach."""
+  mi = searched.mi
+  searched.begin(east, half_m)
+  searched.look(searched.moved)
+  assert searched.off() == pytest.approx((0.5, 0.0), abs=0.051) and len(mi.placing.fixed) == 1
+  searched.look(searched.room, walked=2.0)
+  assert searched.off() == pytest.approx((0.5, 0.0), abs=0.051)
+  assert mi.placing is not None and len(mi.placing.fixed) == 2
+  fits = len(mi.placing_log)
+  searched.look(searched.room, walked=placing.AGAIN_M - 2.1)
+  assert mi.placing is not None and len(mi.placing_log) == fits, "nothing is left to fit till then"
+  searched.look(searched.room, walked=0.11)
+  assert searched.off() == pytest.approx((0.0, 0.0), abs=0.051)
+  assert mi.placing is None and [mi.placing_log[-1][k] for k in ("why", "fixed")] == ["placed", 2]
+
+
+@pytest.mark.parametrize("folded", [True, False], ids=["a frame folded before it", "its first frame"])
+def test_neither_the_fall_nor_a_fix_is_a_metre_of_the_windows_walk(mi, monkeypatch, folded):
+  """A typical fall turns the body 100 deg and its get-up moves it 0.7 m, 2 m as
+  a frame's fold counts a walk, and a fix moves the belief 0.3 m, here back the
+  way the get-up had moved it: so counted, the second look came 2 m early, at
+  half of what it is to have seen."""
+  walls = _corner_round(mi)
+  x, y, th = mi.pose
+  fell = (x, y, th + math.radians(100.0))
+  for name, value in (("walked_m", 5.0), ("_walk_from", fell), ("_walk_pose", fell)):
+    monkeypatch.setattr(mi, name, value)
+  mi._fallen_at = (float(mi.data.time) - 2.2, fell[2], -150.0)
+  mi._open_placing()
+  win, at = mi.placing, np.array(mi.pose[:2])
+  moved = at - (x, y)
+  truth = at - 0.3 * moved / np.hypot(*moved)
+  frame = _frame_of(walls, (*truth, th))
+  if folded:
+    mi._fold_map(frame)
+    assert mi.walked_m > 6.5 and abs(mi.walked_m - win.walked0) < 0.02
+  mi._frame_t = float(mi.data.time)
+  mi._placing_step(frame)
+  mi._fold_map(frame)
+  assert len(win.fixed) == 2 and math.dist(mi.pose[:2], truth) <= 0.051, "the premise: the fix"
+  assert mi.walked_m > 6.5 and abs(mi.walked_m - win.walked0) < 0.02
+  mi.odo.x += 1.0                                              # ...and one its legs walk is
+  mi._fold_map(frame)
+  assert mi.walked_m - win.walked0 == pytest.approx(1.0, abs=0.02)
+
+
+def test_the_second_look_settles_both_ways_at_once_or_moves_nothing(searched):
+  """One wall in view fixes the way to it, and would move the belief alone:
+  not taken, for a wrong wall fixes one way as well as the right one does. The
+  window goes on to its bound, and ends as it stands."""
+  mi = searched.mi
+  mi._set_pose(mi.pose[0] + 0.5, *mi.pose[1:])
+  mi._walk_from = mi._walk_pose = mi.pose
+  mi.placing.placed(np.array([0.5, 0.0]), [np.array([1.0, 0.0])])
+  for walked in (5.0, 1.0, 3.9):
+    searched.look([*searched.east, *searched.clutter], walked=walked)
+    assert searched.off() == pytest.approx((0.5, 0.0), abs=1e-9)
+    looks = [e for e in mi.placing_log if e["kind"] == "fit" and e["again"]]
+    assert [f for *_, f in looks[-1]["ways"]].count(True) == 1, "the premise: one way alone"
+    assert mi.placing is not None and len(mi.placing.fixed) == 1
+  searched.look([], walked=0.11)
+  assert mi.placing_log[-1]["why"] == "bound" and searched.off() == pytest.approx((0.5, 0.0), abs=1e-9)
+
+
+@pytest.mark.parametrize("saved_after", [2, 5], ids=["in the stand", "between 4 and 10 m"])
+def test_a_search_goes_on_through_a_restart_as_without_one(searched, saved_after):
+  """A restart falls into minutes of standing, or past the second look's first
+  metres: what it saw, where the window opened, the walk it opened at and what
+  its fixes moved ride the save, and every look after it is the same."""
+  mi, s = searched.mi, searched
+  one = [*s.east, *s.clutter]
+
+  def flown(saved=None):
+    s.begin(0.3, placing.TYPICAL_HALF_M)
+    out = []
+    for k, (walls, walked, after) in enumerate([
+        (s.moved, 0.0, 1.0), (s.moved, 0.0, 200.0), (s.moved, 0.0, 200.0), (one, 2.5, 5.0), (one, 3.0, 5.0),
+        (one, 0.5, 1.0), (s.room, 2.5, 5.0)], start=1):
+      s.look(walls, walked, after)
+      out.append((mi.pose, mi.placing is not None, {**mi.placing_log[-1], "t": 0.0}))
+      if k == saved:
+        assert mi.placing is not None, "the premise: open as it is saved"
+        state, arrays = mi.kept_state()
+        state, arrays = json.loads(json.dumps(state)), {k: np.array(v) for k, v in arrays.items()}
+        mi.placing, mi._placing_low, mi.walked_m = None, None, 0.0
+        mi._set_pose(0.0, 0.0, 0.0)
+        mi.restore_kept(state, arrays)
+    return out
+  want = flown()
+  assert s.off() == pytest.approx((0.0, 0.0), abs=0.051) and [o for _, o, _ in want] == [True] * 6 + [False]
+  assert want[0][0][0] - want[-1][0][0] == pytest.approx(0.5, abs=0.051), "the premise: put right at the last look"
+  assert flown(saved_after) == want
 
 
 def test_a_warp_ends_the_window_and_the_fall_it_read(mi, cams):
   """`HumanoidBody.start_at` (`unclip`'s warp keeps the map): the window's
   points were placed at the belief it was warped from."""
-  mi.placing = placing.Window(mi.grid, mi.pose[:2], placing.WIDE_HALF_M, float(mi.data.time),
-                              mi.walked_m)
+  mi.placing = placing.Window(mi.grid, mi.pose[:2], placing.WIDE_HALF_M, mi.walked_m)
   mi._fallen_at = (1.5, 0.25, -147.5)
+  mi._placing_low = mi.low.copy()
+  mi.low[2, 2] = 3.0                                           # ...laid in the window
   cams.start_at(*mi.true_pose())
   assert mi.placing is None and mi.placing_log[-1]["why"] == "warped"
-  assert mi._fallen_at is None
+  assert mi._fallen_at is None and not mi.low[2, 2]
 
 
 def test_an_open_window_and_the_fall_it_read_ride_a_restart(mi):
   walls = _corner_round(mi)
   x, y, th = mi.pose
   mi._fallen_at = (1.5, 0.25, -147.5)
-  mi.placing = placing.Window(mi.grid, (x + 0.1, y), placing.WIDE_HALF_M, 3.0, 1.25,
+  mi.placing = placing.Window(mi.grid, (x + 0.1, y), placing.WIDE_HALF_M, 1.25,
                               fixed=[(1.0, 0.0)], last_fit_t=4.0)
   mi.placing.add(_seen(walls, (0.1, 0.0))[:400])
   mi.placing.placed(np.array([0.30, -0.20]), [])
@@ -577,7 +865,11 @@ def test_an_open_window_and_the_fall_it_read_ride_a_restart(mi):
   fall_left = np.zeros_like(mi.low)
   fall_left[0, 0] = 3.0
   mi._placing_low = fall_left.copy()
+  mi.low[...] = fall_left
+  mi.low[5, 5] = 4.0                                           # ...a wall in view, laid in the window
   state, arrays = mi.kept_state()
+  arrays = {k: np.array(v) for k, v in arrays.items()}         # ...as a file holds them
+  mi.low[...] = 0.0
   want = mi.placing.kept_state()
   mi.placing, mi._fallen_at, mi._placing_low = None, None, None
   mi.restore_kept(state, arrays)
@@ -589,6 +881,11 @@ def test_an_open_window_and_the_fall_it_read_ride_a_restart(mi):
   # where the belief has since moved it
   assert (mi.placing.ix0, mi.placing.iy0) == (was.ix0, was.iy0)
   assert np.array_equal(mi.placing.field, was.field)
+  # ...and at its close, the walls it laid for the front stop go as they do
+  # without a restart
+  assert mi.low[5, 5] == 4.0
+  mi._close_placing("placed")
+  assert np.array_equal(mi.low, fall_left)
 
 
 def test_a_station_look_that_agrees_with_the_belief_closes_the_window():

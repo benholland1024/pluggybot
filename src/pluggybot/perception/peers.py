@@ -78,8 +78,9 @@ TRACK_KEEP_M, TRACK_KEEP_S = 0.5, 2.0
 SHAPES = ("standing", "lying", "either")
 #: ⚠ A body with a point this few columns from the picture's left or right
 #: edge is CUT by it, and teaches no offset (`HumanoidMission._found_peers`)
-#: unless this robot's own belief is still being placed after its fall (178 of
-#: the 295 teaches there were cut, and 117 put the place nearer its robot):
+#: unless this robot's own belief is young after its fall
+#: (`placing.Window.young`; 178 of the 295 teaches in windows of 60 s at most
+#: were cut, and 117 put the place nearer its robot):
 #: only its inner side is in the picture, and its middle lies on that side,
 #: toward the picture's middle. B50's near-spot flights, sightings under 1.2
 #: m: wholly in view (266), the place at most 0.07 m off across the line to
@@ -241,8 +242,8 @@ WORD_JUMP_M = 0.3
 BELIEF_JUMP_M, BELIEF_JUMP_RAD = 0.10, math.radians(3.0)
 #: ⚠ A BODY'S WIDTH (`body.SEAT_HELD_M`): a body found farther than this from
 #: where a TAUGHT track places it teaches that track nothing, unless the track
-#: is loose or this robot's own belief is still being placed after a fall
-#: (`mission.placing`); one holding the place taught drops the offset
+#: is loose or this robot's own belief is young after a fall
+#: (`placing.Window.young`); one holding the place taught drops the offset
 #: (`PeerTrack.held_still`; `HumanoidMission._found_peers`). Unbarred, one
 #: frame named a station's charger box, inside the gate round a robot out of
 #: view, for that robot and moved its place 0.79 m, to 0.95 m off it: the

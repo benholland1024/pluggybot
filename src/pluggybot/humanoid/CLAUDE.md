@@ -442,8 +442,10 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   alone plans (`_planned`; `clear_way` and `plans` answer alike): either turns
   what it holds over (8 flights that swapped, 8 lost). Never a charge's. ⚠ What
   sets the hand's turn otherwise clears the bit (a new way to set it must), but
-  a carry at the side does not, and an empty hand's reach stopped on its way out
-  keeps it only where the hand reads nearer that reach's turn (`_came_round`).
+  a carry at the side does not, nor a get-up with the jaws still shut on the
+  thing (with `shut_at` and `raised`, `_stood_up`), and an empty hand's reach
+  stopped on its way out keeps it only where the hand reads nearer that reach's
+  turn (`_came_round`).
   `Reach.halves` counts, and decides nothing: `swapped` and `fellBack` say what an
   arm did and read 0 now, the refusals `swapRefused` and `turnBackRefused`, and
   `reasonKept` and `askedKept` an answer that leaves the other grip out: with

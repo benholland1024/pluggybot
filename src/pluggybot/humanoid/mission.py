@@ -492,6 +492,9 @@ DEPTH_PERIOD = 0.2
 #: The judge's casts kept for an instrument to read (`HumanoidMission.
 #: judge_log`): an hour of them at the LIDAR's 10 Hz.
 JUDGE_KEPT = 36_000
+#: ...and the placing window's entries (`HumanoidMission.placing_log`), one a
+#: fit, a second at the most: the last hour's of a stand with one open.
+PLACING_LOG_MOST = 3_600
 #: A turn the walls make of the belief's heading this large or larger is a
 #: belief event (#837, cameras only): every frame's would be five rows a
 #: second, and the gyro's offset alone turns it a degree in 20-60 s.
@@ -1655,6 +1658,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: ...and the planner's layer as the fall left it, put back as the
     #: window closes (`_close_placing`)
     self._placing_low: np.ndarray | None = None
+    #: ...and what its legs counted as it hung by an arm (`_hangs`), summed, m,
+    #: since its place was last put right or searched: `placing.HUNG_M` of it
+    #: opens a window too (`_open_hung`)
+    self.hung_by = np.zeros(2)
     self._build_drivers(stand, walk)
     self._odo_every = max(1, round(self.ODO_S / model.opt.timestep))
     self._steps = 0
@@ -1974,7 +1981,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     """Stood again: the legs back to the standing policy at the stand, the
     arms to a fresh reach from where they hang, the grippers as they were
     asked (no policy drives them; built afresh, a shut gripper read as
-    never shut, #520) -- and, as at boot, its height the stand's over the
+    never shut, #520), what one still holds held as it was taken (`half`,
+    `shut_at`, `raised`) -- and, as at boot, its height the stand's over the
     ground it stands on, its planted foot read afresh (its odometry held
     through the get-up, `_after_physics`), the ground's map laid anew. ⚠
     Kept through a fall down the flight, the height was 0.41 m off at the
@@ -1985,7 +1993,17 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     self.stand.ask(0.0, 0.0)
     grippers, halves, outs = self.reach.grippers, self.reach.halves, self.reach.full_outs
     turned = self.reach.homes_turned
+    # ...and a thing the jaws are still shut on is held as it was taken: half
+    # a turn round (forgotten, the next reach turned it over), come away, shut
+    # at that height. ⚠ `held` reads here as the fall began (no gripper is
+    # sampled through a get-up): of a thing that fell out, the first tick ends
+    # the height and `raised` (`Reach._grips_held`), and `half` is read only
+    # beside `held`
+    kept = {s: (self.reach.half[s], self.reach.shut_at[s], self.reach.raised[s])
+            for s, g in grippers.items() if g.held()}
     self.reach = Reach(self.model, self.data, self.stand, prefix=self.handle.prefix, key=key)
+    for s, (half, shut_at, raised) in kept.items():
+      self.reach.half[s], self.reach.shut_at[s], self.reach.raised[s] = half, shut_at, raised
     self.reach.halves, self.reach.full_outs = halves, outs
     self.reach.homes_turned = turned
     self.reach.trunk_view = self.trunk_seen
@@ -2013,10 +2031,11 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     off its IMU: the seconds since the count, the gyro's turn, the lean at the
     count), and a window opened round where that puts it -- the typical's
     narrow, any other's wide round where the fall began -- in which its frames are fitted
-    to the map the fall left, and none laid in, until both ways are fixed, a
+    to the map the fall left, and none laid in, until its second look places it, a
     station fixes it, or the bound (`_placing_step`); none where that map
     holds too little wall round it to fit (`placing.MIN_ON_WALLS`). A second
     fall closes one open and opens it afresh."""
+    hung = math.hypot(*self.hung_by) >= placing.HUNG_M
     self._close_placing("fell")
     t, (x, y, th) = float(self.data.time), self.pose
     fell = self._fallen_at
@@ -2031,21 +2050,58 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     if kind:
       # ...the get-up's own move, as the legs' count is the walk's: no look
       self._set_pose(x + dx, y + dy, th)
-      x, y = x + dx, y + dy
+    # ...wide too where it had hung by an arm before it fell
+    self._open_window(entry, placing.TYPICAL_HALF_M if kind and not hung else placing.WIDE_HALF_M)
+
+  def _hangs(self) -> bool:
+    """With no LIDAR, whether it hangs by an arm: its legs walking, an arm's way
+    home stopped by what holds it (`Reach.held`), and its trunk pulled off the
+    posture its legs hold, further than its map is laid at (`maps`). Its legs
+    step on there and are counted, the body with them or not, and its belief
+    takes none of it (`_after_physics`). ⚠ An arm held with the trunk upright
+    pulls on nothing: that walk is any other's."""
+    return (self.sensors != "lidar" and self.legs == "walk"
+            and any(self.reach.held(s) for s in hm.SIDES) and not self.maps())
+
+  def _open_hung(self) -> None:
+    """UPRIGHT AGAIN AFTER HANGING BY AN ARM (C148; SimNotes, "Hung by an arm"),
+    at its first level picture and before that is laid anywhere: its legs
+    counted `placing.HUNG_M` or more that its body did not walk, and nothing
+    else takes that back. So its place is searched as after a fall that is not
+    typical, wide, round where the belief stands. A window open already goes:
+    its pictures are from before the pull."""
+    hung = math.hypot(*self.hung_by)
+    self._close_placing("hung")
+    x, y, _ = self.pose
+    self._open_window({"t": round(float(self.data.time), 3), "kind": "open", "hungM": round(hung, 3),
+                       "before": [round(x, 4), round(y, 4)],
+                       "truth": [round(v, 4) for v in self.true_pose()[:2]]}, placing.WIDE_HALF_M)
+
+  def _open_window(self, entry: dict, half_m: float) -> None:
+    """A window `half_m` wide either side of the belief as it stands, `entry` its
+    line in the log; none over a map with too little wall there to fit."""
+    x, y, _ = self.pose
     entry["after"] = [round(x, 4), round(y, 4)]
-    win = placing.Window(self.grid, (x, y), placing.TYPICAL_HALF_M if kind else placing.WIDE_HALF_M,
-                         t, self.walked_m)
+    win = placing.Window(self.grid, (x, y), half_m, self._walked_here(), t0=float(self.data.time))
     entry["walls"] = win.walls
     self.placing_log.append(entry)
     self.placing = win if win.walls >= placing.MIN_ON_WALLS else None
     self._placing_low = None if self.placing is None else self.low.copy()
 
+  def _walked_here(self) -> float:
+    """`walked_m` as the next frame's fold has it with the belief where it is
+    (`_count_walk`): a window's metres begin there, and a fit's move of the
+    belief moves where they began. ⚠ Counted from `walked_m` itself, the fall's
+    turn and the get-up's move were 2 m of its walk."""
+    gone = 0.0 if self._walk_from is None else walk_between(self._walk_from, self.pose)
+    return self.walked_m + (gone if gone > WALK_GRAIN_M else 0.0)
+
   def _placing_step(self, points: np.ndarray) -> None:
-    """A level frame's wall points into the open window, at the belief; a
-    fit once in `FIT_EVERY_S`, the belief moved along the ways it fixes (a
-    `relocated` belief event, as the LIDAR's matcher's), a narrow window
-    widened where its best lands on its edge, and the window closed once
-    both ways are fixed or at its bound."""
+    """A level frame's wall points into the open window, at the belief; once
+    in `FIT_EVERY_S` a fit (`_placing_look`), which moves the belief along each
+    way it fixes, and from `placing.AGAIN_M` of walk on the second look before
+    it, which ends the window as it is taken; else the bound does. ⚠ BOTH WAYS
+    FIXED BEFORE THAT END NO WINDOW: the first walls seen fixed them."""
     win, t = self.placing, float(self._frame_t)
     x, y, th = self.pose
     # ...above the frame's own floor (`placing.above_floor`): above the IMU's
@@ -2054,37 +2110,67 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     if len(wall):
       c, s = math.cos(th), math.sin(th)
       win.add(np.stack([x + c * wall[:, 0] - s * wall[:, 1], y + s * wall[:, 0] + c * wall[:, 1]], axis=1))
+    placed = False
     if win.due(t):
-      half = win.half_m
-      fit = win.fit(t, about=(x, y))
-      if fit is not None:
-        d = fit.correction()
-        fixed = [e for e, _, _, f in fit.ways if f]
-        if fixed:
-          self._set_pose(x + float(d[0]), y + float(d[1]), th)
-          win.placed(d, fixed)
-          self.belief_event("relocated", (x, y, th), inliers=int(fit.n))
-        elif fit.edge and win.half_m < placing.WIDE_HALF_M:
-          win.widen()
-        self.placing_log.append({
-          "t": round(t, 3), "kind": "fit", "n": int(fit.n), "score": round(float(fit.score), 4),
-          "edge": bool(fit.edge), "halfM": half, "widened": win.half_m > half,
-          "offset": [round(float(v), 3) for v in fit.offset], "turnDeg": round(math.degrees(fit.turn), 2),
-          "ways": [[round(float(e[0]), 3), round(float(e[1]), 3), round(sd, 3), rival, f]
-                   for e, sd, rival, f in fit.ways],
-          "before": [round(x, 4), round(y, 4)], "after": [round(v, 4) for v in self.pose[:2]],
-          "truth": [round(v, 4) for v in self.true_pose()[:2]]})
-    if len(win.fixed) >= 2:
+      placed = win.again(self.walked_m) and self._placing_look(t, again=True)
+      if not placed and len(win.fixed) < 2:
+        self._placing_look(t)
+    if placed:
       self._close_placing("placed")
-    elif win.ends(t, self.walked_m):
+    elif win.ends(self.walked_m):
       self._close_placing("bound")
+
+  def _placing_look(self, t: float, again: bool = False) -> bool:
+    """One fit of the open window, and the belief moved along the ways it
+    fixes (a `relocated` belief event, as the LIDAR's matcher's): whether it
+    fixed any. `again`: the second look (`placing.AGAIN_M`), the belief put
+    where it lies from where the window opened, ⚠ both ways at once or not at
+    all. A narrow window whose best lies on its edge widens."""
+    win, half = self.placing, self.placing.half_m
+    x, y, th = self.pose
+    fit = win.fit(t, about=(x, y), again=again)
+    if fit is None:
+      return False
+    fixed = [e for e, _, _, f in fit.ways if f]
+    if again and len(fixed) < 2:
+      fixed = []
+    if fixed:
+      d = fit.correction()
+      if again:
+        d, win.fixed = d - win.moved, []
+      walked = self._walked_here()
+      self._set_pose(x + float(d[0]), y + float(d[1]), th)
+      win.placed(d, fixed)
+      win.walked0 += self._walked_here() - walked        # ...a jump is no metre walked
+      # ⚠ ...and what the window laid at the belief as it was goes: beside the
+      # way no floor point clears it, and no plan sees it (`_plan_low`)
+      if self._placing_low is not None and np.abs(d).max() > self.grid.resolution / 2:
+        self.low[...] = self._placing_low
+      self.belief_event("relocated", (x, y, th), inliers=int(fit.n))
+    elif fit.edge and win.half_m < placing.WIDE_HALF_M:
+      win.widen()
+    self.placing_log.append({
+      "t": round(t, 3), "kind": "fit", "again": again, "n": int(fit.n), "score": round(float(fit.score), 4),
+      "edge": bool(fit.edge), "halfM": half, "widened": win.half_m > half,
+      "offset": [round(float(v), 3) for v in fit.offset], "turnDeg": round(math.degrees(fit.turn), 2),
+      "ways": [[round(float(e[0]), 3), round(float(e[1]), 3), round(sd, 3), rival, f]
+               for e, sd, rival, f in fit.ways],
+      "before": [round(x, 4), round(y, 4)], "after": [round(v, 4) for v in self.pose[:2]],
+      "truth": [round(v, 4) for v in self.true_pose()[:2]]})
+    # ...an instrument's list, bounded: a stand of hours fits once a second
+    del self.placing_log[:-PLACING_LOG_MOST]
+    return bool(fixed)
 
   def _close_placing(self, why: str) -> None:
     """The window closed: its frames laid in again from the next -- and the
     planner's layer, which the front stop reads, laid through it at the
     belief the get-up moved, put back as the fall left it (`_placing_low`):
     a line it laid 0.30 m off a wall, and the wall laid again after the fit,
-    walled a robot in past the halo escape (c73-headfall)."""
+    walled a robot in past the halo escape (c73-headfall). ⚠ And, window or
+    none, what it counted as it hung (`_open_hung`) is forgotten with its place
+    put right or its search begun afresh; at the bound it is not: nobody has."""
+    if why != "bound":
+      self.hung_by[:] = 0.0
     if self.placing is None:
       return
     self.placing_log.append({"t": round(float(self.data.time), 3), "kind": "close", "why": why,
@@ -2127,7 +2213,15 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     if self._steps % self._odo_every == 0:
       if self.legs != "getup":
         q, _, tau = self.stand.joints.read(self.data)
+        was = self.odo.x, self.odo.y
         self.odo.step(q, self.stand.trunk.gravity(), tau)
+        if self._hangs():
+          # ...taken back, as its place put right by what holds it: the belief
+          # stays, and a walk ends "stalled" on it (`STAGNATION_S`)
+          dx, dy = self.odo.x - was[0], self.odo.y - was[1]
+          self.hung_by += (dx, dy)
+          self.odo.correct(*was, self.odo.yaw)
+          self._no_jump(-dx, -dy)
       self._leave_ended_turn(self._read_planted())
     if self.head is not None:
       self.head.step()
@@ -2979,6 +3073,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       # ...and a placing window, open or none, and what its IMU read of the
       # last fall, which decide the get-up's move and every fit
       kept["fallenAt"] = None if self._fallen_at is None else list(self._fallen_at)
+      kept["hungBy"] = [float(v) for v in self.hung_by]
       if self.placing is not None:
         kept["placing"], more = self.placing.kept_state()
         state[1].update(more)
@@ -3110,6 +3205,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       fell = state.get("fallenAt")
       self._fallen_at = None if fell is None else (float(fell[0]), float(fell[1]),
                                                    None if fell[2] is None else float(fell[2]))
+      # ...and one from before it was counted: none
+      self.hung_by[:] = state.get("hungBy", (0.0, 0.0))
       # ...a save with no eye, or from before it: the first capture at once
       if self.eye is not None:
         self.eye.restore_kept(state.get("eye"))
@@ -3504,6 +3601,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     low = points if drop is None else _held_out(points, (drop[0], HELD_LOW_M))
     if self.walls is not None:
       self._walls_turn(low)
+    if math.hypot(*self.hung_by) >= placing.HUNG_M:
+      self._open_hung()
     self._fold_low(low)
     if self.placing is not None:
       self._placing_step(low)
@@ -3538,7 +3637,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     a FRESH wall of its map (`FRESH_M`), or another robot's points in this
     frame, inside the LIDAR's box (`in_front`: `FRONT_STOP_RANGE` ahead of
     the pelvis, `FRONT_HALF_M` either side). ⚠ The map's walls too: the
-    layer is kept off them (`_walls`), and read alone it let the left hand
+    layer is kept off them (`_walls`; not in a placing window, `_fold_low`),
+    and read alone it let the left hand
     into a door's jamb and a table's edge, the box holding the map's wall
     0.4-0.8 s before. ⚠ Never an old wall, which a doubting plan crosses.
     ⚠ Ahead alone, as the LIDAR's: the back-off walks backwards unlooked."""
@@ -3635,16 +3735,16 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     keeps its offset searches the widest gate and is taught by one frame
     (`PeerTrack.saw`). ⚠ Any other taught track is never taught by a body
     farther from its place than a body's width (`RETEACH_JUMP_M`, counted in
-    `peer_far`; that body is kept off the map unseen), unless this robot's
-    own belief is still being placed after its fall (`placing`); one holding
+    `peer_far`; that body is kept off the map unseen), unless this robot's own
+    belief is YOUNG after its fall (`placing.Window.young`); one holding
     the place that track was taught at while its word walked,
     `REANCHOR_FRAMES` running, drops its offset (`PeerTrack.held_still`,
     counted in `peer_still`: the lesson was a thing). ⚠ A body cut by the
     picture's side edge (`peers.EDGE_COLS`, counted in `peer_cut`) teaches no
     offset -- no first sighting, no loose track, no taught one -- and keeps a
     taught track fresh (`PeerTrack.seen`): its middle lies on the side in
-    view; but not while `placing` either -- ⚠ save that one cut blob never
-    re-anchors a robot unaccounted, `placing` or not (an offset made anew off
+    view; but not while its belief is young either -- ⚠ save that one cut blob
+    never re-anchors a robot unaccounted, young or not (an offset made anew off
     floor merely measured free; in B50's flights it cost the window's first
     lesson one frame, 6 times). ⚠ What is kept off
     the map unseen goes to the drive with root "": two bodies alike in one
@@ -3669,6 +3769,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       return x + c * px - s * py, y + s * px + c * py
 
     learn = not quiet and self.legs != "getup" and self.level()
+    young = self.placing is not None and self.placing.young(t)
     pts = frame.points
     cols, width = columns(frame.z, len(pts)), frame.z.shape[-1]
     taken = np.zeros(len(pts), bool)
@@ -3719,15 +3820,15 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       else:
         at = on_map(*got[0])
         # ...but never by a body a body's width from where a taught track places
-        # it (`RETEACH_JUMP_M`), unless loose or this robot's own belief is still
-        # being placed after its fall (`placing`); one holding the place the
+        # it (`RETEACH_JUMP_M`), unless loose or this robot's own belief is
+        # `young` after its fall; one holding the place the
         # track was taught at while its word walked shows the lesson was a
         # thing, and the offset goes
-        far = (track.at is not None and not track.loose and self.placing is None
+        far = (track.at is not None and not track.loose and not young
                and math.dist(at, (gx, gy)) > RETEACH_JUMP_M)
         # ...nor by a body cut by the picture's side edge (`peers.EDGE_COLS`),
-        # unless this robot's own belief is still being placed after its fall
-        edge = not far and self.placing is None and cut(cols, width, free[got[1]])
+        # unless this robot's own belief is young
+        edge = not far and not young and cut(cols, width, free[got[1]])
         self.peer_far += 1 if far and not quiet else 0
         self.peer_cut += 1 if edge and not quiet else 0
         if far and learn and track.held_still(t, at, kc.word):
@@ -3823,9 +3924,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     it never moved is the flight without it, to the last digit.
 
     ⚠ The stand is over, and its faces dropped, at a step asked, off its feet
-    (`maps`), while it is being placed after a fall (`placing`), and where
-    anything else moves its place (a station's fix, a stand-up:
-    `odo.corrected`). With its plug in its place is its station's: its dock
+    (`maps`), and where anything else moves its place (a station's fix, a
+    placing window's, a stand-up: `odo.corrected`) -- ⚠ never for a placing
+    window being open: it reads no map, and a robot up from a fall stands for
+    minutes with one. With its plug in its place is its station's: its dock
     and its unplug read the creep of a charge by it (`HumanoidBody._fix_at`),
     and nothing is held. ⚠ What the last look read and left, up to two
     thirds of the slide it saw, is let go with the faces, and what the body
@@ -3835,13 +3937,14 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     if self._frame_t <= hold.read_t:
       return
     hold.read_t = float(self._frame_t)
-    if self.placing is not None and self.placing.ends(hold.read_t, self.walked_m):
-      # ...a window's end too: read where its frames are fitted alone, it
-      # stood open all through a hand's work, which books no step
+    if self.placing is not None and self.placing.ends(self.walked_m):
+      # ...a window's end too: read where its frames are fitted alone, a walk
+      # whose last look passed it left it open all through a hand's work,
+      # which books no step
       self._close_placing("bound")
     t = float(self.data.time)
     if (t - self.last_motion_t < facehold.STOOD_S or not self.maps()
-        or self.placing is not None or self.plugged_in()):
+        or self.plugged_in()):
       hold.drop()
       return
     hold.of(self._stand_key())
@@ -3872,10 +3975,12 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     it (`KNEE_JUMP_M`, `peers.BELIEF_JUMP_M`), and a hand's pulls read none of
     them: past 10 cm in one stand its trunk was judged against nothing for
     two minutes (#763). So what each last read moves too, and a jump from
-    elsewhere is as far off as it was. ⚠ Never the move left out of
-    `odo.corrected`, as a heading's run-on is (`_walls_turn`): what the legs
-    alone walked is the belief less that sum (`HumanoidBody.reckoned`,
-    `_held_routine`), and would read the hold's move as a step."""
+    elsewhere is as far off as it was -- nor is the count taken back as it hangs
+    by an arm (`_hangs`) one, the body and what it saw being where they were. ⚠
+    Never the move left out of `odo.corrected`, as a heading's run-on is
+    (`_walls_turn`): what the legs alone walked is the belief less that sum
+    (`HumanoidBody.reckoned`, `_held_routine`), and would read the hold's move
+    as a step."""
     for memory in (self.knee, self.swing, self.seen_floor):
       if memory.seen is not None:
         memory.seen = memory.seen + (dx, dy, 0.0)
@@ -3995,7 +4100,12 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       held = np.unique(iy[refused] * cols + ix[refused])
       self.low.flat[held] = np.maximum(self.low.flat[held], 0.0)
     if len(cells):
-      cells = cells[~self._walls().flat[cells]]
+      # ⚠ ...BUT IN A PLACING WINDOW A WALL OF THE MAP STAYS IN THE LAYER: no
+      # frame stamps one hit then (`_fold_map`), so after `FRESH_M` of walk
+      # the one in full view is old, which the front stop leaves out. No plan
+      # reads what the window lays (`_plan_low`)
+      if self.placing is None:
+        cells = cells[~self._walls().flat[cells]]
       self.low.flat[cells] += LOW_HIT
     # ...the cells it moved alone, as a whole clip would (#755: the layer's whole pass was ~0.7 ms a
     # frame on the served house's grid)

@@ -82,12 +82,44 @@ MAX_POINTS = 4000
 #: only over a field holding as many wall cells: with fewer it ends at its
 #: bound, the map held for nothing (`HumanoidMission._open_placing`).
 MIN_ON_WALLS = 50.0
+#: ...AND THE LEAST SHARE of its points there, its score, at every fit: a window
+#: that has stood and walked holds 500-1500 points, and by the count alone one in
+#: ten fixed a way. MEASURED by geometry (r2_fall's review, C148): over a map of
+#: 72-215 wall cells, none within 3 m, a belief 0.1-0.3 m off went 1.3-1.7 m off
+#: in 5 of 63 tries, the highest wrong share 0.16; the lowest right one, of 177
+#: second looks, 0.33. ⚠ Held to the second look alone it is not enough: refused
+#: there, a first fit made the same move in 3 of the 5.
+MIN_SHARE = 0.25
 #: A fit at most once in this, s (one is ~10-30 ms: nine FFT correlations).
 FIT_EVERY_S = 1.0
-#: THE BOUND: a window not fixed in both ways by this much walk, m, or time,
-#: s, is closed and the map laid again as before.
+#: THE BOUND: a window not placed by this much walk, m, is closed and the map
+#: laid again as before. ⚠ METRES, NEVER A CLOCK (C148): a served robot up from
+#: a fall stands and waits for its mind -- the 8 that lived on stood 307-672 s
+#: before their first step -- and one spot shows it one view: 60 s ended every
+#: window there, one way fixed or none, the belief 0.3-1.1 m off for 11-21 min.
 BOUND_M = 10.0
-BOUND_S = 60.0
+#: THE SECOND LOOK (`Window.fit`'s `again`): from this much walk on, m, all the
+#: window's points are fitted once more from where it opened, as if no way had
+#: been fixed, and a fit that fixes both ways at once is taken, the window's
+#: end. ⚠ Until then a way the first walls fixed is never judged again, and the
+#: longer one view is looked at the oftener it is the wrong wall. MEASURED by
+#: geometry on 53 falls drawn for it, 300 s of standing first, over 0.30 m off
+#: the robot's own map after its walk: 15 without it, 8 with it (26 at the
+#: clock's end, 23 never placed); of 21 good to 0.15 m, 7 and 1 made so.
+AGAIN_M = 4.0
+#: ...ITS BELIEF IS YOUNG for this long from the open, s, or until both ways are
+#: fixed (`Window.young`): only so long is the other robot's track taught by any
+#: body (`HumanoidMission._found_peers`: the offset kept is the worse error under
+#: a belief off by a fall). Never for the whole window: it stands open till its
+#: robot has walked, however long that stands, and furniture would teach the track.
+YOUNG_S = 60.0
+#: ...AND UPRIGHT AGAIN AFTER HANGING BY AN ARM (`HumanoidMission._hangs`,
+#: `_open_hung`; C148): what its legs counted as something held an arm and the
+#: trunk hung off it, summed, m, from which its place is searched as after a fall
+#: that is not typical. MEASURED on the one hang of two camera days: 0.19 m at
+#: 10 s, 0.24 at 12, 0.30 at 14, the belief 0.13, 0.18 and 0.25 m off by then,
+#: and 1.5 m after 75 s, for good.
+HUNG_M = 0.30
 #: The field's reach past the window, m: a D435 wall point lies within ~4 m
 #: of the eye.
 FIELD_PAST_M = 5.0
@@ -179,15 +211,15 @@ class Window:
   (`fixed`: unit vectors), searched `half_m` either side of `centre`, the
   belief as the window opened, moved with each fix."""
 
-  def __init__(self, grid, centre, half_m: float, t: float, walked_m: float,
+  def __init__(self, grid, centre, half_m: float, walked_m: float,
                fixed: list | None = None, last_fit_t: float | None = None,
-               field_at=None) -> None:
+               field_at=None, t0: float = 0.0) -> None:
     self.grid = grid
     self.centre = np.array(centre, dtype=float)
     #: ...where the field was laid out round (the centre at the open): kept,
     #: or a restore lays it out round a moved centre and fits otherwise
     self.field_at = np.array(centre if field_at is None else field_at, dtype=float)
-    self.half_m, self.t0, self.walked0 = float(half_m), float(t), float(walked_m)
+    self.half_m, self.walked0, self.t0 = float(half_m), float(walked_m), float(t0)
     self.fixed = [np.asarray(e, dtype=float) for e in (fixed or [])]
     self.last_fit_t = last_fit_t
     self.points = np.zeros((0, 2))
@@ -240,17 +272,32 @@ class Window:
     self.half_m = WIDE_HALF_M
     self._field()
 
-  def ends(self, t: float, walked_m: float) -> bool:
+  @property
+  def moved(self) -> np.ndarray:
+    """What its fixes have moved the belief by since it opened."""
+    return self.centre - self.field_at
+
+  def again(self, walked_m: float) -> bool:
+    """Whether the second look is due (`AGAIN_M`)."""
+    return walked_m - self.walked0 >= AGAIN_M
+
+  def ends(self, walked_m: float) -> bool:
     """At the bound."""
-    return t - self.t0 >= BOUND_S or walked_m - self.walked0 >= BOUND_M
+    return walked_m - self.walked0 >= BOUND_M
+
+  def young(self, t: float) -> bool:
+    """Whether the belief is still as its fall left it (`YOUNG_S`)."""
+    return t - self.t0 < YOUNG_S and len(self.fixed) < 2
 
   def due(self, t: float) -> bool:
     return self.last_fit_t is None or t - self.last_fit_t >= FIT_EVERY_S - 1e-9
 
-  def fit(self, t: float, about=None) -> Fit | None:
+  def fit(self, t: float, about=None, again: bool = False) -> Fit | None:
     """The points against the field, its turns tried about `about`, where
     the belief stands (the centre if None), or None where there are too few
-    or no walls to fit them to."""
+    or no walls to fit them to. `again`: the second look (`AGAIN_M`), the
+    points where they would lie had no way been fixed since the window
+    opened, its offset from there, and both ways judged afresh."""
     self.last_fit_t = float(t)
     n = len(self.points)
     if n < MIN_POINTS or not self.walls:
@@ -266,6 +313,8 @@ class Window:
     # belief, 13 cm at 5 m and 1.5 deg
     pivot = self.centre if about is None else np.asarray(about, dtype=float)
     rel = self.points - pivot
+    if again:
+      pivot = pivot - self.moved
     for turn in np.arange(-HALF_RAD, HALF_RAD + 1e-12, STEP_RAD):
       c, s = math.cos(turn), math.sin(turn)
       q = np.stack([c * rel[:, 0] - s * rel[:, 1], s * rel[:, 0] + c * rel[:, 1]], axis=1) + pivot
@@ -286,9 +335,10 @@ class Window:
         best_s, best_turn = m, float(turn)
     if per is None or best_s <= 0.0:
       return None
-    return self._judge(per, best_s, best_turn, n, k, res)
+    return self._judge(per, best_s, best_turn, n, k, res, [] if again else self.fixed)
 
-  def _judge(self, per: np.ndarray, best: float, turn: float, n: int, k: int, res: float) -> Fit:
+  def _judge(self, per: np.ndarray, best: float, turn: float, n: int, k: int, res: float,
+             fixed: list) -> Fit:
     offs = (np.arange(2 * k + 1) - k) * res
     jy, jx = np.unravel_index(int(np.argmax(per)), per.shape)
     at = np.array([offs[jx], offs[jy]])
@@ -305,9 +355,9 @@ class Window:
         & (per >= RIVAL_SHARE * best)
     rivals = np.stack([gx[tops], gy[tops]], axis=1) - at
     rivals = rivals[np.hypot(rivals[:, 0], rivals[:, 1]) >= RIVAL_APART_M]
-    if self.fixed:
-      e = self.fixed[0]
-      axes = [np.array([-e[1], e[0]])] if len(self.fixed) == 1 else []
+    if fixed:
+      e = fixed[0]
+      axes = [np.array([-e[1], e[0]])] if len(fixed) == 1 else []
     else:
       _, vec = np.linalg.eigh(cov)
       axes = [vec[:, 0], vec[:, 1]]
@@ -320,7 +370,7 @@ class Window:
       sd = float(math.sqrt(max(float(e @ cov @ e), 0.0)))
       rival = bool(len(rivals) and np.any(np.abs(rivals @ e) > RIVAL_AXIS_M))
       ways.append((e, sd, rival, sd < TIGHT_SD_M and not rival and not edge
-                   and best * n >= MIN_ON_WALLS))
+                   and best * n >= MIN_ON_WALLS and best >= MIN_SHARE))
     return Fit(at, turn, best, n, ways, edge)
 
   def kept_state(self) -> tuple[dict, dict]:
@@ -332,7 +382,8 @@ class Window:
 
   @classmethod
   def from_kept(cls, grid, state: dict, arrays: dict) -> "Window":
-    w = cls(grid, state["centre"], state["halfM"], state["t0"], state["walked0"],
-            fixed=state["fixed"], last_fit_t=state["lastFitT"], field_at=state["fieldAt"])
+    w = cls(grid, state["centre"], state["halfM"], state["walked0"],
+            fixed=state["fixed"], last_fit_t=state["lastFitT"], field_at=state["fieldAt"],
+            t0=state["t0"])
     w.points = np.asarray(arrays["placingPoints"], dtype=float).reshape(-1, 2)
     return w

@@ -99,9 +99,8 @@ def test_a_frame_a_booked_look_has_read_is_not_read_again(stood):
 
 @pytest.mark.parametrize("no_stand", [
   lambda s, mp: setattr(s.mi, "last_motion_t", 9.8), lambda s, mp: mp.setattr(s.mi, "maps", lambda: False),
-  lambda s, mp: mp.setattr(s.mi, "placing", placing.Window(s.mi.grid, (0.0, 0.0), 1.0, 9.0, s.mi.walked_m)),
   lambda s, mp: mp.setattr(s.mi, "plugged_in", lambda: True)],
-  ids=["a step asked", "off its feet", "being placed", "plugged in"])
+  ids=["a step asked", "off its feet", "plugged in"])
 def test_only_as_it_stands(stood, monkeypatch, no_stand):
   no_stand(stood, monkeypatch)
   assert stood.look(10.0, ran=0.05) == pytest.approx(0.05) and stood.walls.counts == {}
@@ -291,15 +290,19 @@ def test_the_lidars_save_says_nothing_of_it():
 # ---- what a hand's work, which books no step, left unread ----------------------
 
 
-def test_a_placing_window_ends_at_its_bound_through_a_hands_work_too(stood):
-  """Its end was read where a booked look fits a frame to it, and there alone:
-  up from a fall and straight to a long reach, it stood open all through it,
-  and neither the heading nor the place was held."""
+def test_its_heading_is_held_through_a_hands_work_with_a_placing_window_open(stood):
+  """Up from a fall and straight to a long reach. ⚠ No length of it ends the
+  window: metres do, read here too, for the walk to the reach may pass them at
+  its last look, after the fit, and none is booked in the work. What the window
+  saw is not turned with the heading: laid before the gyro ran on."""
   mi = stood.mi
-  mi.placing = placing.Window(mi.grid, (0.0, 0.0), 1.0, 11.5 - placing.BOUND_S, mi.walked_m)
-  off = [stood.look(10.0 + k, ran=0.05) for k in range(4)]
-  assert off[:2] == pytest.approx([0.05, 0.10]), "being placed until then"
-  assert max(map(abs, off[2:])) < 0.05
+  mi.placing = placing.Window(mi.grid, (0.0, 0.0), 1.0, mi.walked_m)
+  mi.placing.add(np.array([[2.0, 0.0]]))
+  off = [stood.look(10.0 + 100.0 * k, ran=0.05) for k in range(8)]
+  assert max(map(abs, off)) < 0.05
+  assert mi.placing is not None and np.array_equal(mi.placing.points, [[2.0, 0.0]])
+  mi.placing.walked0 -= placing.BOUND_M
+  assert abs(stood.look(711.0, ran=0.05)) < 0.05
   assert mi.placing is None and mi.placing_log[-1]["why"] == "bound"
 
 
