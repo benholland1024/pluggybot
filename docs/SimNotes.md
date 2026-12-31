@@ -17677,11 +17677,12 @@ turns to the end nearer the goal, which is the wrong one. A walk that comes to
 the research building's fence with the gate's far post out of view is the same.
 
 **Who else prices a way, and pays no toll:** a search's order of places and the
-floor it takes for an address (`HumanoidPlaces`), the walk a station is chosen by
-and a guess's patience (`Navigator.walks_m`: at most a toll off the plan's own
-price), whether another robot cuts the way (`_route_cut_by_others`: a toll shuts
-nothing), an explore's next place (over seen floor alone). The way past a robot
-at rest and a step aside are plans, and pay it.
+floor it takes for an address (`HumanoidPlaces`), whether another robot cuts the
+way (`_route_cut_by_others`: a toll shuts nothing), an explore's next place (over
+seen floor alone). ⚠ `Navigator.walks_m`, by which a station is chosen and a
+guess's patience set, does not know the toll either: a walk past a wall's unseen
+end reads 2 m shorter there than its own plan counts it. The way past a robot at
+rest and a step aside are plans, and pay it.
 
 **What it costs.** 6.5 ms a plan beside 20 for the plan's own costs, one plan
 each 2 s of a walk. ⚠ `route` stops its first search at the straight line at the
