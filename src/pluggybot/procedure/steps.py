@@ -2203,8 +2203,8 @@ def run_verb(life, verb: Verb, args: dict, where: dict | None = None,
   test or not. ⚠ A hand a death stopped is halted where it is
   (`Body.stop_hand`: a reach, a carry or a pull, never an arm on its way
   home): closed, a pull went on pulling for a dead robot. Out, it holds a
-  save off until the stand-up, as a robot dead from a fall does
-  (`continuation.Keeper.busy`)."""
+  save off `HAND_OUT_S` at most (`continuation.Keeper._left_out`); a robot
+  dead from a fall does until the stand-up (`Keeper.busy`)."""
   before = getattr(life, "step_now", None)
   before_until = getattr(life, "step_until", None)
   aborting = bool(getattr(life, "aborting", False))
