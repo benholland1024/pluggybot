@@ -1160,7 +1160,8 @@ class HumanoidBody(Body):
   @property
   def working(self) -> bool:
     """A hand out (#559): its move is a routine's, which no file holds, so
-    a restart's save waits it out (`continuation.Keeper.busy`) -- but not
+    a restart's save waits it out (`continuation.Keeper.busy`; one left out
+    once its program is over, `HAND_OUT_S` at most) -- but not
     one carried at its side (#682), held there as a hanging arm is, its
     pose and its carry kept (`Reach.KEPT`): a carry lasts until a reach or a
     let-go, and saves held through it, a crash rolled the world back -- nor

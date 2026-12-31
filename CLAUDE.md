@@ -422,7 +422,9 @@ name you change, and read the rules it finds.
   (`Keeper.request_stop`); no periodic save mid stand-up or mid-move (a
   humanoid getting up is a policy part-way, one with a hand out is
   `Body.working`, one stepping aside is a walk no routine holds:
-  `Keeper.busy`), NEVER on a crash. ⚠ A stop waits for a LIVING body mid-move
+  `Keeper.busy`; ⚠ a hand LEFT OUT once its program is over holds it off
+  `HAND_OUT_S`, 120 s, at most: `Keeper._left_out`), NEVER on a crash.
+  ⚠ A stop waits for a LIVING body mid-move
   `STOP_WAIT_S` (5 s, wall, `Keeper.clock`) at most, and for one lying dead
   not at all (#804; Webserver.md): then it stops at the next step no death or
   stand-up landed in and the run's end saves the world as it stands — Docker
