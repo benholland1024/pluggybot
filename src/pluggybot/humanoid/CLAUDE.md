@@ -280,7 +280,9 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   it"): with the body off the stand (`_off_stand`: its height and its bow as its
   legs are shown them, less the trim; or its waist turned) and no other hand
   out, the ways to its rest are read on the body as it goes to the stand, on the
-  commands' clocks (⚠ not again where a press then ends that rise). ⚠ Straight
+  commands' clocks (⚠ once more, on the body as it stands, where a press or its
+  own toes then end that rise: `_home_again`, "A way home whose rise was stopped",
+  the row's `homesTurned`'s `again`). ⚠ Straight
   may dip 7 cm (`HOME_RISE_DIP_M`) the whole way where the arm sets off with the
   body as low or as bowed as a plan's least posture (`LEAST_POSTURE`), else
   `HOME_DIP_M`'s 1 cm. ⚠ The stand it goes to is posed as the stand, asked
@@ -521,8 +523,6 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   body backing off a load (`backing`, #699): stopped, it left the hand pressed.
   ⚠ The arm solved again off its stop (`_follow`) never goes without it. Rows
   count it (`risesStopped`).
-- ⚠ A procedure's pull of a hand that holds nothing takes no posture both bowed
-  deeper than the posture asked before it and turned other than toward square
 - ⚠ A procedure's plain move asks its posture for its END, and its look on the way
   for where the command IS (`Reach._held`): a posture found there ABOVE the one
   asked (higher or less bowed, neither lower nor more bowed) is not taken in the
@@ -530,6 +530,8 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   back up"): it is the one the body has just left. ⚠ Not only while the body is
   still coming: the next look, once it had come, found it again. ⚠ Never out of a
   posture a look asked, nor the loop's own moves. Rows tell each (`replansRefused`).
+- ⚠ A procedure's pull of a hand that holds nothing takes no posture both bowed
+  deeper than the posture asked before it and turned other than toward square
   from it (further round, or past square), at its ask and in its onward replans
   (#795, `Reach.pull`'s `deepest`, `_past_bound`; "A pull's bow out of a
   shelf"). ⚠ A deeper bow square, or turned back toward square, it takes:

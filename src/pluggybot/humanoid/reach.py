@@ -2292,6 +2292,9 @@ class Reach:
     self.homes_turned: dict = {"read": 0, "changed": 0, "ways": []}
     #: ...and, by side, what the last way home judged so tells, else None.
     self.turned: dict[str, dict | None] = {s: None for s in hm.SIDES}
+    #: ...and whether the way that arm is on was that judgment's, for a body
+    #: coming up beside it: judged again where that rise is ended (`_home_again`).
+    self.rise_home = {s: False for s in hm.SIDES}
     #: Whether the stand waits for an arm on its way home (`_go_home`, #693):
     #: asked once every arm is home or carried (`_update`).
     self.stand_home = False
@@ -2940,9 +2943,6 @@ class Reach:
     height, pitch = self.stand.goal - self.stand.posture
     return bool(pitch < -SETTLED[1] or (height > SETTLED[0] and pitch <= SETTLED[1]))
 
-  def _tell_held(self, dt: float) -> None:
-    """The ramps stood still this tick for a held trunk, told
-    (`on_trunk_held`): one record a time, the sim time it began, how long it
   def _back_up(self, side: str, st: dict, posture) -> bool:
     """Whether `posture`, found on a program's plain move for where its command
     IS, would stand the body up out of the one asked for the move's END, in the
@@ -2969,6 +2969,9 @@ class Reach:
                               "not": [round(float(v), 3) for v in posture]})
     return True
 
+  def _tell_held(self, dt: float) -> None:
+    """The ramps stood still this tick for a held trunk, told
+    (`on_trunk_held`): one record a time, the sim time it began, how long it
     has lasted, s, and `rise`, the whole rise's, s."""
     if self._held_told is None:
       self._held_told = {"t": round(float(self.d.time), 3), "s": 0.0, "rise": 0.0}
@@ -3108,10 +3111,11 @@ class Reach:
                             "phase": self.phase[s]})
 
   def _pressed_on(self) -> bool:
-    """Whether the posture held is one a press ended (`press_ended`) and an arm
-    that keeps no hand at work still pushes `TRUNK_PRESS_N` or more, up or down:
-    the body stands where it was ended, its trim too (`_trim`). Over by itself
-    the tick that arm reads less, or as another posture is asked."""
+    """Whether the posture held is one a press or the body's toes ended
+    (`press_ended`) and an arm that keeps no hand at work still pushes
+    `TRUNK_PRESS_N` or more, up or down: the body stands where it was ended, its
+    trim too (`_trim`). Over by itself the tick that arm reads less, or as another
+    posture is asked."""
     return self.press_ended is not None and any(
       self.phase[s] in TRUNK_PRESS_PHASES and abs(float(self.force[s][2])) >= TRUNK_PRESS_N
       for s in hm.SIDES)
@@ -3921,8 +3925,9 @@ class Reach:
     (`TRIM_RATE`), the waist turned to `waist`, rad, to the left positive --
     in place of a stand an arm's way home was keeping (`stand_home`), and one a
     press may end (`_press_stops`). The posture held asked again, as another
-    hand's next move asks it first (`posture_for`), is no other: one a press
-    ended stays so, its trim still while the arm presses on (`_pressed_on`)."""
+    hand's next move asks it first (`posture_for`), is no other: one a press or
+    the body's toes ended stays so, its trim still while the arm presses on
+    (`_pressed_on`)."""
     self.stand_home, self.posture_must = False, False
     if tuple(self.posture) != (height, pitch, waist):
       self.press_ended = None
@@ -4610,6 +4615,7 @@ class Reach:
         way, self.turned[side], self.kept[side] = judged[1], judged[3], None
     if self.turned[side] is not None:
       self._mark_turned(side, self.turned[side])
+    self.rise_home[side] = (self.turned[side] or {}).get("by") == "turning"
     if _same_way(way[1:], _side_way(side, way[0], way[-1])):
       # ...by the elbow's way (`_elbow_way`), told as it sets off
       self.hand_eased.setdefault("elbow", []).append([round(float(self.d.time), 3), side])
@@ -4639,6 +4645,22 @@ class Reach:
         self.stand_home = True
       else:
         self.hold_posture(0.0, 0.0)
+
+  def _home_again(self, side: str) -> None:
+    """An arm on a way home chosen for a body coming up beside it (`rise_home`),
+    that rise ended short by a press or by the body's own toes (`press_ended`):
+    its way judged again, once, from where its command is and on the body held as
+    it stands. ⚠ Gone on with, straight dipped up to 25 cm in front of the robot
+    under a trunk that came up no further (SimNotes, "A way home whose rise was
+    stopped"). Told in `homes_turned`: `again`, each as [sim s, side, the way]."""
+    self.rise_home[side] = False
+    q, to = self.q_cmd[side].copy(), self.home_to(side)
+    way = self._judged(side, q, to, out=False, poses=(None, (0.0, 0.0, 0.0)), beside=False)
+    took = ("straight" if _same_way(way, [to]) else
+            "side" if _same_way(way, _aside(side, q, to, False)) else "tucked")
+    self.homes[side] = [w.copy() for w in way]
+    self.q_to[side] = self.homes[side].pop(0)
+    self.homes_turned.setdefault("again", []).append([round(float(self.d.time), 3), side, took])
 
   def home(self, side: str) -> bool:
     """Whether an arm is home: its rest commanded, and every joint of it
@@ -5084,7 +5106,7 @@ class Reach:
           "drawn", "_rest_push", "_draw_wait", "rested", "stepping",
           "push_stopped", "from_push", "_drag", "_full", "touched", "tied", "pace", "_com_was", "half",
           "shut_at", "raised", "_held_down", "far_for", "_far_run",
-          "_trunk_push", "press_ended", "posture_must")
+          "_trunk_push", "press_ended", "posture_must", "rise_home")
 
   def kept_state(self) -> dict:
     return {"reach": {k: kept_value(getattr(self, k)) for k in self.KEPT},
@@ -5370,6 +5392,8 @@ class Reach:
         # ...and one decided reading light, whatever it found, withheld
         # nothing for a load
         st.pop("loaded", None)
+        if self._back_up(side, st, posture):
+          posture = None                         # ...its command is on its way into reach
         if posture is not None and tuple(posture) != tuple(self.posture):
           if st.get("open") and "began" not in st:
             st["began"] = self._standing_in()
@@ -5392,8 +5416,6 @@ class Reach:
         st.setdefault("began", self._standing_in())
         st.pop("held_here", None)
         self.hold_posture(*posture)
-        if self._back_up(side, st, posture):
-          posture = None                         # ...its command is on its way into reach
         st["postured"] = st["t"]
     if ep < WILD_M:
       self.q_cmd[side], self.miss[side] = q, ep
@@ -5763,6 +5785,9 @@ class Reach:
         elif phase == "rest" and self.homing[s]:
           # ...a way home is over once its drivers read it home, or held
           self._homed(s, dt)
+        elif phase == "home" and self.rise_home[s] and self.press_ended is not None:
+          # ...its body, that was to come up beside it, stopped on its way
+          self._home_again(s)
         there = self._joints(s, dt)
         if phase == "rest" and there and self._draw_wait[s] >= 0.0:
           # ...an arm drawn in, watched as a way home is (#798)
