@@ -19136,6 +19136,31 @@ under 0.20 m, 0.6-4 m out, fitted again on those within 0.03 m of the first
 of 5,223 in plain walking, and lost 0.06 % and 0.5 % of the real. The map,
 the walls' heading and the planner's layer still level by the IMU alone.
 
+## Hung by an arm (issue #837, lane C, C148)
+
+On a served camera day a robot's left hand caught on the stock cart it had worked
+at. Two withdraws and the walk's own way home left it there (`Reach.held`), and a
+walk may set off with an arm held. For 76 s the robot hung on that arm, its trunk 11
+to 31 deg over, stepping: in the first 10 s its body moved 0.08 m, and its legs went
+on being counted, 2.3 m by the time the hand came free. It stood 1.46 m off its
+place, its heading right, and nothing took that back. (A LIDAR's robot is told no
+sooner, for it matches no scan while it leans; but upright again its scans, matched
+wide, put it right.)
+
+So what its legs count as it hangs is summed (`HumanoidMission.hung_by`), and with
+0.30 m of it or more its place is searched at the first level picture, before that
+is laid anywhere, as after a fall that is not typical: wide, round where the belief
+stands, the map taking nothing in until 4 m have been walked. On that robot's own
+pictures the first fit took the 1.46 m to 0.16, its map being itself 0.11 m off
+there. What tells the hang is the three together: its legs walking, an arm held, its
+trunk over 12 deg off its posture, as it was in 98 % of the caught seconds and in
+none of the free ones; no other walk of four robots' days had them. An arm held
+lightly, the trunk upright, changes nothing: two such walks went as any other.
+
+It is the count that decides, not a clock: 10 s of the hang counted 0.19 m with the
+belief 0.13 m off, 12 s 0.24 and 0.18, 14 s 0.30 and 0.25. Held for less, the robot
+is off by no more than its own walls lie, and its map goes on.
+
 ## A station's fix keeps the camera robot's map (issue #837, lane C, C73)
 
 Under the LIDAR a dock's fix that moves the belief drops the map ("A

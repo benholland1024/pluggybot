@@ -1658,6 +1658,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: ...and the planner's layer as the fall left it, put back as the
     #: window closes (`_close_placing`)
     self._placing_low: np.ndarray | None = None
+    #: ...and what its legs counted as it hung by an arm (`_hangs`), summed, m,
+    #: since its place was last put right or searched: `placing.HUNG_M` of it
+    #: opens a window too (`_open_hung`)
+    self.hung_by = np.zeros(2)
     self._build_drivers(stand, walk)
     self._odo_every = max(1, round(self.ODO_S / model.opt.timestep))
     self._steps = 0
@@ -2031,6 +2035,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     station fixes it, or the bound (`_placing_step`); none where that map
     holds too little wall round it to fit (`placing.MIN_ON_WALLS`). A second
     fall closes one open and opens it afresh."""
+    hung = math.hypot(*self.hung_by) >= placing.HUNG_M
     self._close_placing("fell")
     t, (x, y, th) = float(self.data.time), self.pose
     fell = self._fallen_at
@@ -2045,10 +2050,38 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     if kind:
       # ...the get-up's own move, as the legs' count is the walk's: no look
       self._set_pose(x + dx, y + dy, th)
-      x, y = x + dx, y + dy
+    # ...wide too where it had hung by an arm before it fell
+    self._open_window(entry, placing.TYPICAL_HALF_M if kind and not hung else placing.WIDE_HALF_M)
+
+  def _hangs(self) -> bool:
+    """With no LIDAR, whether it hangs by an arm: its legs walking, an arm's way
+    home stopped by what holds it (`Reach.held`), and its trunk pulled off the
+    posture its legs hold, further than its map is laid at (`maps`). Its legs
+    step on there and are counted, the body with them or not. ⚠ An arm held
+    with the trunk upright pulls on nothing: that walk is any other's."""
+    return (self.sensors != "lidar" and self.legs == "walk"
+            and any(self.reach.held(s) for s in hm.SIDES) and not self.maps())
+
+  def _open_hung(self) -> None:
+    """UPRIGHT AGAIN AFTER HANGING BY AN ARM (C148; SimNotes, "Hung by an arm"),
+    at its first level picture and before that is laid anywhere: its legs
+    counted `placing.HUNG_M` or more that its body did not walk, and nothing
+    else takes that back. So its place is searched as after a fall that is not
+    typical, wide, round where the belief stands. A window open already goes:
+    its pictures are from before the pull."""
+    hung = math.hypot(*self.hung_by)
+    self._close_placing("hung")
+    x, y, _ = self.pose
+    self._open_window({"t": round(float(self.data.time), 3), "kind": "open", "hungM": round(hung, 3),
+                       "before": [round(x, 4), round(y, 4)],
+                       "truth": [round(v, 4) for v in self.true_pose()[:2]]}, placing.WIDE_HALF_M)
+
+  def _open_window(self, entry: dict, half_m: float) -> None:
+    """A window `half_m` wide either side of the belief as it stands, `entry` its
+    line in the log; none over a map with too little wall there to fit."""
+    x, y, _ = self.pose
     entry["after"] = [round(x, 4), round(y, 4)]
-    win = placing.Window(self.grid, (x, y), placing.TYPICAL_HALF_M if kind else placing.WIDE_HALF_M,
-                         self._walked_here())
+    win = placing.Window(self.grid, (x, y), half_m, self._walked_here())
     entry["walls"] = win.walls
     self.placing_log.append(entry)
     self.placing = win if win.walls >= placing.MIN_ON_WALLS else None
@@ -2132,7 +2165,11 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     planner's layer, which the front stop reads, laid through it at the
     belief the get-up moved, put back as the fall left it (`_placing_low`):
     a line it laid 0.30 m off a wall, and the wall laid again after the fit,
-    walled a robot in past the halo escape (c73-headfall)."""
+    walled a robot in past the halo escape (c73-headfall). ⚠ And, window or
+    none, what it counted as it hung (`_open_hung`) is forgotten with its place
+    put right or its search begun afresh; at the bound it is not: nobody has."""
+    if why != "bound":
+      self.hung_by[:] = 0.0
     if self.placing is None:
       return
     self.placing_log.append({"t": round(float(self.data.time), 3), "kind": "close", "why": why,
@@ -2175,7 +2212,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     if self._steps % self._odo_every == 0:
       if self.legs != "getup":
         q, _, tau = self.stand.joints.read(self.data)
+        was = self.odo.x, self.odo.y
         self.odo.step(q, self.stand.trunk.gravity(), tau)
+        if self._hangs():
+          self.hung_by += (self.odo.x - was[0], self.odo.y - was[1])
       self._leave_ended_turn(self._read_planted())
     if self.head is not None:
       self.head.step()
@@ -3017,6 +3057,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       # ...and a placing window, open or none, and what its IMU read of the
       # last fall, which decide the get-up's move and every fit
       kept["fallenAt"] = None if self._fallen_at is None else list(self._fallen_at)
+      kept["hungBy"] = [float(v) for v in self.hung_by]
       if self.placing is not None:
         kept["placing"], more = self.placing.kept_state()
         state[1].update(more)
@@ -3148,6 +3189,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       fell = state.get("fallenAt")
       self._fallen_at = None if fell is None else (float(fell[0]), float(fell[1]),
                                                    None if fell[2] is None else float(fell[2]))
+      # ...and one from before it was counted: none
+      self.hung_by[:] = state.get("hungBy", (0.0, 0.0))
       # ...a save with no eye, or from before it: the first capture at once
       if self.eye is not None:
         self.eye.restore_kept(state.get("eye"))
@@ -3542,6 +3585,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     low = points if drop is None else _held_out(points, (drop[0], HELD_LOW_M))
     if self.walls is not None:
       self._walls_turn(low)
+    if math.hypot(*self.hung_by) >= placing.HUNG_M:
+      self._open_hung()
     self._fold_low(low)
     if self.placing is not None:
       self._placing_step(low)

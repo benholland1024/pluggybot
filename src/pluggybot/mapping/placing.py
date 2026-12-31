@@ -99,6 +99,13 @@ BOUND_M = 10.0
 #: the robot's own map after its walk: 15 without it, 8 with it (26 at the
 #: clock's end, 23 never placed); of 21 good to 0.15 m, 7 and 1 made so.
 AGAIN_M = 4.0
+#: ...AND UPRIGHT AGAIN AFTER HANGING BY AN ARM (`HumanoidMission._hangs`,
+#: `_open_hung`; C148): what its legs counted as something held an arm and the
+#: trunk hung off it, summed, m, from which its place is searched as after a fall
+#: that is not typical. MEASURED on the one hang of two camera days: 0.19 m at
+#: 10 s, 0.24 at 12, 0.30 at 14, the belief 0.13, 0.18 and 0.25 m off by then,
+#: and 1.5 m after 75 s, for good.
+HUNG_M = 0.30
 #: The field's reach past the window, m: a D435 wall point lies within ~4 m
 #: of the eye.
 FIELD_PAST_M = 5.0

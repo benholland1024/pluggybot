@@ -402,6 +402,17 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   the fall it read: its points were placed at the old belief. ⚠ None opens
   over a map with fewer wall cells round it than `MIN_ON_WALLS` (the move
   still applies): it could only end at the bound, the map held for nothing.
+- ⚠ **Upright again after HANGING BY AN ARM its place is searched too** (C148;
+  `HumanoidMission._hangs`, `_open_hung`; SimNotes, "Hung by an arm"): its
+  legs walking, an arm held (`Reach.held`) and its trunk too far off its
+  posture to map (`maps`), its legs step on and are counted, its body with them
+  or not (2.3 m in 76 s, 1.5 m off for good). ⚠ What was counted so decides,
+  never a clock: summed (`hung_by`, which rides a save) to `placing.HUNG_M`
+  (0.30 m; 12 s come to 0.24) it opens a WIDE window at the first level
+  picture, before that is laid, and a fall from there opens a wide one whatever
+  its get-up. ⚠ An arm held with the trunk upright is any other walk. Whatever
+  puts its place right or searches it afresh forgets the sum
+  (`_close_placing`); the bound does not. Never the LIDAR's robot.
 - ⚠ The window and the fall it read ride a restart (`placing`,
   `placingPoints`, `fallenAt`), restored only with the map it fits to, its
   field laid out round where it opened (`fieldAt`): laid round a moved centre
