@@ -3433,8 +3433,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     `odo.corrected`). With its plug in its place is its station's: its dock
     and its unplug read the creep of a charge by it (`HumanoidBody._fix_at`),
     and nothing is held. ⚠ What the last look read and left, up to two
-    thirds of the slide it saw, is let go with the faces: 0.6 mm at the mean
-    of 69 stands' ends, 6 at the worst."""
+    thirds of the slide it saw, is let go with the faces, and what the body
+    did after it nothing read: over 100 stands the belief ended 0.5 cm off
+    along its facing in the mean size, 1.2 with nothing held."""
     hold = self.face_hold
     if self._frame_t <= hold.read_t:
       return

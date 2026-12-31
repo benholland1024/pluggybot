@@ -359,13 +359,19 @@ def _put_elsewhere(s, t):
   s.mi.odo.x = 0.0
 
 
+def _put_aside(s, t):
+  s.mi.odo.correct(0.0, 0.5, 0.0)
+  s.mi.odo.y = 0.0
+
+
 @pytest.mark.parametrize("ended", [
-  _asked_a_step, _asked_one_between_two_frames, _put_elsewhere,
+  _asked_a_step, _asked_one_between_two_frames, _put_elsewhere, _put_aside,
   lambda s, t: s.monkeypatch.setattr(s.mi, "maps", lambda: False),
   lambda s, t: s.monkeypatch.setattr(s.mi, "placing", object()),
   lambda s, t: s.monkeypatch.setattr(s.mi, "plugged_in", lambda: True),
   lambda s, t: s.body.start_at(0.0, 0.0, 0.0)],
-  ids=["a step asked", "a step between two frames", "put elsewhere", "off its feet", "being placed", "plugged in", "stood up"])
+  ids=["a step asked", "a step between two frames", "put elsewhere", "put aside", "off its feet", "being placed", "plugged in",
+       "stood up"])
 def test_what_ends_a_stand_drops_its_faces(stood, monkeypatch, ended):
   """...and what they had read and no look had taken out yet with them."""
   t = _three(stood)

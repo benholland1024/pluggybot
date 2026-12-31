@@ -18441,17 +18441,22 @@ nothing read a face in them: the walls' turn and the layer read booked steps
 alone, and a pull, a reach and a hand's move book none. At the chest each of
 2,501 frames taken in its pulls held a sound run (the wall at its side, the
 wall behind the counter), at the drawer 77 % of 417 (the counter's front).
-Read twice, a face lies along its normal to within 1-4 mm (sd) at any of the
-camera's errors, for the range's bias cancels, and a bow of 30 deg moves the
-reading 1-2 mm; but only beside the robot. A line fitted a degree off is 1.7
-cm off a metre along it.
+Read twice, a near wall lies along its normal to within 1-4 mm (sd) at any of
+the camera's errors, for the range's bias cancels, and a bow of 30 deg moves
+the reading 1-2 mm; but only beside the robot. A line fitted a degree off is
+1.7 cm off a metre along it. And a wall 2 to 3 m off is a poorer face: with
+the camera's way in two recorded stands laid at 234 other places of the house,
+on feet that do not creep, one moved a right belief by 2.1 cm at the
+datasheet's error, and gave most of it back. The worst at the part's error was
+0.75 cm.
 
 **A face is read by its near end** (`END_M`, 0.6 m): how far along the face
 the end nearest the robot lies from the point nearest the robot. Where that
 is within 0.6 m a face read 0.7-1.7 mm off (sd), at the part's error and at
-the datasheet's, and 0.7-1.6 where its middle lay past a metre. Refused are both
-walls of the lobby, their ends over 1 m away: 10-11 mm off at the datasheet's
-error, and they had walked a stand 2.4 cm off the truth. The end is that of
+the datasheet's, and 0.7-1.6 where its middle lay past a metre: the faces
+flown, near ones all. Refused are both walls of the lobby, their ends over 1 m
+away: 10-11 mm off at the datasheet's error, and they had walked a stand 2.4
+cm off the truth. The end is that of
 what one frame saw (`walls.runs`), never of a face put together over looks: a
 long wall whose near part an arm hides is judged by what is left of it. ⚠ The
 gate was first the face's MIDDLE, within 1 m. In one drawer flight (lobby,
@@ -18469,8 +18474,10 @@ look is taken out of the believed place along the normal (`odo.correct`); 2
 mm are left alone, and the heading always. A run over 4 deg or 6 cm off every
 face held is a new face and moves nothing. A step asked, a fall, a place put
 right by anything else and a plug in its port end the stand. Its faces go
-then, with what the last look had read and not taken out: 0.6 mm at the mean
-of 69 stands' ends, 6 at the worst.
+then, with what the last look had read and not taken out (0.6 mm at the mean
+of 69 stands' ends, 6 at the worst) and whatever the body did after it: over
+the 100 stands of 24 flights the belief ended 0.5 cm off along its facing in
+the mean size, 1.2 without the hold.
 
 **A face is known by a heading of the hold's own**, for the belief's runs on
 with the gyro's offset wherever no wall turns it back: in these flights for as
@@ -18487,17 +18494,18 @@ and the other robots' tracks, forget where the belief jumped: where
 `odo.corrected` has moved over 10 cm since each last read it. That is a sum,
 the hold's moves add into it, and a series of pulls reads none of the
 memories. In two of 24 flights (the chest at the store, draw 50001) it passed
-10 cm within a stand, and for 126 and 63 s a posture would have been judged
-against nothing (#763); none was taken then. Nor is it a jump: what they hold
-was laid before the feet crept, and the hold puts the belief back to where it
-lies right. In the three flights whose hold moved the most, 9-11 cm in a
-stand, a point laid half a metre ahead as the stand began was placed 0.6-1.2
-cm off at its end, and without those moves 9-11 cm off (the heading held, the
-next section). So each of its moves moves what each of them last read as well,
-and a station's fix among them is as far a jump as it ever was. ⚠ The move
-itself stays in `odo.corrected`, where a heading's run-on does not: what the
-legs alone walked is the belief less that sum (`HumanoidBody.reckoned`,
-`_held_routine`), and would read it as the feet moving.
+10 cm within a stand, and for one and two minutes of pulls a posture would
+have been judged against nothing (#763); none was. Nor is it a jump: what they
+hold was laid before the feet crept, and the hold puts the belief back to
+where it lies right. In the three flights whose hold moved the most, 9-11 cm
+in a stand, a point laid half a metre ahead as the stand began was placed
+0.6-1.2 cm off at its end, and without those moves 9-11 cm off (the heading
+held, the next section). So with each of its moves what each of them last read
+is moved as far, and a station's fix among them is as big a jump as it ever
+was. ⚠ The move itself stays in `odo.corrected`, where a heading's run-on does
+not: what the legs alone walked is the belief less that sum
+(`HumanoidBody.reckoned`, `_held_routine`), and would read it as the feet
+moving.
 
 **What it did**, beside the same 22 flights without it, from a long stand's
 first look to its end (x, y, cm, the mean and in size):
@@ -18519,7 +18527,9 @@ it: where the creep happened to undo that error, the belief stands further
 off than it did (over 1.5 cm in 13 of the 51 stands, 8 cm in one). And it
 holds only along a face in view, from when it is first seen: at the drawer
 the nearest wall square to the counter is 2.4 m to the side, past the
-picture's edge, and y slides on.
+picture's edge, and y slides on. Nor does anything cap what one stand may take
+out (16 cm at most so far): a front of 0.8 m that itself moved, a real cart's
+under its hand, would take the belief along, and nothing in this world does.
 
 **What is true now:** under "cameras" the faces a robot sees hold its place
 while it stands, to about a centimetre along their normals and never its
