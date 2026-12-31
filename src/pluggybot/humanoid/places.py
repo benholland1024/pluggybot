@@ -817,8 +817,9 @@ class HumanoidPlaces:
     `stand` -- the plan's stand-in for `near` -- is a DETOUR: the planner's
     walk to it longer than the walk to the floor it has seen nearest `near`
     by more than `ADDRESS_DETOUR_M`, both from where it stands and priced as
-    the planner prices them, no robot's disc taken out, the stand-in's read
-    as `walks_m` reads a goal's (and none, no detour). That
+    the planner prices them but for a wall's unseen end (`_end_tolls`, in
+    neither), no robot's disc taken out, the stand-in's read as `walks_m`
+    reads a goal's (and none, no detour). That
     floor is one a body stands on, within `ADDRESS_FLOOR_M` of `near`, ON ITS
     OWN SIDE: of each stretch of it within `ADDRESS_SIDE_M` further than the
     nearest (joined on the lattice), the one its walk comes to first, at its

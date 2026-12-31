@@ -171,9 +171,10 @@ SHOVE_S, SHOVE_WAIT_S = 0.1, 3.0
 #: keeper would take (`_save_ready`), sim s: past it the save is taken as the
 #: world stands, and its `saved` row says what was not clean.
 SAVE_WAIT_S = 30.0
-#: What a robot's mission says of its second plans for the row
-#: (`Body.second_ways`, #837): in no save, so the restart hands it on.
-MARKS = ("second_ways", "second_ways_more", "second_plans")
+#: What a robot's mission says of its second plans, and of what its plans paid
+#: at a wall's unseen end, for the row (`Body.second_ways`, #837): in no save, so
+#: the restart hands it on.
+MARKS = ("second_ways", "second_ways_more", "second_plans", "toll_plans")
 
 
 def _end_of(name: str) -> tuple[float, float]:

@@ -54,6 +54,21 @@ STEPS = ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1))
 #: cell of old wall costs 20 m of floor, a door an old copy of its jamb
 #: pinches a few, so the way goes through the door. CHOSEN, not fitted.
 OLD_WALL_COST, OLD_NEAR_COST = 200.0, 4.0
+#: What a wall's line costs more to cross past its SEEN END (`end_tolls`), in
+#: metres of mapped floor, and how far past it, m (#837; SimNotes, "A wall goes
+#: on past its seen end"). COUNTED on paper, 180 first walks to the storeroom:
+#: 149 went round the building with no toll, 3 with this one; the gate is dearer
+#: than the way past the fence's end by 1.5 in the median, and a toll of 3 turned
+#: no more at 1 m or 1.5. ⚠ The reach stands between two harms: at 1 m the way steps
+#: past the priced cells (6 of 180 went round), and a longer one makes any door
+#: already seen beat the next along its wall: into the lab, a dead end, before
+#: the storeroom, 21 to 24 s: 13 of 180 here, 35 at 1.5 m, every one at 4.
+END_TOLL_M, END_REACH_M = 2.0, 1.2
+#: ...for a wall seen straight this far, m; two such walls no further apart than
+#: a doorway have an opening between them, never an end (⚠ a post seen for less
+#: is no such wall, and its opening keeps the price until its floor is seen); and
+#: a gap no body passes (a 1 m door, less the inflation, is 0.3 m) ends no wall.
+END_WALL_M, END_DOORWAY_M, END_HOLE_M = 0.8, 1.6, 0.6
 
 
 def map_costs(logodds: np.ndarray, inflation_cells: int,
@@ -98,6 +113,81 @@ def second_costs(logodds: np.ndarray, lone: np.ndarray, inflation_cells: int,
     cost[distance_transform_cdt(~lone, metric="taxicab") <= inflation_cells] += OLD_NEAR_COST
     cost[lone] += OLD_WALL_COST
   return cost
+
+
+_FAR = np.int16(9999)   # no such column: past any lattice's last
+
+
+def _last(mask: np.ndarray, at: np.ndarray) -> np.ndarray:
+  """Per cell, the nearest column of `mask` at or before it along its row."""
+  return np.maximum.accumulate(np.where(mask, at, -_FAR), axis=1)
+
+
+def _next(mask: np.ndarray, at: np.ndarray) -> np.ndarray:
+  """...and at or after it."""
+  return np.minimum.accumulate(np.where(mask, at, _FAR)[:, ::-1], axis=1)[:, ::-1]
+
+
+def _askew(mask: np.ndarray) -> np.ndarray:
+  """`mask` and the row to either side: a wall that lies a little askew."""
+  out = mask.copy()
+  out[1:] |= mask[:-1]
+  out[:-1] |= mask[1:]
+  return out
+
+
+def _past_ends(wall: np.ndarray, seen: np.ndarray, reach: int, run: int, door: int,
+               hole: int) -> np.ndarray:
+  """`end_tolls`' cells for the walls along the rows, its lengths in cells."""
+  at = np.arange(wall.shape[1], dtype=np.int16)
+  line = _askew(wall)
+  line |= _next(line, at) - _last(line, at) - 1 <= hole
+  walls = wall & (_next(~line, at) - _last(~line, at) - 1 >= run)
+  before, after = _last(walls, at), _next(walls, at)
+  off = np.minimum(np.where(before == _last(seen, at), at - before, _FAR),
+                   np.where(after == _next(seen, at), after - at, _FAR))   # nothing seen since the wall
+  beside = _askew(walls)
+  off[seen | (off > reach) | (_next(beside, at) - _last(beside, at) - 1 <= door)] = _FAR
+  past = off < _FAR
+  # One cell across, for a wall up to three thick, in the row it was seen furthest
+  # in: laid in the first of its rows, a diagonal step slips by where that one ends.
+  for rows in (1, 2):
+    past[rows:] &= off[rows:] < off[:-rows]
+    past[:-rows] &= off[:-rows] <= off[rows:]
+  return past
+
+
+def end_tolls(logodds: np.ndarray, cell_m: float) -> np.ndarray | None:
+  """What a metre through each lattice cell (`cell_m` a side) costs MORE for
+  lying where a wall the robot has seen may go on, or None where none does.
+
+  A wall not yet seen is floor at `UNKNOWN_COST`, so the way past a wall's
+  seen end looks open, and the end moves on ahead of a robot that follows it.
+  Here each unseen cell on the line of a straight wall (`END_WALL_M`, along
+  the map's rows or its columns), up to `END_REACH_M` past the last cell seen
+  of it, costs `END_TOLL_M` of mapped floor more to cross straight: one cell
+  across for a wall up to 0.3 m thick. ⚠ For EACH line crossed: a way round a
+  corner nothing was seen past crosses two. None where what was seen last on
+  that line is floor -- the wall has ended -- and none between two such walls,
+  each seen for `END_WALL_M`, no further apart than a doorway, whatever was
+  seen between them. A price and never a wall: it shuts no way. Read off the
+  map alone, afresh for each plan."""
+  wall = coarsen(logodds > OCC_THRESH) > 0
+  ys, xs = np.nonzero(wall.any(axis=1))[0], np.nonzero(wall.any(axis=0))[0]
+  if not len(ys):
+    return None
+  reach, *lengths = (int(round(m / cell_m)) for m in
+                     (END_REACH_M, END_WALL_M, END_DOORWAY_M, END_HOLE_M))
+  box = tuple(slice(max(int(i[0]) - reach - 1, 0), int(i[-1]) + reach + 2) for i in (ys, xs))
+  walls = wall[box]
+  seen = walls | (coarsen(logodds < FREE_THRESH) > 0)[box]
+  tolled = (_past_ends(walls, seen, reach, *lengths).astype(float)
+            + _past_ends(walls.T, seen.T, reach, *lengths).T)
+  if not tolled.any():
+    return None
+  tolls = np.zeros(wall.shape)
+  tolls[box] = END_TOLL_M / cell_m * tolled
+  return tolls
 
 
 def way_cost(cost: np.ndarray, cells: list[tuple[int, int]], cell_m: float) -> float:
@@ -198,8 +288,8 @@ def lattice_for(shape: tuple[int, int], cell_m: float) -> Lattice:
 
 
 def route(lattice: Lattice, cost: np.ndarray, start: tuple[int, int],
-          goal: tuple[int, int],
-          escape: int = ESCAPE_CELLS) -> tuple[list[tuple[int, int]] | None, bool]:
+          goal: tuple[int, int], escape: int = ESCAPE_CELLS,
+          dearest: float | None = None) -> tuple[list[tuple[int, int]] | None, bool]:
   """The cheapest lattice path from `start` to `goal`, cells as (ix, iy)
   from the first cell it stands on to the last, and whether that last is a
   STAND-IN; or (None, False).
@@ -216,7 +306,9 @@ def route(lattice: Lattice, cost: np.ndarray, start: tuple[int, int],
   it through the unknown and `LIMIT_SLACK_M` (the search is exact within
   its limit, so the path is the same), and past that without one: most
   walks are a few metres, and a search stopped there costs a fraction of
-  one across the whole lattice."""
+  one across the whole lattice. ⚠ `dearest`, the dearest metre before
+  `end_tolls` was laid on: read off a tolled lattice the limit bounds
+  nothing, and a plan 3 m long took 65 ms for 25."""
   rows, cols = cost.shape
   passes = np.isfinite(cost)
   here = nearest_traversable(passes, start, radius=escape)
@@ -237,8 +329,9 @@ def route(lattice: Lattice, cost: np.ndarray, start: tuple[int, int],
     end = int(nearest[np.argmin(dist[nearest])])
   else:
     straight = math.hypot(gx - here[0], gy - here[1]) * lattice.cell_m
-    dist, pred = lattice.search(source, limit=float(cost[passes].max()) * straight
-                                + LIMIT_SLACK_M)
+    if dearest is None:
+      dearest = float(cost[passes].max())
+    dist, pred = lattice.search(source, limit=dearest * straight + LIMIT_SLACK_M)
     if not np.isfinite(dist[end]):
       dist, pred = lattice.search(source)
     if not np.isfinite(dist[end]):

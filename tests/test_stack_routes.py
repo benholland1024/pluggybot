@@ -80,14 +80,17 @@ def test_a_row_carries_its_robots_second_plans_on_the_traces_clock_and_only_wher
   count alone."""
   import pair_scenes as ps
   rec = NS(t0=2.0)
-  acted = NS(second_ways={"secondWays": [[5.5, "asked"], [9.0, "second"]], "secondWaysMore": 1, "secondPlans": 6})
+  acted = NS(second_ways={"secondWays": [[5.5, "asked"], [9.0, "second"]], "secondWaysMore": 1, "secondPlans": 6,
+                          "tollPlans": [7, 2]})
   plain, counted = NS(second_ways={}), NS(second_ways={"secondPlans": 4})
   said = sr.second_ways(acted, rec)
-  assert said == {"secondWays": [[3.5, "asked"], [7.0, "second"]], "secondWaysMore": 1, "secondPlans": 6}
+  assert said == {"secondWays": [[3.5, "asked"], [7.0, "second"]], "secondWaysMore": 1, "secondPlans": 6,
+                  "tollPlans": [7, 2]}
   assert sr.second_ways(plain, rec) == {} == ps.second_ways([NS(body=plain)] * 2, rec)
   assert sr.second_ways(counted, rec) == {"secondPlans": 4}
   assert ps.second_ways([NS(body=acted), NS(body=plain)], rec) == {
-    "secondWays": [said["secondWays"], None], "secondWaysMore": [1, None], "secondPlans": [6, None]}
+    "secondWays": [said["secondWays"], None], "secondWaysMore": [1, None], "secondPlans": [6, None],
+    "tollPlans": [[7, 2], None]}
   rows = {}
   for arm, end in (("cameras", said), ("lidar", {})):
     _trace(tmp_path, "d_garden", arm, end=end)
@@ -98,9 +101,10 @@ def test_a_row_carries_its_robots_second_plans_on_the_traces_clock_and_only_wher
 
 def _stand_in(**marks):
   """A robot a flyer flies with nothing stepped: a body that says its second
-  plans as the humanoid's does, off a mission that has `marks` of them."""
-  mission = NS(**{"second_ways": (), "second_ways_more": 0, "second_plans": 0, "judge": None, "net_log": [],
-                  **marks})
+  plans, and what its plans paid at a wall's end, as the humanoid's does, off
+  a mission that has `marks` of them."""
+  mission = NS(**{"second_ways": (), "second_ways_more": 0, "second_plans": 0, "toll_plans": (0, 0),
+                  "judge": None, "net_log": [], **marks})
   body = type("_Said", (NS,), {"second_ways": HumanoidBody.second_ways})(
     mission=mission, stepper=None, step_hooks=[], last_hooks=[], belief_events=[], last_drive=None,
     handle=NS(prefix=""), grid=NS(resolution=0.05, x_min=0.0, y_min=0.0), charging=lambda: False,
@@ -119,7 +123,8 @@ def test_a_flight_ends_with_what_its_robots_say_of_their_second_plans(tmp_path, 
   import long_flight as lf
   import pair_scenes as ps
   from pluggybot import continuation, tick
-  marks = {"second_ways": ((5.5, "asked"), (9.0, "second")), "second_ways_more": 1, "second_plans": 6}
+  marks = {"second_ways": ((5.5, "asked"), (9.0, "second")), "second_ways_more": 1, "second_plans": 6,
+           "toll_plans": (7, 2)}
   built = iter([(_stand_in(**marks), _stand_in()), (_stand_in(), _stand_in())])
   rec = NS(t0=2.0, falls0=0, now=lambda: 0.0, sample=lambda: None)
   for mod, name, fake in (
@@ -135,7 +140,8 @@ def test_a_flight_ends_with_what_its_robots_say_of_their_second_plans(tmp_path, 
           "pair_scenes": lambda: ps.fly("head_on_hall", "cameras", 0, tmp_path),
           "long_flight": lambda: lf.fly("cameras", 0, tmp_path, lf.LEGS[:2], restart_after=0)}[flyer]()
   end = ps.read_trace(path)[3]
-  want = {"secondWays": [[3.5, "asked"], [7.0, "second"]], "secondWaysMore": 1, "secondPlans": 6}
+  want = {"secondWays": [[3.5, "asked"], [7.0, "second"]], "secondWaysMore": 1, "secondPlans": 6,
+          "tollPlans": [7, 2]}
   if flyer == "pair_scenes":
     want = {k: [v, None] for k, v in want.items()}
   assert {k: end.get(k) for k in sr.SECOND_WAYS} == want, end
