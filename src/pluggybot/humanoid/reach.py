@@ -2088,6 +2088,14 @@ class Reach:
     #: ...and how long a full hand's way out has read past the same line,
     #: running (`FULL_TIP_S`, `_full_out`).
     self._full = {s: 0.0 for s in hm.SIDES}
+    #: ...and whether each hand is out with no line in behind it: an empty hand
+    #: a `reach` sent out from rest, until its line in begins (`approach`).
+    #: Stopped on its way (`halt`), it goes home from where its joints are
+    #: (`retreat`, `_home_from`): it never came in along its fingers. A second
+    #: reach from there, a refused call and a shut's `ease` leave it so; every
+    #: other call that sends the arm takes it (`_sent`), and so does its
+    #: gripper once it holds something (`_update`).
+    self.lineless = {s: False for s in hm.SIDES}
     #: How long each hand's command has been at its place with the hand far
     #: off it (`FAR_M`), s; None where no procedure's reach is on its way in.
     self.far_for: dict[str, float | None] = {s: None for s in hm.SIDES}
@@ -2290,6 +2298,11 @@ class Reach:
     #: who is told each draw-in (`_told`), else None.
     self.others_look = None
     self.on_draw = None
+    #: Where a rule of the body's spared what a hand had met or holds, by kind,
+    #: for a flight's row (`Body.hand_eased`): `home`, each way home a hand
+    #: caught on its way out went from where it was (`retreat`), as [sim s,
+    #: side]. Evidence, read by nothing that steers.
+    self.hand_eased: dict[str, list] = {}
 
   # ---- what a caller asks ----
 
@@ -2394,7 +2407,10 @@ class Reach:
     self.slack[side], self.outs[side] = slack, outs
     self.hold_posture(*posture)
     self._off[side] = self._tip[side] = 0.0
+    # ...out from rest, or on from where such a hand was stopped: no line in yet
+    lineless = self.phase[side] == "rest" or self.lineless[side]
     self._sent(side, watched=True)
+    self.lineless[side] = lineless
     self.speed[side] = HAND_SPEED
     self.goal[side] = goal
     self.q_to[side] = self.outs[side].pop(0)
@@ -2800,7 +2816,8 @@ class Reach:
     8 cm; an arm on its way out to its pre-grasp where
     its joints are commanded, and the body in the posture it has got to --
     out there, its goal and its command the grip they put it at, so it may
-    be carried on or withdrawn as any hand that is out. ⚠ THE POSTURE TOO:
+    be carried on as any hand that is out, and one sent out from rest goes
+    home from there (`lineless`). ⚠ THE POSTURE TOO:
     held at its joints alone, an arm stopped 0.15 s into a reach rode the
     crouch its plan was still taking 17 cm down, and the next verb, starting
     from a command the body had left, stepped a joint 1.4 rad in one
@@ -3172,6 +3189,7 @@ class Reach:
     going = self.from_push[side] and self.phase[side] in ("move", "retreat")
     self.from_push[side] = watched and (self.push_stopped[side] or going)
     self.push_stopped[side], self._drag[side] = False, 0.0
+    self.lineless[side] = False
     self._full[side] = 0.0
     self.touched[side] = home and self.touched[side]
     outs = self.full_outs
@@ -3920,17 +3938,25 @@ class Reach:
 
   def retreat(self, side: str, approach: float = APPROACH_M) -> None:
     """Out along the line it came in on, then home its own way
-    (`way_home`); the posture back to the stand. An arm on its way home
-    already goes on."""
+    (`way_home`); the posture back to the stand. A hand caught on its way out
+    from rest came in along none, and goes home from where it is (`lineless`).
+    An arm on its way home already goes on."""
     if self.phase[side] in ("rest", "home", "retreat"):
       return
+    # ...read before `_sent` takes it
+    caught = self.lineless[side] and self.phase[side] != "move"
     self.lifted[side], self._shove[side] = 0, 0.0
     self._sent(side, watched=True, home=True)
-    if self.phase[side] in ("joints", "move", "held") or self.cmd[side] is None:
+    if caught:
+      # ...a hand stopped on its way out from rest came in along no line: 8 cm
+      # back along its fingers lifted a chest's lid by its side and dropped it
+      # (SimNotes, "A hand caught on its way out goes home from where it is")
+      self.hand_eased.setdefault("home", []).append([round(float(self.d.time), 3), side])
+    if caught or self.phase[side] in ("joints", "move", "held") or self.cmd[side] is None:
       # an arm moved joint by joint (`set_joints`), still walking out to its
-      # pre-grasp, or held where its way home stopped (`HELD_S`), has no
-      # line to come out along: home from where its command is (unhandled,
-      # a withdraw waited forever)
+      # pre-grasp or stopped there, or held where its way home stopped
+      # (`HELD_S`), has no line to come out along: home from where its command
+      # is (unhandled, a withdraw waited forever)
       self._go_home(side)
       return
     self.goal[side] = pregrasp(self.goal[side], approach)
@@ -4046,10 +4072,11 @@ class Reach:
     """Where an arm's way home will begin (`retreat`): a hand on its line in
     comes out along it first, to its pre-grasp `APPROACH_M` back along its
     fingers -- solved on its model of itself as it stands, from where the
-    arm is commanded -- else its command."""
+    arm is commanded -- else its command, a hand with no line in behind it
+    (`lineless`) too."""
     q = self.q_cmd[side].copy()
     if (self.phase[side] in ("rest", "home", "joints", "move") or self.cmd[side] is None
-            or self.goal[side] is None):
+            or self.goal[side] is None or self.lineless[side]):
       return q
     pre = (self.goal[side] if self.phase[side] == "retreat"
            else pregrasp(self.goal[side], APPROACH_M))
@@ -4957,7 +4984,7 @@ class Reach:
           "_off", "_tip", "steps", "posture", "trim", "tau", "qd", "standing", "force",
           "arm_force", "sensed_grip", "speed", "pulls", "report", "waist_cmd", "waist_speed",
           "allowed", "left", "looks", "looking", "carry_q", "stand_home", "homing",
-          "held_for", "lifted", "kept_by", "_shove", "_stall", "_back",
+          "held_for", "lifted", "kept_by", "_shove", "_stall", "_back", "lineless",
           "drawn", "_rest_push", "_draw_wait", "rested", "stepping",
           "push_stopped", "from_push", "_drag", "_full", "touched", "tied", "pace", "_com_was", "half",
           "shut_at", "raised", "_held_down", "far_for", "_far_run",
@@ -5593,6 +5620,9 @@ class Reach:
         # ...a back-out dragging on what a push stopped its hand on is held
         # as a way home is (#821): eased, raised, sent home
         self._held_home(s)
+      if self.lineless[s] and self.grippers[s].held():
+        # ...a hand that holds something is at its work, and comes out as ever
+        self.lineless[s] = False
       phase, stiffness = self.phase[s], 1.0
       if phase != "rest":
         # ...a hand that goes out is drawn in no longer (#798): its way home
@@ -5646,7 +5676,7 @@ class Reach:
         elif phase == "move" and there and self._ramps_done() and self._posture_there(dt):
           pos, rot = sm.grip_pose(s)
           self.cmd[s] = HandGoal(pos, rot, self.goal[s].stiffness)
-          self.phase[s] = "approach"
+          self.phase[s], self.lineless[s] = "approach", False
           # ...once it has looked where it stands (#627): else its hand waits
           # at its pre-grasp while its body takes the posture the look chose
           self.looking[s] = not self._look(s)
