@@ -2407,7 +2407,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     never above its own 1.26 m, so up close what it saw walking in is all it
     has, as its knees' rule says -- laid from its head (`head_origin`), as
     `over_returns`, at time `t`; and which of them stood at `OVER_Z` and up, the
-    LIDAR's number, for a flight's row alone (`over_tall`, `Body.head_kept`)."""
+    LIDAR's number, which a step judges from a start of its own (`over_tall`,
+    `HumanoidBody._Room._head_stops`)."""
     pts = self.swing.near(self.pose, self.odo.corrected)
     pts = pts[pts[:, 2] >= OVER_SEEN_Z] if len(pts) else np.zeros((0, 3))
     ox, oy = self.head_origin()
@@ -2416,9 +2417,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     self.over_tall = (t, pts[:, 2] >= OVER_Z)
 
   def tall_seen(self) -> np.ndarray:
-    """Which of `over_returns` its D435 saw at `OVER_Z` and up, for a flight's
-    row (`Body.head_kept`): every one where that was not kept of them (a save
-    carries `over_returns` alone)."""
+    """Which of `over_returns` its D435 saw at `OVER_Z` and up (a step's
+    `_head_stops`, and a row's `Body.head_kept`): every one where that was not
+    kept of them (a save carries `over_returns` alone), until its next frame."""
     seen, tall = self.over_returns, self.over_tall
     if tall is None or tall[0] != seen[0] or len(tall[1]) != len(seen[1]):
       return np.ones(len(seen[1]), dtype=bool)
