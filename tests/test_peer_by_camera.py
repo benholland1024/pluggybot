@@ -578,7 +578,7 @@ def test_while_its_own_belief_is_young_after_a_fall_a_far_body_teaches_at_once()
   0.52 m -- toward the truth. While this robot's own belief is young
   (`Window.young`, one way fixed as none), a far body teaches as before."""
   mi, tr = _taught()
-  mi.placing = _window(mi, 3.61 - placing.YOUNG_S, ways=1)
+  mi.placing = _window(mi, 3.61 - 60.0, ways=1)
   HumanoidMission._found_peers(mi, _depth(np.vstack([_near_floor(), _standing(2.65, 0.0)])), 3.6)
   assert tr.t == 3.6 and math.dist(tr.at, (2.6, 0.0)) < 0.1 and mi.peer_far == 0
 
@@ -682,7 +682,7 @@ def test_while_its_own_belief_is_young_after_a_fall_a_cut_body_teaches_too():
   assert tr.t == 3.8 and not tr.loose and math.dist(tr.at, (2.0, -0.9)) < 0.12, "loose, cut, in the window"
 
 
-@pytest.mark.parametrize("t0, ways", [(3.6 - placing.YOUNG_S, 0), (3.5, 2)], ids=["a minute on", "both ways fixed"])
+@pytest.mark.parametrize("t0, ways", [(3.6 - 60.0, 0), (3.5, 2)], ids=["a minute on", "both ways fixed"])
 def test_a_window_open_for_its_robots_walk_leaves_the_track_its_rules(t0, ways):
   """⚠ The window stands open till its robot has walked (`AGAIN_M`), a stand of
   minutes or an hour with it: from its first minute's end, or once both ways

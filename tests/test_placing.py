@@ -479,10 +479,11 @@ def test_a_typical_get_up_moves_the_belief_by_its_move_and_opens_the_narrow_wind
   assert mi.placing_log[-1]["kind"] == "open" and mi.placing_log[-1]["typical"]
 
 
-def test_any_other_get_up_leaves_the_belief_and_opens_the_wide_window_round_it(mi):
+def test_any_other_get_up_leaves_the_belief_and_opens_the_wide_window_round_it(mi, monkeypatch):
   """Never round the back fall's move: a front fall's body lay 1.2 m from it
   (C71's door:front90, a wall aliased 1.8 m behind fixed)."""
   _corner_round(mi)
+  monkeypatch.setattr(mi.data, "time", 90.0)
   x, y, th = mi.pose
   t = float(mi.data.time)
   fell_heading = th + math.radians(100.0)
