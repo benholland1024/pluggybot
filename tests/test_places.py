@@ -1704,16 +1704,17 @@ def test_with_no_lidar_an_open_edge_a_look_round_had_in_open_sight_is_no_way_on(
 
 def _stubbed_find(world, monkeypatch, frontier, *, lidar=False, pick=None, short=None, walls=(),
                   known=_nowhere, inside=_anywhere, cut_walk=None, cut_look=None, uncovers=None,
-                  marks=None):
+                  marks=None, stands=None):
   """A find round (20, 0), where it stands, on a body whose walks and looks are stubbed: every
   walk arrives, 0.1 m off its goal, but one to a point `short` names, which ends where `short`
   says. Its map holds the cells `frontier`, the `walls` ((x0, x1, y0, y1), m) and what is `known`
   floor; every place is an open edge (with a LIDAR, none) and what is `inside` is in the
   building; `pick` stands in for `next_viewpoint`. Its own interrupt stops the first walk to
   `cut_walk`'s goal at `cut_walk`'s place, or its first look round at `cut_look`, and the find
-  is then resumed. A look round at a place `uncovers` names adds its cells to the frontier, and
-  `marks` is given what a row says of the find (`Body.searches_opened`). No time passes: nothing
-  but the search's own rules ends it.
+  is then resumed. A look round at a place `uncovers` names adds its cells to the frontier.
+  `marks` is given what a row says of the find (`Body.searches_opened`), and `stands` where the
+  robot stands as each search map is told it. No time passes: nothing but the search's own rules
+  ends it.
   Returns where its walks went, where it looked round -- the goal it had arrived at, or where
   its walk ended -- and its record."""
   near = (20.0, 0.0)
@@ -1745,14 +1746,20 @@ def _stubbed_find(world, monkeypatch, frontier, *, lidar=False, pick=None, short
 
   def wall(x, y):
     return (x, y) not in frontier
+
+  def search_map(looked, near, here=None):
+    if stands is not None:
+      stands.append(here)
+    return wall, None, np.array(frontier), None, known
   try:
     for x0, x1, y0, y1 in walls:
       (ax, ay), (bx, by) = m.grid.world_to_cell(x0, y0), m.grid.world_to_cell(x1, y1)
       m.grid.grid[ay:by, ax:bx] = 5.0
     m.drive_to_routine, m._look_around_routine = drive, look
     m.look_for_places = lambda: []
+    m.sensors = "lidar" if lidar else "cameras"
     m.pose_xy = lambda: at[0]
-    m._search_map = lambda looked, near: (wall, None, np.array(frontier), None, known)
+    m._search_map = search_map
     m._building = lambda near: (inside, None if lidar else _anywhere)
     if pick is not None:
       monkeypatch.setattr(lp, "next_viewpoint", pick)
@@ -1773,11 +1780,14 @@ def test_a_find_orders_by_what_its_looks_had_in_open_sight_only_with_no_lidar(
     world, monkeypatch, lidar):
   """#837: with a LIDAR a find hands its pick the very functions its map gave it, as before;
   with none, `_looked_at`'s: 5 m up from its look round, nothing between, is as good as mapped
-  and no open edge."""
-  asked = []
-  _stubbed_find(world, monkeypatch, [(25.025, 0.025)], lidar=lidar, pick=lambda *a: asked.append(a))
+  and no open edge. And its map is told where it stands, to measure its walks from floor it can
+  get to (`own_floor`), only with none."""
+  asked, stands = [], []
+  _stubbed_find(world, monkeypatch, [(25.025, 0.025)], lidar=lidar, stands=stands,
+                pick=lambda *a: asked.append(a))
   known, inside, open_edge = asked[0][8:]
   assert len(asked) == 1 and inside is _anywhere
+  assert stands == [None if lidar else asked[0][1]] and asked[0][1] == (19.9, 0.0)
   if lidar:
     assert known is _nowhere and open_edge is None
   else:
@@ -1960,11 +1970,119 @@ def test_a_find_that_passed_a_way_on_never_gave_up(world, monkeypatch):
     assert rec["why"] == why and rec.get("passed") is (True if why == "not found" else None), short
 
 
+def _lattice(*rows):
+  """A planner's lattice drawn north up, [iy, ix]: "." a cell a body could stand on."""
+  return np.array([[c == "." for c in row] for row in reversed(rows)])
+
+
+def test_a_finds_walks_are_measured_from_the_larger_floor_the_robot_can_get_to():
+  """#837 (`own_floor`): the address in a table's edge, (5, 4), a hole in that table nearer it
+  than the room's floor, and the robot out in the room: measured from the room's floor nearest
+  the address. From the address's own floor as before where a walk reaches the robot, where its
+  own floor is no larger than that, as where the robot itself stands in the hole, and where it
+  stands on none. Corners join nothing, as no walk cuts one."""
+  room = _lattice("###########",
+                  "#.........#",
+                  "#.#####...#",
+                  "#.#####...#",
+                  "#.##.##...#",
+                  "#.#####...#",
+                  "#.#####...#",
+                  "#.........#",
+                  "###########")
+  table, hole = (5, 4), np.zeros_like(room)
+  hole[4, 4] = True
+  assert lp.own_floor(room, hole, (8, 1), table) == (7, 4)
+  assert lp.own_floor(None, room & ~hole, (8, 1), table) is None, "a walk reaches it: not gone over"
+  assert lp.own_floor(room, room & ~hole, (4, 4), table) is None, "the robot in the hole"
+  assert lp.own_floor(room, hole, None, table) is None
+  pair = _lattice(".#.")
+  assert lp.own_floor(pair, pair & [[True, False, False]], (2, 0), (0, 0)) is None, "no larger"
+  corner = _lattice("..#..",
+                    "..#..",
+                    "####.")
+  mine = np.zeros_like(corner)
+  mine[1:, 3:] = True                      # the address's floor: four cells; ...
+  corner[0, 4] = False
+  corner[0, 2] = True                      # ...the robot's: one, by the corners of both others
+  assert lp.own_floor(corner, mine, (2, 0), (3, 1)) is None, "two floors joined by a corner"
+
+
+def _table_map(hole=True):
+  """`HumanoidPlaces._search_map`'s body with no LIDAR, its map 5 cm a cell: a building from
+  (2, 0) to (12, 8), a room east of the wall at x = 6 with its door from y = 4.5 to 5.5, a table
+  in it from (8, 4.4) to (9.2, 5.6) mapped by its edge alone, so with floor in its middle a body
+  could stand on (or, no `hole`, solid), and the corridor west of the wall, whose floor south of
+  y = 3.5 it has not seen. The room's address is on the table's east edge."""
+  from types import SimpleNamespace
+
+  from pluggybot.humanoid.mission import HumanoidMission
+  res = 0.05
+  plan = np.zeros((int(10 / res), int(14 / res)))
+  for x0, x1, y0, y1 in ((6.0, 12.0, 0.0, 8.0), (2.0, 6.0, 3.5, 8.0)):
+    plan[round(y0 / res):round(y1 / res), round(x0 / res):round(x1 / res)] = -5.0
+  solid = np.zeros(plan.shape, dtype=bool)
+  _walls(solid, 2.0, 12.0, 0.0, 8.0)
+  _walls(solid, 8.0, 9.2, 4.4, 5.6)
+  for wall in ((6.0, 6.1, 0.0, 4.5), (6.0, 6.1, 5.5, 8.0), *(((8.0, 9.2, 4.4, 5.6),) if not hole else ())):
+    _solid(solid, *wall)
+  plan[solid] = 5.0
+  me = SimpleNamespace(
+    grid=SimpleNamespace(resolution=res, x_min=0.0, y_min=0.0, grid=plan,
+                         world_to_cell=lambda x, y: (int(x / res), int(y / res))),
+    _planning_grid=lambda: plan, INFLATION_CELLS=HumanoidMission.INFLATION_CELLS,
+    UNKNOWN_COST=HumanoidMission.UNKNOWN_COST, data=SimpleNamespace(time=303.2), searches_opened=[])
+  me._sight = lambda: lp.HumanoidPlaces._sight(me)
+  return me
+
+
+def test_a_hole_in_the_table_at_the_address_does_not_hide_an_unseen_room(monkeypatch):
+  """#837 (`HumanoidPlaces._search_map`): the free square nearest the mall's address lay inside a
+  table, so no walk from it went anywhere, nothing counted as a room not seen, and the robot, in
+  the concourse with the shop's end of it unseen 3 m in front of it, went back over the dining
+  room (`shelf` 51202: out of its 600 s). With where the robot stands, its walks are measured
+  from the room's floor beside the table: the unseen corner is picked, and a row says from
+  where. Also from beside a wall, where its own walks start a step off it. With no hole, or the
+  robot itself in the table, the walks are the very same, off one search of the grid."""
+  from pluggybot.mapping import optimistic
+  near, here, unseen = (9.175, 5.0), (4.0, 5.0), (4.175, 2.5)
+  searches, search = [], optimistic.Lattice.search
+  monkeypatch.setattr(optimistic.Lattice, "search",
+                      lambda self, *a, **kw: searches.append(a) or search(self, *a, **kw))
+
+  def asked(me, *stands):
+    """The map it is asked for, the pick made off it, and how many searches it took."""
+    searches.clear()
+    wall, seen, frontier, walk, known = lp.HumanoidPlaces._search_map(me, [near, here], near, *stands)
+    vp = lp.next_viewpoint(near, here, [near, here], [], wall, frontier, seen, walk, known,
+                           lambda x, y: 2.1 < x < 11.9 and 0.1 < y < 7.9)
+    return walk, vp, len(searches)
+
+  me = _table_map()
+  walk, vp, n = asked(me)
+  assert walk(*here) == walk(*unseen) == math.inf and vp != unseen and n == 1, "premise: the hole"
+  assert me.searches_opened == [], "a lost station's search tells it nothing"
+  walk, vp, n = asked(me, here)
+  assert vp == unseen and n == 2
+  # ...from the room's side of the table: round it, through the door and down the corridor
+  assert math.dist(near, here) < walk(*here) < 8.0
+  mark = {"t": 303.2, "act": "walk", "near": [9.18, 5.0], "at": [9.65, 5.05], "was": [8.65, 5.05]}
+  assert me.searches_opened == [mark]
+  assert asked(me, (2.2, 5.0))[1:] == (unseen, 2) and me.searches_opened == [mark] * 2
+  # ...the robot in the table itself, where today's walks do reach it
+  assert asked(me, (8.6, 5.0))[1:] == (asked(me)[1], 1) and me.searches_opened == [mark] * 2
+  me = _table_map(hole=False)
+  (walk, vp, n), (told, picked, m) = asked(me), asked(me, here)
+  assert vp == picked == unseen and n == m == 1 and me.searches_opened == []
+  assert all(walk(x, y) == told(x, y) for x in np.arange(2, 12, 0.5) for y in np.arange(0, 8, 0.5))
+
+
 def test_the_search_for_a_lost_station_passes_no_building(monkeypatch):
   """`HumanoidBody.lost_routine` searches round the station's standoff with no building, so
   with no open edges either (#837): its pick is the lattice and its map's floor, nearest by
-  the walk, as before, off its map's own functions; and it looks round at every stop, the
-  edges of its map too, as a station is seen from a look and not from a way on."""
+  the walk, as before, off its map's own functions, told nothing of where it stands; and it
+  looks round at every stop, the edges of its map too, as a station is seen from a look and not
+  from a way on."""
   import inspect
   from types import SimpleNamespace
   edges = [(9.025, 0.025), (18.025, 0.025)]

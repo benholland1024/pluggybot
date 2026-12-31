@@ -1565,7 +1565,8 @@ depth camera's holds about 4.
   a look at every other stop shuts what it had in sight as before. Of 694 finds
   round the shop's address (the logs of ten batches) 14 looked round after all in
   the concourse: all 14 took over 450 s and 5 ran out of time; of the other 680,
-  6 took over 450 and none ran out (a log does not say whether this was why). On
+  6 took over 450 and none ran out (a log does not say whether this was why or
+  the next section's fault). On
   paper (21 signs from 41 starts, 861 finds) 77 looked round after all: 2, both
   lost, are found, and 75 end as they did, at the same stops. The robot may now
   go to and fro between a corridor's two ends, but not for ever: each viewpoint
@@ -1622,6 +1623,51 @@ rest of its floor there, looking round first from the edge it stands at (a look
 that shuts no way on).
 A robot with a LIDAR searches as #796 says, and a lost station's search, which
 names no building, looks round at every stop. `tests/test_places.py` pins it.
+
+## With no LIDAR, a find measures its walks from floor the robot can get to (issue #837, lane B)
+
+A search ranks every place by the walk to it from its address, and counts a room
+as unseen, or an edge as a way on, only where such a walk reaches it. The walks
+start on the free square of the map nearest the address (10 cm: the planner's
+lattice). The mall's address lies on the edge of a dining table, and on the saved
+map of a third lost find (`shelf` 51202, from the lobby) one free square showed
+INSIDE that table, 4.5 squares from the address's own; the dining room's floor
+began 5 squares from it. No walk leads out of a table. So every place read "no
+walk", the floor the robot had not seen, 3 m in front of it in the concourse, too:
+nothing new to go to, a look round after all, and back over the dining room until
+its 600 s were over. Two stops later the square was gone from the map, but the
+robot had turned back.
+
+- **The rule** (`places.own_floor`, asked by `HumanoidPlaces._search_map`, which
+  `find_routine` tells where the robot stands with no LIDAR only). Where no walk
+  from the address's own floor reaches the square the robot's own walks start
+  from, and the floor the robot can get to is the larger of the two, the walks
+  are measured from the square of THAT floor nearest the address. In every other
+  case they start where they did.
+- **The larger alone,** as the robot itself may be the one in the hole: by a
+  table's edge or in a narrow place its map gives it a few squares and the
+  address the whole house.
+- **What it gave.** 51202 flown again at home with it reads the sign after 340 s.
+  On paper, walked on from the saved map moved by up to 3 cm a draw, the hole
+  shows in 6 draws of 12: the search before loses those 6 and no other, with the
+  rule none is lost. Of the 861 paper finds of the section above it acts in 2 (the
+  shop's two signs from the lab), found 13 and 23 s sooner.
+- **What it costs.** Nothing where a walk reaches the robot; where none does, one
+  more search of the grid. With the walks shut in that hole a pick took 0.07 s of
+  CPU, with the rule 0.13 s, and one whose walks cover the house 0.12 s.
+- **What it leaves alone.** A search from an address with no free square within
+  half a metre goes by the straight line, as it did. A lost station's search
+  measures its walks from its station's standoff, as it did. ⚠ And a stray solid
+  square in the middle of the concourse (one false return of the depth camera)
+  still counts as wall there and shuts the ways on within 0.8 m of it.
+
+A flight's row says when it acted, from where the walks were then measured and
+from where they would have been (`searchesOpened`, `act` "walk").
+
+**What is true now:** with no LIDAR, a find measures its walks from its address's
+own floor where a walk from there reaches the robot, else from the floor the
+robot can get to, where that is the larger. With a LIDAR, and in a lost station's
+search, always from the first. `tests/test_places.py` pins it.
 
 ## Lost after a long explore, and found again (issue #422)
 

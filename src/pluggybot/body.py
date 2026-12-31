@@ -1063,12 +1063,14 @@ class Body(abc.ABC):
 
   @property
   def searches_opened(self) -> list[dict]:
-    """With no LIDAR, each way on a find's search went to that a look round
-    made after all at a way on had in open sight, and so would have shut
-    (#837; `humanoid.places`): `t`, `act` "way", the address it searched round
-    (`near`) and the way on (`at`), m on its map. For a flight's row
-    (`searchesOpened`): one with none is the flight as it was. No robot is
-    told it."""
+    """With no LIDAR, each time one of two rules of a find's search acted
+    (#837; `humanoid.places`): `t`, the address it searched round (`near`), m
+    on its map, and `act`: "way", a way on it went to (`at`) that a look round
+    made after all at a way on had in open sight, and so would have shut; or
+    "walk", its walks measured from the floor the robot can get to (`at`) and
+    not from the address's own, which none of them led out of (`was`). For a
+    flight's row (`searchesOpened`): one with none is the flight as without
+    them. No robot is told it."""
     return []
 
   @abc.abstractmethod

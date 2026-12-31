@@ -1350,6 +1350,15 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   that reached one never "gave up", and one that left one so has "been to" every
   place near there, never "looked from" it. ⚠ None of it with a LIDAR, nor in a
   lost station's search, which looks round at every stop.
+- ⚠ With no LIDAR, a find measures its walks from floor THE ROBOT CAN GET TO
+  (#837, `places.own_floor`; "With no LIDAR, a find measures its walks from floor
+  the robot can get to"): where none from the address's own floor -- the free
+  square nearest it -- reaches the robot, and the robot's floor is the larger,
+  from the square of that nearest the address (one free square inside the table
+  at the mall's address: every walk "no way", nothing counted as new, out of its
+  600 s). ⚠ The larger alone: the robot itself may stand in such a hole. ⚠ A
+  lost station's search tells `_search_map` nothing of where it stands, and keeps
+  its walks.
 - ⚠ A `find` WHOSE WALKS TOOK IT NOWHERE NEW TO LOOK FROM "gave up", in its
   last walk's words, never "not found" (#439: "looked from every place near
   there" in 23 s beside a resting robot); its walks are the log's `trace`.

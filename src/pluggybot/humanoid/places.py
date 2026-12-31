@@ -264,6 +264,34 @@ def next_viewpoint(near: tuple[float, float], here: tuple[float, float],
   return None
 
 
+def own_floor(passes: np.ndarray, reached: np.ndarray, stand: tuple[int, int] | None,
+              near: tuple[int, int]) -> tuple[int, int] | None:
+  """The cell a find's walks are measured from where no walk from its
+  address's own floor reaches the robot (#837, `HumanoidPlaces._search_map`):
+  the one nearest the address's, `near`, of the floor the robot can get to
+  -- where that is the larger of the two. None, the address's own floor as
+  before, where a walk reaches the robot, where its floor is no larger, or
+  where it stands on none. Cells are (ix, iy) of the planner's lattice:
+  `stand`, the one the robot's own walks start from; `passes` and `reached`,
+  [iy, ix], what a body could stand on and what the walks from the address
+  reach.
+
+  ⚠ ONE FREE SQUARE IN A TABLE IS FLOOR TO A MAP: it lay half a square nearer
+  the mall's address than the dining room's floor, no walk led out of it, and
+  with every walk "no way" nothing counted as new, unseen floor 3 m in front
+  of the robot neither: out of its 600 s. ⚠ THE LARGER ALONE: the robot itself
+  may stand in such a hole."""
+  from scipy import ndimage
+  if stand is None or reached[stand[1], stand[0]]:
+    return None
+  pieces, _ = ndimage.label(passes)       # joined by their sides, as the lattice's walks are
+  ys, xs = np.nonzero(pieces == pieces[stand[1], stand[0]])
+  if len(xs) <= np.count_nonzero(reached):
+    return None
+  k = int(np.argmin((xs - near[0]) ** 2 + (ys - near[1]) ** 2))
+  return int(xs[k]), int(ys[k])
+
+
 def building(solid: np.ndarray, resolution: float, origin: tuple[float, float],
              near: tuple[float, float]) -> Building | None:
   """The building `near` is in, off a map's solid cells (`solid`, [iy, ix],
@@ -693,14 +721,17 @@ class HumanoidPlaces:
     return (lambda x, y: known(x, y) or (inside(x, y) and looked_at(x, y, looked)),
             lambda x, y: open_edge(x, y) and not looked_at(x, y, shut_by))
 
-  def _search_map(self, looked, near: tuple[float, float]):
+  def _search_map(self, looked, near: tuple[float, float],
+                  here: tuple[float, float] | None = None):
     """What a search's next viewpoint is picked over, off the planning map:
     `wall(x, y)` -- a known wall or its inflation --, `seen(x, y)` -- known
     floor within `LOOKED_OVER_M` of a look-around WITH NO WALL BETWEEN --,
     `known(x, y)` -- floor the map knows --, `walk(x, y)` -- how far it is
     to walk from `near` over the map, the planner's costs (`optimistic`),
     inf where no walk gets there -- and the frontier cells a body could
-    stand on, as world points.
+    stand on, as world points. With `here`, where the robot stands (a find's
+    with no LIDAR), the walks are measured from the floor it can get to
+    where none from `near` reaches it (`own_floor`).
 
     ⚠ IN SIGHT, NOT IN REACH (#403): a look-around in the lobby had marked
     the lab's floor, 3 m off through a wall, looked over."""
@@ -741,14 +772,30 @@ class HumanoidPlaces:
     cost = optimistic.coarsen(optimistic.map_costs(grid, self.INFLATION_CELLS,
                                                    self.UNKNOWN_COST), b)
     lat = optimistic.lattice_for(cost.shape, g.resolution * b)
+    passes = np.isfinite(cost)
     nx, ny = g.world_to_cell(near[0], near[1])
-    src = nearest_traversable(np.isfinite(cost), (nx // b, ny // b),
-                              radius=optimistic.ESCAPE_CELLS)
+    src = nearest_traversable(passes, (nx // b, ny // b), radius=optimistic.ESCAPE_CELLS)
     if src is None:
       return wall, seen, frontier, None, known
     lat.weigh(cost)
-    dist, _ = lat.search(src[1] * cost.shape[1] + src[0])
-    field = dist.reshape(cost.shape)
+
+    def walks_from(at: tuple[int, int]) -> np.ndarray:
+      return lat.search(at[1] * cost.shape[1] + at[0])[0].reshape(cost.shape)
+
+    field = walks_from(src)
+    if here is not None:
+      # ...or from the floor the robot can get to, off the cell its own walks
+      # start from
+      hx, hy = g.world_to_cell(here[0], here[1])
+      stand = nearest_traversable(passes, (hx // b, hy // b), radius=optimistic.ESCAPE_CELLS)
+      own = own_floor(passes, np.isfinite(field), stand, (nx // b, ny // b))
+      if own is not None:
+        field, side = walks_from(own), g.resolution * b
+        at, was = ([round(g.x_min + (cx + 0.5) * side, 2), round(g.y_min + (cy + 0.5) * side, 2)]
+                   for cx, cy in (own, src))
+        self.searches_opened.append({"t": round(float(self.data.time), 2), "act": "walk",
+                                     "near": [round(near[0], 2), round(near[1], 2)],
+                                     "at": at, "was": was})
     # a point whose own lattice cell does not pass (a frontier at the edge
     # of the floor) is read off the nearest one that does
     finite = np.isfinite(field)
@@ -1096,7 +1143,8 @@ class HumanoidPlaces:
           after_all.append(here)
         continue
       centre = near if near is not None else here
-      wall, seen_over, frontier, walk, known = self._search_map(looked, centre)
+      wall, seen_over, frontier, walk, known = self._search_map(
+        looked, centre, None if self.sensors == "lidar" else here)
       inside, open_edge = (None, None) if near is None else self._building(near)
       if open_edge is not None:
         known, open_edge = self._looked_at(looked, known, inside, open_edge, after_all)
