@@ -403,12 +403,12 @@ def both_flyers(monkeypatch, **records):
   def ran(routine):
     routine.close()
     return run
-  body = NS(falls=0, step_hooks=[], run=ran, close=lambda: None, pose=(0.0, 0.0, 0.0),
+  body = NS(falls=0, head_kept=[], step_hooks=[], run=ran, close=lambda: None, pose=(0.0, 0.0, 0.0),
             true_pose=lambda: (0.0, 0.0, 0.0), mission=NS(last_find=None),
             **{**{"trunk_waits": [], "toe_stops": [], "press_stops": [], "eased_arrivals": [],
                   "rise_stops": [], "solves_again": [],
                   "half_turns": {}, "full_outs": {}, "homes_turned": {}, "second_ways": {},
-                  "lifts_kept": [], "lifts_near": [], "floor_share": None, "low_kept": [], "head_kept": [],
+                  "lifts_kept": [], "lifts_near": [], "floor_share": None, "low_kept": [],
                   "places_carried": {}, "moves_carried": {}},
                **records})
   monkeypatch.setattr(hc, "skill", lambda job, out, k: lambda body: iter(()))
