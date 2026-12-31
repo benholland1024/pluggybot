@@ -901,6 +901,10 @@ class Navigator:
   #: `loop-cameras`' own row: the rule touched no plan of its flight. A record
   #: like them: no robot reads it, no save and no wire has it.
   second_plans = 0
+  #: WHERE A WALL MAY GO ON (`_end_tolls`, #837), for a flight's row too: how
+  #: many plans that found a way had a tolled cell on their lattice, and how
+  #: many of those ways crossed one. Read by nothing that decides.
+  toll_plans: tuple[int, int] = (0, 0)
   _way_by: str | None = None           # what the last plan made goes by, "" neither
 
   def _plan_to(self, wx: float, wy: float) -> list[tuple[float, float]] | None:
@@ -1007,12 +1011,13 @@ class Navigator:
     self._floor = np.isfinite(cost)
     self._stand_in = self._kept_by = None
     self._way_by = ""
-    law, cells, stand_in = self._lattice_route(cost, self._floor, wx, wy, bodies)
+    tolls = self._end_tolls(planning)     # ...the same for every plan of the three
+    law, cells, stand_in = self._lattice_route(cost, self._floor, wx, wy, bodies, tolls)
     ask = cells is None and self._ask_first and bool(self.others)
     if ask and self._route_cut_by_others(wx, wy):
       self._way_by = "asked"            # another robot's disc alone cuts it: it is asked first
       return None
-    second = self._second_way(planning, law, cells, wx, wy, bodies)
+    second = self._second_way(planning, law, cells, wx, wy, bodies, tolls)
     if cells is None and second is None:
       if ask and self._route_cut_by_others(wx, wy):
         self._way_by = "asked"          # ...or cuts the second plan's (`_floor`)
@@ -1023,7 +1028,8 @@ class Navigator:
       doubted = self._doubted_costs(planning)
       if doubted is None:
         return None
-      _, cells, stand_in = self._lattice_route(doubted, np.isfinite(doubted), wx, wy, bodies)
+      _, cells, stand_in = self._lattice_route(doubted, np.isfinite(doubted), wx, wy, bodies,
+                                               tolls)
       if cells is None:
         return None
       near = math.hypot(wx - self.pose[0], wy - self.pose[1])
@@ -1038,6 +1044,7 @@ class Navigator:
       self._doubt_run, self._doubt_from, self._doubt_bound = 0, None, None
     if second is not None:
       (cells, stand_in), self._way_by = second, "second"
+    self._mark_tolls(tolls, cells)
     b = optimistic.BLOCK
     g, side = self.grid, self.grid.resolution * b
     pts = [(g.x_min + (cx + 0.5) * side, g.y_min + (cy + 0.5) * side)
@@ -1060,15 +1067,19 @@ class Navigator:
       self.second_ways_more += 1
 
   def _lattice_route(self, cost: np.ndarray, floor: np.ndarray, wx: float, wy: float,
-                     bodies: list[KeepClear] | None):
+                     bodies: list[KeepClear] | None, tolls: np.ndarray | None = None):
     """`_plan_optimistic`'s route over one map of costs, `floor` its cells
-    a body passes before the discs: (the lattice, its cells from the start,
-    whether the last is a stand-in), the cells None where there is none."""
+    a body passes before the discs, `tolls` what a wall's unseen end costs
+    more (`_end_tolls`): (the lattice, its cells from the start, whether the
+    last is a stand-in), the cells None where there is none."""
     masked = floor.copy()
     self._mask_others(masked, bodies)
     cost[~masked] = np.inf
     b = optimistic.BLOCK
-    lattice = optimistic.coarsen(cost, b)
+    lattice, dearest = optimistic.coarsen(cost, b), None
+    if tolls is not None:
+      dearest = float(lattice[np.isfinite(lattice)].max(initial=1.0))
+      lattice += tolls
     graph = optimistic.lattice_for(lattice.shape, self.grid.resolution * b)
     sx, sy = self.grid.world_to_cell(self.pose[0], self.pose[1])
     gx, gy = self.grid.world_to_cell(wx, wy)
@@ -1079,12 +1090,14 @@ class Navigator:
                                 -(-reach // b), optimistic.ESCAPE_CELLS)
       if start is None:
         return lattice, None, False
-    cells, stand_in = optimistic.route(graph, lattice, start, (gx // b, gy // b))
+    cells, stand_in = optimistic.route(graph, lattice, start, (gx // b, gy // b),
+                                       dearest=dearest)
     return lattice, cells, stand_in
 
   def _second_way(self, planning: np.ndarray, law: np.ndarray,
                   cells: list[tuple[int, int]] | None, wx: float, wy: float,
-                  bodies: list[KeepClear] | None) -> tuple[list[tuple[int, int]], bool] | None:
+                  bodies: list[KeepClear] | None, tolls: np.ndarray | None = None,
+                  ) -> tuple[list[tuple[int, int]], bool] | None:
     """The plan beside today's, `cells` over the lattice `law` (#837), over
     its body's second costs (`_second_costs`): (its cells, whether the last is
     a stand-in) where today's finds no way or this one is cheaper by
@@ -1103,12 +1116,27 @@ class Navigator:
     if cost is None:
       return None
     floor = np.isfinite(cost)
-    lattice, way, stand_in = self._lattice_route(cost, floor, wx, wy, bodies)
+    lattice, way, stand_in = self._lattice_route(cost, floor, wx, wy, bodies, tolls)
     if way is None:
       if cells is None:
         self._floor = floor
       return None
     return None if optimistic.way_cost(lattice, way, side) > most else (way, stand_in)
+
+  def _end_tolls(self, planning: np.ndarray) -> np.ndarray | None:
+    """What a plan pays more to pass where a wall seen may go on past its
+    seen end (`optimistic.end_tolls`), a lattice cell; None where there is no
+    such place, and for a body that pays none -- the LIDAR, never."""
+    return None
+
+  def _mark_tolls(self, tolls: np.ndarray | None, cells: list[tuple[int, int]]) -> None:
+    """A plan with a tolled cell on its lattice, counted for a flight's row
+    (`toll_plans`), and whether its way crosses one."""
+    if tolls is None:
+      return
+    at = np.asarray(cells)
+    laid, crossed = self.toll_plans
+    self.toll_plans = (laid + 1, crossed + bool(tolls[at[:, 1], at[:, 0]].any()))
 
   def _second_costs(self, planning: np.ndarray) -> np.ndarray | None:
     """The costs `_second_way` plans over (`optimistic.second_costs`); None
@@ -1172,7 +1200,8 @@ class Navigator:
     believes it is, m, over its own map, as the planner prices it -- a metre
     of floor it has not seen counts `UNKNOWN_COST` (2) metres, a lattice
     cell the dearest of its map cells: the walk it would take -- the other
-    robots' discs left in, for they move; inf where no walk reaches one.
+    robots' discs left in, for they move, and what a wall's unseen end costs a
+    plan (`_end_tolls`) left out; inf where no walk reaches one.
     Each goal's walk is the shortest to a lattice cell within one of its
     own: a map laid a little askew puts a goal off the wall's face in the
     wall's inflation."""

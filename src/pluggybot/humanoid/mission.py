@@ -3503,6 +3503,13 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     lone[iy, ix] = ~np.any([wall[iy + 1 + dy, ix + 1 + dx] for dx, dy in optimistic.STEPS], axis=0)
     return lone
 
+  def _end_tolls(self, planning: np.ndarray) -> np.ndarray | None:
+    """`Navigator._end_tolls`: with no LIDAR, for its D435 sees a wall 3 m
+    at a time and the rest of it is floor to the plan until it is seen."""
+    if self.sensors == "lidar":
+      return None
+    return optimistic.end_tolls(planning, self.grid.resolution * optimistic.BLOCK)
+
   def _second_costs(self, planning: np.ndarray) -> np.ndarray | None:
     """`Navigator._second_costs`: with no LIDAR, its lone walls
     (`_lone_walls`) as evidence and every other wall a cell less wide. None

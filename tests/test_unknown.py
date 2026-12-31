@@ -123,6 +123,82 @@ def test_a_goal_in_a_wall_is_a_stand_in_and_a_goal_walled_off_is_no_route():
   assert _Nav(shut, (1.0, 1.5))._plan_to(5.5, 2.5) is None, "the walls it saw enclose it"
 
 
+# ---- a wall goes on past its seen end (`end_tolls`, #837) --------------------------
+
+
+def _wall_grid(*pieces, thick=2):
+  """8 m x 8 m nobody has seen but for a wall along x = 4 m: its `pieces`,
+  (from, to) in y, m."""
+  g = np.full((160, 160), UNSEEN)
+  for y0, y1 in pieces:
+    g[round(y0 * 20):round(y1 * 20), 80:80 + thick] = WALL
+  return g
+
+
+def _tolled(g):
+  """Where `end_tolls` prices that wall's line, its lattice rows; nothing off it."""
+  tolls = op.end_tolls(g, 0.1)
+  if tolls is None:
+    return []
+  ys, xs = np.nonzero(tolls)
+  assert set(xs) == {40} and np.allclose(tolls[ys, xs], op.END_TOLL_M / 0.1)
+  return sorted(int(y) for y in ys)
+
+
+def test_a_wall_is_paid_for_a_metre_past_each_seen_end_and_no_further():
+  """THE RULE (#837): a wall not yet seen is floor to the plan, so the way past
+  the seen end of one looked open, and the end moved on ahead of the robot that
+  followed it. Its line is dearer for `END_REACH_M` past each end, along the
+  map's rows as along its columns; a wall of 0.7 m is none, and one in two
+  pieces of 0.5 with a hole no body passes is."""
+  ends = [*range(20, 30), *range(50, 60)]
+  g = _wall_grid((3.0, 5.0))
+  assert _tolled(g) == ends
+  assert (op.end_tolls(g.T, 0.1) == op.end_tolls(g, 0.1).T).all()
+  assert _tolled(_wall_grid((3.0, 3.7))) == []
+  assert _tolled(_wall_grid((3.0, 3.5), (3.9, 4.4))) == [*range(20, 30), *range(44, 54)]
+  assert _tolled(np.full((160, 160), FREE)) == [], "no wall at all"
+
+
+def test_nothing_is_paid_past_a_wall_seen_to_its_end_nor_in_a_doorway():
+  """Floor seen next past the end: the wall ends there. Two walls a doorway
+  apart (`END_DOORWAY_M`) have an opening between them, whatever was seen of
+  it: ⚠ priced off the cells seen in it, one patch of its floor made the far
+  post's wall go on through the gate, and a walk went round the building."""
+  g = _wall_grid((3.0, 5.0))
+  g[100:104, 78:84] = FREE
+  assert _tolled(g) == [*range(20, 30)]
+  g = _wall_grid((3.0, 5.0), (6.6, 7.9))
+  outer = [*range(20, 30), 79]
+  assert _tolled(g) == outer
+  g[108:112, 78:84] = FREE
+  assert _tolled(g) == outer, "a patch of its floor seen"
+  assert _tolled(_wall_grid((3.0, 5.0), (6.8, 7.9))) == [*range(20, 30), *range(50, 68), 79]
+
+
+@pytest.mark.parametrize("thick", [2, 4])
+def test_a_straight_crossing_costs_the_toll_once_however_thick_the_wall_reads(thick):
+  tolls = op.end_tolls(_wall_grid((3.0, 5.0), thick=thick), 0.1)
+  floor = np.ones_like(tolls)
+  way = [(ix, 55) for ix in range(30, 50)]
+  assert op.way_cost(floor + tolls, way, 0.1) - op.way_cost(floor, way, 0.1) == pytest.approx(op.END_TOLL_M)
+
+
+def test_a_plan_that_pays_a_toll_is_searched_no_further_than_one_that_does_not(monkeypatch):
+  """`route` stops its first search at the straight line at the dearest metre
+  on the lattice, and a tolled cell's metre is ten of any other: read off that,
+  a 2 m plan searched the whole map (65 ms for 25 on a flown one)."""
+  g, limits = _wall_grid((3.0, 5.0)), []
+  search = op.Lattice.search
+  monkeypatch.setattr(op.Lattice, "search",
+                      lambda s, source, limit=np.inf: limits.append(limit) or search(s, source, limit))
+  ways = []
+  for tolls in (lambda self, planning: None, lambda self, planning: op.end_tolls(planning, 0.1)):
+    monkeypatch.setattr(_Nav, "_end_tolls", tolls)
+    ways.append(_Nav(g, (1.0, 4.0))._plan_to(3.0, 4.0))
+  assert ways[0] == ways[1] and limits == [pytest.approx(2.0 * op.UNKNOWN_COST + op.LIMIT_SLACK_M)] * 2
+
+
 @pytest.mark.parametrize("width,passes", [(3, True), (1, False)])
 def test_the_lattice_keeps_every_gap_three_map_cells_wide(width, passes):
   """`BLOCK`'s claim: a lattice cell passes only if every map cell in it
