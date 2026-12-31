@@ -525,15 +525,16 @@ RAISE_OFF_M = 0.003
 #: lid); an arm a door held past its stops would be told its wrist 0.31 rad
 #: round in one tick. ⚠ A raise that keeps its turn is told as it always was.
 RAISE_RATE = 5.0
-#: A hand whose command stands less than this ahead of the soles' middle, m --
-#: beside its body or behind it -- has its arm solved as `SelfModel.solve` has
-#: it, never again with a stopped joint left out (`_follow`), and is until its
-#: command stands this much further ahead (SimNotes, "A hand beside its body,
-#: solved as it was"). Solved again there it went on where its arm had been out
-#: of reach: a door's pull drew it behind the body, its back-out left it caught
-#: on the door, and its way home shoved the body over (256 runs of the robots'
-#: own door program: all 4 falls and all 9 ways home held over 5 deg of lean
-#: began under 0.10 m, none of 92 from there on).
+#: A hand whose command stands less than this ahead of the soles' middle, m
+#: (the feet's, not the trunk's, however the waist is turned) -- beside its body
+#: or behind it -- has its arm solved as `SelfModel.solve` has it, never again
+#: with a stopped joint left out (`_follow`), and is until its command stands
+#: this much further ahead (SimNotes, "A hand beside its body, solved as it
+#: was"). Solved again there it went on where its arm had been out of reach: a
+#: door's pull drew it behind the body, its back-out left it caught on the door,
+#: and its way home shoved the body over (256 runs of the robots' own door
+#: program: all 4 falls and all 9 ways home held over 5 deg of lean began with
+#: the hand itself under 0.10 m, none of 92 from there on).
 BESIDE_M, BESIDE_BAND_M = 0.10, 0.02
 #: ...and any way home, a withdraw's too (#818), is held so at once, on its
 #: way, where what its arm reads tips the body away from the hand (minus
