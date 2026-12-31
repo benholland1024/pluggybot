@@ -1559,7 +1559,13 @@ class HubLifecycle:
     lying = [p for p in self.peers if p.dead is not None or p.down() or p.body.resting]
     if lying and len(peers):
       if len(frame.peer_roots):
-        peers = peers[~np.isin(frame.peer_roots, [p.root for p in lying])]
+        # ...and with every other robot plugged in, what the camera could name
+        # nobody's: one piece with its station in the picture, or a piece of
+        # wall taken for it, held a walk that began beside it until its budget
+        # ran out. ⚠ Nowhere else: in the open it is what keeps two apart
+        # where the disc is off the body, and the front stop reads it anyway
+        docked = all(p.body.plugged_seat() is not None for p in self.peers)
+        peers = peers[~np.isin(frame.peer_roots, [p.root for p in lying] + ([""] if docked else []))]
       else:
         peers = peers[~np.isin(frame.peer_geoms, np.concatenate([p.body.geom_ids for p in lying]))]
     self.body.watch_for_peers(peers)

@@ -18342,6 +18342,23 @@ numbers show it.
 
 **Where it is blind.** A robot side on within 0.14 m of a wall joins it in one
 cluster and is not found (mapped, unless it is plugged in). A word off by more
+**What it can name nobody's holds no walk beside a robot on its charger**
+(D52, 12-31; the fault and its numbers are whole_D's). What is kept off the map
+with no name goes to the drive all the same, and a drive stands still, and may
+not turn, for any such point within 0.75 m ahead. A robot at its charger is one
+piece with its station: of 200 pictures from 0.55 to 2.2 m before one, 74 kept
+points off with its name and 104 with none. And while its place is not known,
+a piece of wall up to 0.45 m wide within 1.5 m of its word is taken for it. So
+a walk in the house begun 0.92 m from a charging robot, a wall 0.45 m ahead of
+it, stood from its first step for as long as it was watched (15 s), asked the
+other off its way and heard that it was plugged in. Where every other robot's
+plug is in, by its port's word, such points hold no drive
+(`HubLifecycle._near_field_step`): the same walk turned at once and arrived
+after 6.5 s, 0.75 m from the other at the nearest. The front stop reads them
+as before. ⚠ Beside a robot at work, resting or dead in the open they hold it
+still: left out there too, 37 of 146 walks (without physics) passed nearer than
+0.54 m from middle to middle, against 13.
+
 than the gate with no fall said (a slide, a pressed step, a robot lost) is
 not ruled: the pair instrument counts the cells it lays (`leakCells`). A robot
 beside or behind the camera is never seen: placed at its word and the last

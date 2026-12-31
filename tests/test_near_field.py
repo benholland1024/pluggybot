@@ -13,9 +13,11 @@ import base64
 import io
 import json
 import math
+from types import SimpleNamespace as NS
 
 import mujoco
 import numpy as np
+import pytest
 from PIL import Image
 
 from pluggybot.body import StubBody
@@ -99,6 +101,38 @@ def test_the_seam_ticks_the_sensor_at_its_rate_and_only_where_it_is_on():
   on.data.time += nf.PERIOD
   on._near_field_step()
   assert on.near_field_frames == n0 + 2
+
+
+@pytest.mark.parametrize("others, held_for", [
+  ([("r2", "rests", "plugged in")], set()),
+  ([("r2", "rests", "")], {""}),
+  ([("r2", "dead", "")], {""}),
+  ([("r2", "moves", "plugged in")], {"", "r2"}),
+  ([("r2", "rests", "plugged in"), ("r3", "rests", "")], {""}),
+  ([("r2", "rests", "plugged in"), ("r3", "rests", "plugged in")], set())],
+  ids=["on its charger", "resting in the open", "dead in the open", "its hand at its plug",
+       "...and a third in the open", "both on theirs"])
+def test_what_the_camera_names_nobodys_holds_no_drive_beside_a_robot_on_its_charger(others, held_for):
+  """With no LIDAR a robot at its charger is one piece with its station in the
+  picture, and a piece of wall near its word looks like it: kept off the map
+  with no name, both held a walk begun 0.9 m from it, which may not turn while
+  it is held, until its budget ran out. ⚠ Beside any other robot they hold it
+  still."""
+  roots = ["", *(root for root, *_ in others)]
+  eye = _Eye()
+  eye.frame = lambda data: nf.DepthFrame(
+    z=np.zeros((1, 1)), points=np.zeros((0, 3)), self_fraction=0.0,
+    peers=np.array([[0.5, 0.1 * k, 0.8] for k in range(len(roots))]),
+    peer_roots=np.array(roots, dtype=object))
+  life = _life(near_field=True, eye=eye)
+  life.peers = [NS(root=root, dead={"cause": "flat"} if how == "dead" else None, down=lambda: False,
+                   body=NS(resting=how == "rests", plugged_seat=lambda at=at: (1.0, 2.0) if at else None))
+                for root, how, at in others]
+  seen = []
+  life.body.watch_for_peers = lambda points: seen.append({roots[round(float(y) / 0.1)] for _, y, _ in points})
+  life.data.time += nf.PERIOD
+  life._near_field_step()
+  assert seen == [held_for]
 
 
 def test_the_map_is_placed_by_the_believed_pose_not_the_true_one():
