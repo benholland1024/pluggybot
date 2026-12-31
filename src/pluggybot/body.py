@@ -1200,6 +1200,11 @@ class Body(abc.ABC):
   #: where neither did anything. A record, for rows (`faceHeld`): no robot is
   #: told it.
   face_held: dict
+  #: How far its belief trembled, m, with no LIDAR: what its folded frames' own
+  #: moves came to beyond the walk they were counted as, which ages its walls
+  #: (`HumanoidMission._count_walk`); 0.0 with one. A record, for rows
+  #: (`swayM`): no robot is told it.
+  sway_m: float
   #: Every move of an empty hand ended because the body stood on its toes
   #: (`humanoid.reach.TOES_ROOM_M`), in the order they came: each {t, side,
   #: move: "carry" or "pull", room: to the nearest edge of its soles the hand
@@ -1384,6 +1389,8 @@ class StubBody(Body):
   trunk_waits = ()
   #: (nor a face to hold its place by)
   face_held = property(lambda self: {})
+  #: (nor a belief that trembles)
+  sway_m = 0.0
   #: (nor a hand to stop)
   toe_stops = ()
   #: (nor a rise)

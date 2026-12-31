@@ -391,7 +391,11 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   (the second plan's too, next bullet) runs ONCE more with those last hit over
   `FRESH_M` of walk back as costly ground: a door an old copy of its jamb
   pinched costs a few metres, a wall its thickness. Fresh walls, the layer and other robots stay law; the walk's
-  record counts what it leaned on (`oldWall`); the stamps ride a save. ⚠
+  record counts what it leaned on (`oldWall`); the stamps ride a save. ⚠ The
+  walk is counted from where it was LAST COUNTED, once over `WALK_GRAIN_M` (1
+  cm; `_count_walk`), never from frame to frame: a standing belief's tremble was
+  0.53 m a minute, and four minutes on a charger made every wall out of its
+  picture old. ⚠
   The front stop reads the FRESH walls in its box beside the layer, never the
   old ones (`HumanoidMission._camera_blocked`): `_walls()` keeps the layer off
   the map's walls, so a jamb only the map held stopped nothing and a hand met

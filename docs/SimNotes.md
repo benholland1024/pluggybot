@@ -17694,6 +17694,47 @@ touch, and that walk arrived 8.7 s sooner. The workshop's tower blocks (26 mm
 cubes) are under the floor band (3 cm), the layer's (8 cm) and the LIDAR's
 (15 cm): neither stack sees them.
 
+**A stand is no walk (lane C, C148).** The walk that ages a wall was the sum of
+the belief's move from each folded frame to the next, and a standing belief is
+never quite still: its place reads about 1 mm to one side or another at every
+frame, five frames a second. Added up, that was 0.53 m of walk a minute. So a
+robot plugged in for four minutes had walked its 2 m, and every wall out of its
+picture was old: it no longer stopped the robot's walk, and a plan the walls shut
+off was made across it. The walk is now counted once the belief is over 1 cm
+(`WALK_GRAIN_M`; path plus 0.7 m a radian) from where it was last counted, and
+then by that whole move (`_count_walk`): a tremble never adds up, and a creep of a
+centimetre a minute still counts as what it comes to. Off D50's 18 recordings,
+over the frames the map folded:
+
+| counted | 3 charges, 25 min each | 9 chests' stands, 181-262 s | 6 drawers' stands, 71-93 s | the rest of the 18, mostly walking |
+|---|---|---|---|---|
+| frame by frame | 13.24-13.47 m | 0.35-0.70 m | 0.51-0.68 m | 329.6 m |
+| over 1 cm | 0.28-0.42 | 0.31-0.66 | 0.24-0.42 | 326.6 (-0.9 %) |
+| over 2 cm | 0.22-0.33 | 0.31-0.65 | 0.24-0.41 | 325.3 (-1.3 %) |
+| over 3 cm | 0.20-0.33 | 0.31-0.59 | 0.20-0.40 | 323.6 (-1.8 %) |
+| over 5 cm | 0.15-0.26 | 0.24-0.54 | 0.16-0.33 | 319.8 (-3.0 %) |
+
+The tremble spans about 4 mm in ten seconds, 5.5 at the 90th percentile. Over
+5 mm it still added up (0.5 to 0.8 m a charge); over 1 cm it does not, and that
+takes the least off a walk. What a charge still counts is real: the body turns 7
+to 14 degrees on its plug in 25 minutes. A chest's stand never aged a wall: the
+robot is bowed or busy for nearly all of it, and the map folds 10 to 26 of its
+frames. Two others read the count. The gate round the other robot (`PeerTrack.radius`, 5 cm wider a metre
+walked) no longer opens from 0.6 to 1.27 m over such a charge, and the placing
+window's bound (10 m or 60 s) loses the half metre a minute's tremble took of it.
+The LIDAR's robot folds no such frame and counts none. A row says what was left
+out (`swayM`, `Body.sway_m`); nothing decides on it.
+
+⚠ The tremble was also a clock, and it is gone: a robot shut in by walls that are
+not there used to doubt those out of its picture after four minutes of standing.
+A walk that finds no way ends `no_route` before its first step, however often it
+is asked. What lets the robot out is a look round on the spot, which a charge
+makes when its walk fails, and an explore. Flown on a bare floor inside a square
+of such walls 0.7 and 1.2 m off, freshly seen and as hard as the map holds them:
+three walks refused, one look round, every cell cleared, and the next walk
+arrived. At 0.45 m, nearer than the camera sees the floor, 67 of its 72 cells
+stayed and all 67 were old (a turn is 4.4 m of walk), and that walk arrived too.
+
 **A shelf's top board stands over the camera (lane D, D49).** The house's four
 shelves have boards at 0.15, 0.55, 0.95 and 1.35 m, flush in front. The D435
 stands 1.26 m up and looks down, so the top board is in none of its pictures, and

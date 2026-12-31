@@ -1029,6 +1029,7 @@ class HumanoidBody(Body):
   solves_again = property(lambda self: self.mission.solves_again)
   press_stops = property(lambda self: self.mission.press_stops)
   face_held = property(lambda self: self.mission.face_held)
+  sway_m = property(lambda self: self.mission.sway_m)
   eased_arrivals = property(lambda self: self.mission.eased_arrivals)
   face_turns = property(lambda self: self.mission.face_turns)
 

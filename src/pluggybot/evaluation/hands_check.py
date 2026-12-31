@@ -953,7 +953,8 @@ def fly(job: str, k: int, info: dict | None = None, noise: str | None = None,
   (`easedAtArrival`), and the reaches whose place was carried through a turn
   (`placesCarried`) and the
   moves, where there were any (`movesCarried`), and what the faces that hold
-  its place did (`faceHeld`), where they did. The
+  its place did (`faceHeld`), where they did, and with no LIDAR how far its
+  belief trembled uncounted (`swayM`, `Body.sway_m`). The
   set-out draws its own noise, or `noise`'s, its robot wearing `head` and fed by `sensors`
   (`attempts.builder`, #837), its depth camera at the preset `d435`
   (`perception.depth.PRESETS`), named in the row where it is not the part --
@@ -973,7 +974,7 @@ def fly(job: str, k: int, info: dict | None = None, noise: str | None = None,
     finally:
       out["halfTurns"], out["fullOuts"] = body.half_turns, body.full_outs
       out["placesCarried"], out["movesCarried"] = body.places_carried, body.moves_carried
-      out["faceHeld"] = body.face_held
+      out["faceHeld"], out["swayM"] = body.face_held, body.sway_m
   row = at.attempt(at.Task(chest=k, body="humanoid", mount="counter", grader=job),
                    counted, 1,
                    budget_s=CHECK_LIMIT_S.get(job),
@@ -998,6 +999,8 @@ def fly(job: str, k: int, info: dict | None = None, noise: str | None = None,
     row["movesCarried"] = out["movesCarried"]
   if out.get("faceHeld"):
     row["faceHeld"] = out["faceHeld"]
+  if out.get("swayM"):
+    row["swayM"] = round(out["swayM"], 2)
   if "walkIn" in out:
     row["run"]["walkIn"], row["walkIn"] = True, _ran(out["walkIn"])
   return row
