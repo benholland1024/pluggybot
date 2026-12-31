@@ -18507,8 +18507,8 @@ knows, east along the pavement and in by the street door: it went right
 round the house.
 
 **The rule.** While a mark of `doubt`'s stands anywhere on the map, a metre
-of floor never seen costs the plain plan 4, not 2
-(`optimistic.UNKNOWN_MARKED_COST`, read in `Navigator._plan_costs`), under
+of floor never seen costs the plain plan, and the second beside it, 4, not 2
+(`optimistic.UNKNOWN_MARKED_COST`, read in `Navigator._marks_price`), under
 `doubt`'s own switch. With no mark every plan is priced as it was, to the
 bit: the LIDAR's robot, today's camera robot, and one under `doubt` until
 its first fix that forgets the walls. The price goes with the last mark,
@@ -18522,15 +18522,15 @@ the way too (`_route_past`), and all that ranks by the plan's price: the
 nearest station (in the park it picks the mall's more often, on paper: that
 is the nearer, 25 m of true path against the house's 38), the viewpoints of
 a find and of a lost robot's search, the side of an address it goes to. An
-explore picks its next place without it (`plan_frontier`) and walks there
-by it. Two keep 2, as it was flown: a walk's length in metres (`ways_m`, so
-a find's patience), and the doubting plan, asked only where the plain plan
-finds no way (nobody has measured 4 there). ⚠ A robot resting in the way is
-asked aside less: one is asked before another goes round it over floor
-never seen (`_round_unseen`), and at 4 the plan goes round by a longer way
-it knows, so nobody is asked (its review: on a made-up map 17 to 25 m round
-where the way past was 7.6; on recorded maps with a robot put in the way,
-asked in 54 of 381 cases, not 58).
+explore picks its next place without it (`plan_frontier`) and walks there by
+it. Two keep 2, as it was flown: a walk's length in metres (`ways_m`, so a
+find's patience), and the doubting plan, asked only where neither the plain
+plan nor the second finds a way (nobody has measured 4 there). ⚠ A robot
+resting in the way is asked aside less: one is asked before another goes
+round it over floor never seen (`_round_unseen`), and at 4 the plan goes
+round by a longer way it knows, so nobody is asked (its review: on a made-up
+map 17 to 25 m round where the way past was 7.6; on recorded maps with a
+robot put in the way, asked in 54 of 381 cases, not 58).
 
 **On paper** (the planner walked over the maps those flights saved; of 210
 walks home it finds 77 of the 80 that were flown long and calls 13 of the
@@ -18546,8 +18546,27 @@ dare, and the first walk to the shop went long in 19 chains, not 12.
 walk home of draws 141 to 144, the first four that went long, took 38, 38,
 54 and 38 m against 70, 50, 53 and 68. The built code flew those four and
 the park walk below again, on the tree the rule was found on
-(`loop-cam-doubt2`) and on the head it was built on: the same walks both
-times, sample for sample. No falls.
+(`loop-cam-doubt2`), on the head it was built on and merged with the second
+plan: the same walks each time, sample for sample. No falls.
+
+**Beside the second plan** (above, "The door its own map shuts"). Both rules
+price the same floor, and git merges them in silence with a second plan that
+knows no mark and has floor never seen at 2. On 78 recorded first plans with
+marks on the map that one was taken in 15 (in 3 with both plans at 2), 10 of
+them over a forgotten wall: one walk home planned at 37.7 m became one of
+16.2. So what the marks do to a plan's prices is read in one place for both
+(`Navigator._marks_price`): the second plan pays for the marks and 4 for
+floor never seen as the first does, and its search's bound leaves out the
+marks and the lone walls it opens. It is then taken in none of the 78, nor
+of the 414 such plans all thirty chains hold. A door shut by one wrong
+sighting still opens beside a mark, and with no mark the second plan is what
+it was, to the bit. ⚠ What it must save (`SECOND_SAVES`, 15 m of mapped
+floor) is 3.75 m of floor never seen, not 7.5, so it acts sooner: it is made
+in 19 of the 78 (10 with both at 2, 6 with no mark on the same maps), and in
+the 275 plans of the five walks above it was taken once, for one plan,
+through a gap in the marks of the garden's south fence that the plain plan's
+wider keep-off shut (15.5 saved; about 10 at 2). The walk was the same: the
+two ways ran together for their first 4 m.
 
 **What it costs.** An open way it has never seen is dared less: the walk to
 the park of draw 142 took 40 m by the way it knows, flown, against 25 by the
