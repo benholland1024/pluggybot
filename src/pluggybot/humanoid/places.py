@@ -817,14 +817,14 @@ class HumanoidPlaces:
     `stand` -- the plan's stand-in for `near` -- is a DETOUR: the planner's
     walk to it longer than the walk to the floor it has seen nearest `near`
     by more than `ADDRESS_DETOUR_M`, both from where it stands, no robot's
-    disc taken out, each the way the planner prices (`_plan_costs`) and
-    its length in metres (`ways_m`: what a mark adds left out), the
-    stand-in's at the cell `walks_m` would read a goal's at (and none, no
-    detour). That floor is one a body stands on, within `ADDRESS_FLOOR_M`
-    of `near`, ON ITS OWN SIDE: of each stretch of it within
-    `ADDRESS_SIDE_M` further than the nearest (joined on the lattice), the
-    one its walk comes to first by the planner's price, at its point
-    nearest `near`."""
+    disc taken out, each the way the planner prices (`_plan_costs`; a wall's
+    unseen end, `_end_tolls`, in neither) and its length in metres (`ways_m`:
+    what a mark adds left out), the stand-in's at the cell `walks_m` would
+    read a goal's at (and none, no detour). That floor is one a body stands
+    on, within `ADDRESS_FLOOR_M` of `near`, ON ITS OWN SIDE: of each stretch
+    of it within `ADDRESS_SIDE_M` further than the nearest (joined on the
+    lattice), the one its walk comes to first by the planner's price, at its
+    point nearest `near`."""
     from scipy import ndimage
 
     from pluggybot.mapping import optimistic

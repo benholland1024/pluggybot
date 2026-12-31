@@ -354,7 +354,8 @@ class Recorder:
 #: What a flight's end and its row say of a robot's second plans, and of what
 #: its plans paid at a wall's unseen end (#837, `Body.second_ways`), each absent
 #: where it has nothing to say: a row with none of them is the row of a flight
-#: they touched no plan of.
+#: they touched no plan of. ⚠ `tollPlans` counts ways that PAID, never flights
+#: the toll turned: with no LIDAR nearly every flight has it.
 SECOND_WAYS = ("secondWays", "secondWaysMore", "secondPlans", "tollPlans")
 
 

@@ -909,7 +909,8 @@ class Navigator:
   second_plans = 0
   #: WHERE A WALL MAY GO ON (`_end_tolls`, #837), for a flight's row too: how
   #: many plans that found a way had a tolled cell on their lattice, and how
-  #: many of those ways crossed one. Read by nothing that decides.
+  #: many of those ways crossed one: ways that PAID, never plans the toll
+  #: turned. Read by nothing that decides.
   toll_plans: tuple[int, int] = (0, 0)
   _way_by: str | None = None           # what the last plan made goes by, "" neither
 
@@ -1327,10 +1328,10 @@ class Navigator:
     or `optimistic.UNKNOWN_MARKED_COST` (4) while any cell is marked, a
     cell its body marks an old wall's price, a lattice cell the dearest of
     its map cells: the walk it would take -- the other robots' discs left
-    in, for they move, and what a wall's unseen end costs a plan
-    (`_end_tolls`) left out; inf where no walk reaches one. Each goal's walk
-    is the cheapest to a lattice cell within one of its own: a map laid a
-    little askew puts a goal off the wall's face in the wall's
+    in, for they move, and what each wall's unseen end costs a plan that
+    passes it (`_end_tolls`) left out; inf where no walk reaches one. Each
+    goal's walk is the cheapest to a lattice cell within one of its own: a
+    map laid a little askew puts a goal off the wall's face in the wall's
     inflation."""
     return self._walks(goals, False)
 
