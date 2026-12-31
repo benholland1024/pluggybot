@@ -437,7 +437,7 @@ def test_a_hand_trusts_a_place_only_so_far_walked_by_either_robot_and_never_a_lo
   tr, far = pp.PeerTrack(), pp.ARMS_PLACE_WALK_M
   assert not tr.sure(0.0), "never taught"
   tr.saw(5.0, (1.4, 2.3), (1.0, 2.0), 3.0)
-  assert tr.sure(3.0) and tr.sure(3.0 + far) and not tr.sure(3.1 + far), "this robot's own walk"
+  assert tr.sure(3.0) and tr.sure(2.99 + far) and not tr.sure(3.01 + far), "this robot's own walk"
   for k in range(4000):
     tr.heard((1.0 + 0.004 * (-1) ** k, 2.0), (0.0, 0.0, 0.0))
   assert tr.word_walked == 0.0, "a tremble"
@@ -445,10 +445,10 @@ def test_a_hand_trusts_a_place_only_so_far_walked_by_either_robot_and_never_a_lo
   while tr.sure(3.0 + 0.2 * far) and steps < 10000:
     steps += 1
     tr.heard((1.0 + 0.1 * (4 - abs(steps % 8 - 4)), 2.0), (0.0, 0.0, 0.0))    # ...to and fro over 0.4 m
-  assert tr.word_walked == pytest.approx(0.1 * steps) and 0.8 * far < 0.1 * steps < 0.8 * far + 0.11
+  assert tr.word_walked == pytest.approx(0.1 * steps) and -1e-6 < 0.1 * steps - 0.8 * far < 0.11
   assert tr.at is not None and tr.radius(tr.last_word, 3.0) < pp.GATE_SEEN_M + 0.05, "its gate reads how far it has got"
   tr.saw(9.0, (1.4, 2.3), (1.0, 2.0), 3.0)
-  assert tr.sure(3.0 + far), "taught again: both walks counted from there"
+  assert tr.sure(2.99 + far), "taught again: both walks counted from there"
   tr.heard((1.0, 2.0), (0.0, 0.0, 0.0), standing=False)
   assert not tr.sure(3.0), "down since: its body moved, its belief did not"
 

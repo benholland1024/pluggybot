@@ -18370,7 +18370,13 @@ the LIDAR robot's.
 - *By the walks since, and by the other's PATH* (`word_walked`; the gate's
   width reads how far it has got). At one drawer for an hour and a half a
   robot walked 36 m to and fro, got nowhere, and its belief crept 0.7 m off
-  its body.
+  its body. The bound, 60 m, is read off the camera pairs' 2.2 h of 12-31, a
+  place taken every 20 s with the other within 3.3 m and carried by its word:
+  its 90th percentile error was 0.09 m by 5 m of both walks, 0.16 by 15, 0.19
+  by 30, 0.10 by 60, and 0.31 at 60-90, past the body's radius. ⚠ Those metres
+  have the sway in them, 1.4 to 2.6 to one of the path. ⚠ A belief that slips
+  with no event keeps its tracks: one slipped 1.4 m so, and the other robot's
+  place with it.
 - *Not built*: a look to that side (the neck has no joint here; the waist's
   60 deg there and back is about 4.5 s, sees a whole body out to about 80 deg
   and nothing behind, and swings a hanging hand 0.24 m toward the counter),
