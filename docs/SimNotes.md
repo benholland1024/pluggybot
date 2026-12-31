@@ -18851,7 +18851,9 @@ after 20 minutes of that (the larger) to two hours (the smaller) the error it
 expected was past its widest gate, 10 deg. The true walls were refused then,
 at rest and walking, until a charge or a stand-up; and after three hours the
 first one lay a quarter turn off what it expected, on the next axis, and
-turned the belief by 90 deg at once. No flight has rested so. The guard it had
+turned the belief by 90 deg at once. (A robot just stood up, with the part's
+whole 0.05 deg/s not learned yet, would be there within ten minutes; served
+robots have rested 30 and 35.) No flight has rested so. The guard it had
 (`walls.HELD_RAD`) hardly fires in one (4 of 22,047 held pairs of frames): a
 frame falls between two of the odometry's ticks, and reads what the gyro
 turned since the last. So the mission tells it (`see(held=)`): at a rest with
@@ -18868,10 +18870,11 @@ in view at all, each the half minute before a flight's first walk. After such
 a gap a turn past what the offset explains, or past half a degree, is a
 correction and may empty the memories, as before. And a long face alone in
 view that itself turns is followed as the gyro's drift would be. What the
-filter learns of the offset is kept within `imu.BIAS_MAX`, so a face that
-turns faster is soon refused: one at 0.3 deg/s for 90 s takes the heading 5.5
-deg off, where it took it 27 before, but one at 0.1 still 9. This world has no
-such face.
+filter learns of the offset is kept within `imu.BIAS_MAX`, which helps only
+from about 0.25 deg/s up: a face that turns at 0.3 deg/s for 90 s is soon
+refused and takes the heading 5.5 deg off, where it took it 27 before. A slower
+one is still followed: at 0.1 deg/s 9 deg, at 0.2, the worst, 17 (18 before).
+This world has no such face.
 
 **What is true now:** under "cameras" the walls in view hold the heading of a
 robot that stands to a few tenths of a degree, a hand at work or its plug in,
