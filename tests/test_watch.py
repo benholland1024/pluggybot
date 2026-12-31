@@ -242,22 +242,25 @@ def _today(run: dict) -> dict:
 
 
 @pytest.mark.parametrize("held", [None, {"asked": 0.45, "bow": 0.43, "m": 0.99},
-                                  {"asked": 0.45, "bow": 0.0, "m": 0.99}])
+                                  {"asked": 0.45, "bow": 0.0, "m": 0.99},
+                                  {"asked": 0.45, "bow": 0.43, "m": 0.99, "by": "camera"},
+                                  {"asked": 0.45, "bow": 0.0, "m": 0.99, "by": "camera"},
+                                  {"asked": 0.45, "bow": 0.0, "unseen": True}])
 def test_a_spot_that_sees_nothing_is_said_whole_in_its_runs_history_line(held):
   """#728, #629: History's run line says each false test's first reason
   inside its 400 characters, the stamp's room kept (`procedure_outcome`),
   and one that does not fit is not said at all. Every refusal of a `spot`
   that saw nothing -- its bow held as #717 holds one at its widest digits,
-  or not held -- at the largest tag the language takes, is said whole beside
-  a run that ended and beside one it stopped, at the longest name a
-  procedure may have and a 4-digit line: with room, the sides; with a bow
-  held, the top and the bow, never the sides as well (beside it, 351-374
-  characters, it was said by no run that ended)."""
+  off its LIDAR or with none (#837), or not held -- at the largest tag the
+  language takes, is said whole beside a run that ended and beside one it
+  stopped, at the longest name a procedure may have and a 4-digit line: with
+  room, the sides; with a bow held, the top and the bow, never the sides as
+  well (beside it, 351-374 characters, it was said by no run that ended)."""
   from pluggybot import lifecycle as lc
   from pluggybot.mind.thoughts import MAX_LINE_CHARS
   step = _refused(int(st.HANDS_VERBS["spot"].args["tag"].hi), held, line=1234, tested=False)
   reason = step["reason"]
-  assert ("your LIDAR reads" in reason) is (held is not None), reason
+  assert held is None or reason.endswith("; " + st._bow_said(held)), reason
   assert ("to either side" in reason) is (held is None), reason
   for run in ({"ok": True, "completed": lang.MAX_STEPS, "steps": [{**step, "tested": True}]},
               {"ok": False, "completed": lang.MAX_STEPS, "failedAt": step["i"], "steps": [step]}):

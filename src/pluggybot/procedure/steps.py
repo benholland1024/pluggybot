@@ -66,7 +66,7 @@ from pluggybot.humanoid.body import (BOW_CLEAR_M, STEP_DY_LEFT_AFTER_M, STEP_DY_
                                      STEP_PRESSED_M, STEP_PRESSED_SHARE, STEP_SHORT_M,
                                      STEP_STALL_PRESSED_SHARE, STEP_START_S, STEP_STUCK_M,
                                      STEP_STUCK_S, STEP_WALL_M, TURN_CLOSE_S, WALK_KEEP_M)
-from pluggybot.humanoid.mission import KNEE_Z
+from pluggybot.humanoid.mission import KNEE_Z, OVER_SEEN_Z
 from pluggybot.humanoid.reach import (CARRY_PRESSED_SHARE, LIFT_M as HELD_LIFT_M, LIFTS as HELD_LIFTS,
                                       PRESSED_ASK_N, TIP_ROLL_RAD as HELD_ROLL_RAD)
 from pluggybot.humanoid.model import (CHOSEN, COLOR_FOVY_DEG, color_camera_ahead, color_camera_z,
@@ -715,14 +715,19 @@ def _bow_said(held: dict) -> str:
     # ...with no LIDAR (#837): a DRAFT for Ben, said only under "cameras"
     return BOW_UNSEEN
   m = max(0.0, float(held["m"]))
-  # ...with no LIDAR, what its depth camera saw there (#837): a DRAFT for Ben
-  sees = "your depth camera saw" if held.get("by") == "camera" else "your LIDAR reads"
-  if held["bow"] <= 0.0:
-    return (f"{sees} something {m:.2f} m in front of your head, too near for you to "
-            "bow at all")
-  return (f"{sees} something {m:.2f} m in front of your head, so you bowed only "
-          f"{math.degrees(held['bow']):.0f} degrees of the {math.degrees(held['asked']):.0f} "
-          "you would have")
+  bow, asked = (f"{math.degrees(held[k]):.0f}" for k in ("bow", "asked"))
+  if held.get("by") == "camera":
+    # ...with no LIDAR, what its depth camera saw from `OVER_SEEN_Z` up, which
+    # may go on up to its head (#837): a DRAFT for Ben. ⚠ 114 characters at
+    # most: past them History's run line cuts the refusal it ends, or says none
+    # of it (tests/test_watch.py)
+    there = f"what your depth camera saw {m:.2f} m in front of your head may go on up to it"
+    none, some = ": too near for you to bow at all", f", so you bowed only {bow} degrees of {asked}"
+  else:
+    there = f"your LIDAR reads something {m:.2f} m in front of your head"
+    none = ", too near for you to bow at all"
+    some = f", so you bowed only {bow} degrees of the {asked} you would have"
+  return there + (none if held["bow"] <= 0.0 else some)
 
 
 #: `watch` waits this long at most for its first reading, s, looking every
@@ -1606,12 +1611,12 @@ STEP_KEPT_OFF = {
   "low": "your step stopped short of something your depth camera saw in front of you at your "
          "knees' height: a step keeps it {keepM:.2f} m from your middle in the way you step "
          "({m:.2f} m now)",
-  # ...and with no LIDAR (#837), what its D435 saw at the head's height
-  # (`HumanoidBody._Room`), and a way it did not see (`HumanoidBody._unseen`):
-  # DRAFTS for Ben, only under "cameras"
-  "head": "your step stopped short of something your depth camera saw at your head's "
-          "height: a step keeps it {keepM:.2f} m from your head in the way you step "
-          "({m:.2f} m now)",
+  # ...and with no LIDAR (#837), what its D435 saw from `OVER_SEEN_Z` up, which
+  # may go on up to its head (`HumanoidBody._Room`), and a way it did not see
+  # (`HumanoidBody._unseen`): DRAFTS for Ben, only under "cameras"
+  "head": f"your step stopped short of something your depth camera saw {OVER_SEEN_Z:g} m or more "
+          "over the floor. It may go on up to your head, so a step keeps it {keepM:.2f} m from "
+          "your head in the way you step ({m:.2f} m now)",
   "unseen": "your step did not go: a step goes only where your depth camera can look first, "
             "within about 10 degrees of the way you face once turned, and this way was further off",
   "unseenWalk": "your step stopped before walking on: the look your depth camera took where you "

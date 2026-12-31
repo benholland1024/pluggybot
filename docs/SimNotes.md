@@ -17504,8 +17504,8 @@ plan's lane and task that builds the real answer.
 | a step's stop for another robot's body (`peer_returns`) | the same: the found body's points laid flat from the pelvis | lane B, task 2 |
 | a hand's first look for the other robot (`look_round`) | the same: the newest D435 frame's finding, one taken now if the last is a period old; alone, none. ⚠ A robot first seen in that look is named by nothing (a first sighting is named after three frames running), so the arm keeps off no one (`keep_out`): owed before a deploy, the sighting's own place kept off while its track is untaught | lane B, tasks 2 and 3 |
 | a robot down, resting or dead, kept clear of (`keep_clear`'s `footprint_centre` → `as_seen`) | (a) placed where the camera found it, carried by its word (`Body.placed`), in every posture, never its body; never seen, at its word alone. Under the LIDAR, unchanged: its body | lane B, task 2; a robot beside or behind, task 3 |
-| a step's room at the head's height (`_Room`, `look_scan`) | (a) the step looks first (lane B, round 2): a D435 frame taken where it stands (`_camera_look`), and its walk goes only over a way that frame saw, every cell out to where it would stop plus `STEP_WALL_M` met or passed by a ray at some height (`unseen_along`), and keeps `STEP_WALL_M` off what its arms' memory holds at the head's height (`_camera_over`, `keptOff` `head`); a walk more than 10 deg off the way it then faces is refused before it moves, `unseen` (`STEP_VIEW_RAD`: past it no look sees the way's near edge, and such a step was refused only after its turn had moved it); a step refused at its look says `unseenWalk`, and a look taken off level, which its memories do not keep, sees no way; what a hand holds is no point of the look. ⚠ The house's word: what stands at head height stands over what the camera sees below it; AN OVERHANG BETWEEN 1.26 AND 1.48 M WITH NOTHING UNDER IT IS SEEN BY NO CAMERA OF TODAY'S BUILD (the four shelves' top boards are the only things there, flush over boards it sees: `tests/test_step_look.py`); the pair of colour cameras, pitched 15 degrees down, would see it (a later round). The seat step aims at the window's middle and faces a way more than 0.15 rad off first (`_seat_step_routine`): 9 of 9 development charges docked at the first dock (9c5c96f6), 0 of 9 before. The unplug's step back and back-off, its plug in, walk unseen back over the way in (F3: "The unplug's step back with no LIDAR") | lane B round 2 |
-| a bow's room (`bow_room`) | (a) the bow looks first, as the step, and goes no deeper than leaves its head's front `BOW_CLEAR_M` short of what the camera saw (`by: camera`); a look that saw nothing there holds it where it stands, `unseen` (`steps.BOW_UNSEEN`) | lane B round 2 |
+| a step's room at the head's height (`_Room`, `look_scan`) | (a) the step looks first (lane B, round 2): a D435 frame taken where it stands (`_camera_look`), and its walk goes only over a way that frame saw, every cell out to where it would stop plus `STEP_WALL_M` met or passed by a ray at some height (`unseen_along`), and keeps `STEP_WALL_M` off what its arms' memory holds from `OVER_SEEN_Z` (0.93 m) up, taken to go on up to the head (`_camera_over`, `keptOff` `head`); a walk more than 10 deg off the way it then faces is refused before it moves, `unseen` (`STEP_VIEW_RAD`: past it no look sees the way's near edge, and such a step was refused only after its turn had moved it); a step refused at its look says `unseenWalk`, and a look taken off level, which its memories do not keep, sees no way; what a hand holds is no point of the look. ⚠ The house's word: what stands at head height stands over what the camera sees below it; AN OVERHANG BETWEEN 1.26 AND 1.48 M WITH NOTHING UNDER IT IS SEEN BY NO CAMERA OF TODAY'S BUILD (the four shelves' top boards are the only things there, flush over boards it sees, the highest of which counts: "A shelf's top board" below; `tests/test_step_look.py`); the pair of colour cameras, pitched 15 degrees down, would see it (a later round). The seat step aims at the window's middle and faces a way more than 0.15 rad off first (`_seat_step_routine`): 9 of 9 development charges docked at the first dock (9c5c96f6), 0 of 9 before. The unplug's step back and back-off, its plug in, walk unseen back over the way in (F3: "The unplug's step back with no LIDAR") | lane B round 2 |
+| a bow's room (`bow_room`) | (a) the bow looks first, as the step, and goes no deeper than leaves its head's front `BOW_CLEAR_M` short of what the camera saw from `OVER_SEEN_Z` up (`by: camera`); a look that saw nothing there holds it where it stands, `unseen` (`steps.BOW_UNSEEN`) | lane B round 2 |
 | the pressed step: the matcher's move against the legs' (`steps._pressed`) | (c) its record carries no `mdx`/`mdy` and says `pressed: "unjudged"`: with no matcher the two would be one and read "not pressed" | lane C, task 1 |
 | the station: the tags' approach and fix | (a) unchanged (the D435's colour imager); the dock's fix keeps the map's floor alone and forgets its walls by default, and a switch keeps it as it lies or drops it as under the LIDAR (`fix_keeps`; "A station's fix keeps the camera robot's map") | lane C, task 3 |
 | what a save keeps | `sensors`, the camera's sightings (`cameraSeen`), no LIDAR stream; a save of one stack met by the other comes back as a changed world does (the clock, the packs, the deaths, the jobs; never the bodies or the maps), History saying `SENSES_CHANGED`; no `MAP_EPOCH` bump | lane C, task 2 |
@@ -17593,6 +17593,51 @@ times where they had stopped none; the jamb's stop came 0.76 s before the old
 touch, and that walk arrived 8.7 s sooner. The workshop's tower blocks (26 mm
 cubes) are under the floor band (3 cm), the layer's (8 cm) and the LIDAR's
 (15 cm): neither stack sees them.
+
+**A shelf's top board stands over the camera (lane D, D49).** The house's four
+shelves have boards at 0.15, 0.55, 0.95 and 1.35 m, flush in front. The D435
+stands 1.26 m up and looks down, so the top board is in none of its pictures, and
+the highest board it does see tops out at 0.96 m, under the 1.05 m (`OVER_Z`)
+from which a thing counted as standing at the head's height. Near a shelf a step
+therefore kept only the knees' 0.20 m, and a look's bow was judged against
+nothing: the head went into the top board and threw the robot over backward. The
+LIDAR reads that board itself.
+
+Now what the camera saw from `OVER_SEEN_Z` (0.93 m) up is taken to go on up to
+the head, for a step's room and a bow's alone (`_camera_over`). The number lies
+between two heights of this house. Over it stand the shelves' third boards
+(front edge 0.94-0.96), and with them the cupboard door's top (1.02) and the
+checkout's scanner (1.045). Under it stands what a head goes over: a station's
+boss and plug (0.92 and 0.912, read up to 7 mm high by a camera 2 % short), the
+fences, counters and chairs (0.90), and a plate's rim in a carrying hand (0.84).
+`tests/test_step_look.py` holds those tops to the house, and asks that whatever
+hangs over the camera there stands over something seen that reaches the number.
+
+| flown | from 1.05 m | from 0.93 m |
+|---|---|---|
+| `step(0.07)` and `spot`, again and again, 0.35-0.50 m off the shop's shelf, 12 starts | fell at 12, the head on the top board at 83-104 N | fell at none, the board never touched (the LIDAR robot the same) |
+| 90 hand jobs: far, kitchen, shelf, checkout, door | 81 won, no fall | 82 won, no fall; 86 flights the same to the digit, in the other four a look's bow cut, six times in all |
+
+So our own programs hardly meet the rule: they stand further off. The falls came
+in the robots' own, which creep up on a shelf in short steps. A charge does not
+meet it either: seven dockings (`station_spike.py --approach`) are the same to the
+digit from either number.
+
+⚠ It holds a step and a look, never a hand's posture: a `reach` that bows the
+head into a top board still can (one of 140 shelf jobs fell so). ⚠ What the
+camera saw counts for `KNEE_S` (60 s), as it did; after that only the knees' rule
+holds. A flight's row says each walk and bow the number answered otherwise than
+`OVER_Z` would have, and what `OVER_Z` would have said (`headKept`,
+`Body.head_kept`); a row without it is the flight as it was. ⚠ What reaches
+`OVER_Z` is judged from a start of its own as well (`_head_stops`): a walk goes as
+near a thing as it began (`_nearer`), and with one start for all of it a sidestep
+begun 0.20 m beside a board went on to 0.24 m from the wall behind, a hand on the
+wall at 24 N; by `OVER_Z` alone it stopped at 0.32. ⚠ Each step measures from where
+it began, so short ones creep on, to 0.18-0.22 m from a board's edge, the upright
+head 0.12 m clear of it. ⚠ The number counts what the head would clear, too: beside
+a counter's edge with a candle on it (its top 1.00 m) a step ahead ends at 0.27-0.29 m
+for 0.22. And a plate just lifted off a counter, its rim at 1.00-1.06 m, reads as a
+thing there and can cut a look's bow (posed, no flight has shown it).
 
 **What is true now:** "lidar" is today's stack line for line (every change
 sits behind `sensors == "cameras"`; the determinism spike's trajectory hash is

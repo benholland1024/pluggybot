@@ -253,6 +253,18 @@ ARMS_TOP_Z, ARMS_VOX_M = 1.35, 0.02
 #: counter's top seen 0.5-1 m off reads a voxel or two deep, and read as a
 #: face it was met by every hand that came over it.
 ARMS_TOP_M = 0.03
+#: WITH NO LIDAR, WHAT ITS D435 SAW FROM THIS HIGH UP, m OVER THE FLOOR, IS
+#: TAKEN TO GO ON UP TO ITS HEAD (#837; `_camera_over`, what a step keeps its
+#: head off and a look's bow is judged against; SimNotes, "The switch"): 1.26 m
+#: up and looking down, it never sees a shelf's top board (1.34-1.36 m, all
+#: four shelves'), and the highest it sees there, 0.94-0.96 m, is under
+#: `OVER_Z`: with nothing kept off it, the head bowed into the top board and
+#: the robot fell, 12 of 12 starts 0.35-0.50 m off a shelf (none with this).
+#: ⚠ BETWEEN TWO HEIGHTS OF THE HOUSE: over what a head goes over -- its
+#: fences, counters and chairs (0.90 m), a station's plug and boss (0.912 and
+#: 0.92, read 7 mm high by a camera 2 % short), a plate's rim in a carrying hand
+#: (0.84) -- and under those boards (`tests/test_step_look.py` holds both).
+OVER_SEEN_Z = 0.93
 #: A step's look reads its way in cells this wide, m, each seen where a ray
 #: met or passed its column within this, m, and three sigmas of the noise
 #: (`seen_columns`; `body.STEP_SEEN_HALF_M` has the rule).
@@ -1634,6 +1646,11 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: ...and each step it judged with a cell by its way whose low flag had
     #: outlived a free word (`Body.low_kept`)
     self.low_kept: list[dict] = []
+    #: ...and each walk or bow `OVER_SEEN_Z` answered otherwise than `OVER_Z`
+    #: would have (`Body.head_kept`), read off which of `over_returns`, by its
+    #: time, its D435 saw at `OVER_Z` and up (`_camera_over`)
+    self.head_kept: list[dict] = []
+    self.over_tall: tuple[float, np.ndarray] | None = None
     #: ...and the share its D435 reads long or short, taken out of what those
     #: three and a step's look read (#837, `FloorShare`): None under the
     #: LIDAR and at the part's told noise, where nothing they read moves
@@ -2478,18 +2495,29 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
 
   def _camera_over(self, t: float) -> None:
     """WITH NO LIDAR, WHAT STANDS AT ITS HEAD'S HEIGHT IS WHAT ITS D435 HAS SEEN
-    THERE (#837; `HumanoidBody._Room`, `bow_room`): its arms' memory's voxels
-    at `OVER_Z` and up (`ArmsMemory`: 60 s, within 1.5 m, placed by its
-    belief, what a frame sees afresh replacing it) -- ⚠ REMEMBERED: it sees
+    REACH `OVER_SEEN_Z` (#837; `HumanoidBody._Room`, `bow_room`): its arms'
+    memory's voxels there and up (`ArmsMemory`: 60 s, within 1.5 m, placed by
+    its belief, what a frame sees afresh replacing it) -- ⚠ REMEMBERED: it sees
     `OVER_Z` and up only from 0.19 m to about 1.1 m ahead of its camera and
     never above its own 1.26 m, so up close what it saw walking in is all it
     has, as its knees' rule says -- laid from its head (`head_origin`), as
-    `over_returns`, at time `t`."""
+    `over_returns`, at time `t`; and which of them stood at `OVER_Z` and up, the
+    LIDAR's number, for a flight's row alone (`over_tall`, `Body.head_kept`)."""
     pts = self.swing.near(self.pose, self.odo.corrected)
-    pts = pts[pts[:, 2] >= OVER_Z] if len(pts) else np.zeros((0, 3))
+    pts = pts[pts[:, 2] >= OVER_SEEN_Z] if len(pts) else np.zeros((0, 3))
     ox, oy = self.head_origin()
     q = pts[:, :2] - (ox, oy)
     self.over_returns = (t, np.arctan2(q[:, 1], q[:, 0]), np.hypot(q[:, 0], q[:, 1]), (ox, oy))
+    self.over_tall = (t, pts[:, 2] >= OVER_Z)
+
+  def tall_seen(self) -> np.ndarray:
+    """Which of `over_returns` its D435 saw at `OVER_Z` and up, for a flight's
+    row (`Body.head_kept`): every one where that was not kept of them (a save
+    carries `over_returns` alone)."""
+    seen, tall = self.over_returns, self.over_tall
+    if tall is None or tall[0] != seen[0] or len(tall[1]) != len(seen[1]):
+      return np.ones(len(seen[1]), dtype=bool)
+    return tall[1]
 
   def head_origin(self) -> tuple[float, float]:
     """Where its head stands on the floor plan, m from its pelvis along its

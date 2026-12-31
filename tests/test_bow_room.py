@@ -89,7 +89,14 @@ def test_a_look_that_did_not_see_its_tag_says_how_its_bow_was_held():
                       "only 14 degrees of the 26 you would have"),
                      ({"asked": 0.25, "bow": 0.0, "m": 0.03},
                       "your LIDAR reads something 0.03 m in front of your head, too near for "
-                      "you to bow at all")):
+                      "you to bow at all"),
+                     # ...with no LIDAR (#837): it may reach up past what the camera saw
+                     ({"asked": 0.45, "bow": 0.25, "m": 0.12, "by": "camera"},
+                      "what your depth camera saw 0.12 m in front of your head may go on up to "
+                      "it, so you bowed only 14 degrees of 26"),
+                     ({"asked": 0.25, "bow": 0.0, "m": 0.03, "by": "camera"},
+                      "what your depth camera saw 0.03 m in front of your head may go on up to "
+                      "it: too near for you to bow at all")):
     body = StubBody(*_bare())
     body.bow_held = held
     ran = _fly('def a():\n    spot(55)\n', body)

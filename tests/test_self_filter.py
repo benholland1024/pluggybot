@@ -29,6 +29,9 @@ carry pose, its sensors cast at it, a direct call (docs/Testing.md):
      piece is never laid in the layer as a wall (#805), while the memories
      still take what lies past their own radius, and a grip that reads empty
      leaves out nothing.
+  7. with no LIDAR, no piece a job carries is something at the robot's own
+     head's height (`OVER_SEEN_Z`, #837): what the arms' memory keeps of one,
+     a plate's rim the highest, lies under it.
 
 #736's merge adds its candle and its frame to `CARRIED`, and its candle to
 `WHOLE`.
@@ -535,3 +538,36 @@ def test_the_planners_layer_leaves_out_a_carried_plates_rim_the_memories_keep_it
     m.low[...] = kept_state[0]
     m.knee.restore_kept(*kept_state[1])
     m.swing.restore_kept(*kept_state[2])
+
+
+# ---- 7: a carried piece is nothing at the head's height (#837) --------------------
+
+
+def test_with_no_lidar_no_carried_piece_stands_at_the_robots_own_heads_height(carry, monkeypatch):
+  """What its D435 saw from `OVER_SEEN_Z` (0.93 m) up counts, with no LIDAR,
+  as going on up to its head (`_camera_over`): a step stops for it and a
+  look's bow is cut. At the carry pose a candle's own top reads 1.03 m up,
+  and lies within the memories' radius, so it is out of them; what lies past
+  it -- a plate's rim, 0.84 m up, a fork's head -- is kept, and lies under
+  that number. So a robot with its hand at the carry pose never stops for what
+  it carries (a plate held higher, as just lifted off a counter, can read)."""
+  tops = {}
+  for what, drawing, side, grip, fingers, jaws, *_ in (*CARRIED, CANDLE):
+    body, _, _ = carry(side, grip, fingers, jaws, drawing)
+    m = body.mission
+    # ...the module's one body: what this test changes of its mission is put back
+    swing, over, tall = m.swing.kept_state(), m.over_returns, m.over_tall
+    try:
+      with monkeypatch.context() as held:
+        held.setattr(m.reach.grippers[side], "held", lambda: True)
+        whole = m._levelled(m.depth.frame(m.data, m.waist_read())).points
+        kept = hmis._held_out(whole, m._held_drop(hmis.HELD_DEPTH_M))
+      m.swing.forget()
+      m.swing.fold(kept, 1.0, m.pose, m.odo.corrected)
+      m._camera_over(1.0)
+      tops[drawing] = float(whole[:, 2].max()), float(kept[:, 2].max())
+      assert len(m.over_returns[1]) == 0, (what, tops[drawing])
+    finally:
+      m.swing.restore_kept(*swing)
+      m.over_returns, m.over_tall = over, tall
+  assert tops["candle"][0] > hmis.OVER_SEEN_Z > tops["plate"][1] > 0.7, f"premise: {tops}"

@@ -320,6 +320,18 @@ def test_a_checks_row_says_where_a_low_things_flag_outlived_a_free_word_and_only
   assert hc.fly("place", 0)["lowKept"] == acts
 
 
+def test_a_checks_row_says_where_the_cameras_head_height_acted_and_only_then(monkeypatch):
+  """...`headKept` (#837; `Body.head_kept`): a row without it is the flight as
+  at the LIDAR's number."""
+  from pluggybot.body import StubBody
+  monkeypatch.setattr(hc.at, "builder", lambda *a, **kw: _stub_set_out)
+  monkeypatch.setattr(hc, "skill", lambda job, out, k: lambda body: iter([body.STILL]))
+  assert "headKept" not in hc.fly("place", 0)
+  acts = [{"t": 1.0, "act": "stopped", "m": 0.28, "without": None}]
+  monkeypatch.setattr(StubBody, "head_kept", acts)
+  assert hc.fly("place", 0)["headKept"] == acts
+
+
 def test_a_check_is_judged_as_measured_and_shown_rounded():
   """Shown rounded, a number is judged as measured: a drawer 14.96 cm out
   is short of 15, though it shows as 0.150 (#525) -- and a cube under the

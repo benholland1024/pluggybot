@@ -145,7 +145,8 @@ STEP_FRONT_M, STEP_FRONT_HALF_M = HumanoidMission.FRONT_STOP_RANGE, HumanoidMiss
 #: A STEP KEEPS OFF WALLS AND FURNITURE TOO (#717, Ben's option 1; `_Room`;
 #: SimNotes, "A step into a wall, and the look's bow there"): its walk stops
 #: before its stride's carry would bring its LIDAR within `STEP_WALL_M` of
-#: what it reads at its head's height (`lidar.OVER_Z` and up), m -- or its
+#: what it reads at its head's height (`lidar.OVER_Z` and up; with no LIDAR,
+#: its head of what its D435 saw from `mission.OVER_SEEN_Z` up), m -- or its
 #: pelvis within `STEP_LOW_M` of what its depth camera has seen at its
 #: knees' height, remembered where its belief placed it (`mission.KNEE_Z`,
 #: `KneeMemory`: up close the camera sees none of a counter's face, and a
@@ -200,7 +201,8 @@ STEP_JUMP_M = 0.03
 #: itself's statue at that bow puts it (`head_front`: 7 cm past its LIDAR
 #: upright, 22 at `spot`'s 0.25 rad, 33 at its 0.45), and a bow is taken only
 #: where that leaves `BOW_CLEAR_M` short of the nearest its LIDAR reads at its
-#: head's height (`lidar.OVER_Z` and up) within `BOW_HALF_M` either side of
+#: head's height (`lidar.OVER_Z` and up; with no LIDAR, its D435 saw from
+#: `mission.OVER_SEEN_Z` up) within `BOW_HALF_M` either side of
 #: its facing -- else the deepest that does, `BOW_STEP_RAD` at a time, and
 #: none where none does: the lobby's wall met at a 0.25 rad bow from 0.12-0.14
 #: m off the LIDAR, the head's front past it as the statue has it.
@@ -220,7 +222,8 @@ BOW_SCAN_S = 1.0
 #: never above its own 1.26 m, so a cell whose floor or lower face it saw is
 #: clear on the house's word that whatever stands at head height there stands
 #: on the floor (`tests/test_step_look.py` counts what does not: four shelves'
-#: top boards, flush over boards it sees). AN OVERHANG BETWEEN 1.26 AND 1.48 M
+#: top boards, flush over boards it sees, whose highest is taken to go on up to
+#: them, `mission.OVER_SEEN_Z`). AN OVERHANG BETWEEN 1.26 AND 1.48 M
 #: WITH NOTHING UNDER IT IS SEEN BY NO CAMERA OF TODAY'S BUILD; the pair of
 #: colour cameras, pitched 15 deg down, would see it. Cells past the nearest
 #: thing it saw there at a height a step keeps off (its head's or its knees')
@@ -625,6 +628,9 @@ class _Room:
     #: laid out once a scan
     self.scan_t, self.went_at = None, 0.0
     self._wall_t, self._wall_pts = None, None
+    #: ...with no LIDAR, those of them at `OVER_Z` and up, and whether a stop
+    #: they alone would not have made is written down (`_head_stops`)
+    self._tall_pts, self._noted = None, False
     # ...and a scan where it stands as it sets off, where the step has taken
     # none: standing still, the LIDAR takes none of its own, and a walk's
     # first comes a tenth of a second and 3 cm in
@@ -640,23 +646,28 @@ class _Room:
       # ...laid out once a scan, never every physics step
       a, r = seen[1], seen[2]
       self._wall_t, self._wall_pts = seen[0], np.stack([np.cos(a) * r, np.sin(a) * r], axis=1)
+      self._tall_pts = None
     return self._wall_pts
 
   def kept(self, carry: float, went: float) -> dict | None:
     """None while its walk, `went` m along its way by its legs, is clear of
     both, else how it keeps off: `by` "wall" (what its LIDAR reads at its
-    head's height) or "low" (what its depth camera saw at its knees), `m`
-    how near it is now -- from its LIDAR, or from its middle -- and `keepM`
-    how near a step lets it."""
+    head's height), "head" (with no LIDAR, what its D435 saw from `OVER_SEEN_Z`
+    up) or "low" (what its depth camera saw at its knees), `m` how near it is
+    now -- from its LIDAR, its head, or its middle -- and `keepM` how near a
+    step lets it."""
     pts = self._wall()
     if pts is not None:
       t = self.mi.over_returns[0]
       if t != self.scan_t:
         self.scan_t, self.went_at = t, (went if t >= self.walk_t else 0.0)
       now, then = _ahead_of(pts, self.ux, self.uy, went - self.went_at, carry)
-      if self._nearer("wall", now, then, STEP_WALL_M):
-        # ...with no LIDAR what its D435 saw at its head's height (#837)
-        by = "wall" if self.mi.sensors == "lidar" or self.mi.net else "head"
+      stops = self._nearer("wall", now, then, STEP_WALL_M)
+      # ...with no LIDAR what its D435 saw reach `OVER_SEEN_Z` (#837)
+      by = "wall" if self.mi.sensors == "lidar" or self.mi.net else "head"
+      if by == "head":
+        stops, now = self._head_stops(stops, now, then, went - self.went_at, carry)
+      if stops:
         return {"by": by, "m": round(now, 3), "keepM": STEP_WALL_M, "room": self}
     now, then = _ahead_of(self._low(), self.ux, self.uy, 0.0, carry)
     if self._nearer("low", now, then, STEP_LOW_M):
@@ -667,6 +678,31 @@ class _Room:
     if self._nearer("cut", now, then, STEP_LOW_M):
       return {"by": "low", "m": round(now, 3), "keepM": STEP_LOW_M, "room": self}
     return None
+
+  def _head_stops(self, stops: bool, now: float, then: float, at: float, carry: float) -> tuple[bool, float]:
+    """With no LIDAR, whether it stops for what its D435 saw at its head's
+    height, and how near that stands, m: by all of that (`stops`, at `now`), or
+    by what of it reaches `OVER_Z`, the LIDAR's number, from a start of its own.
+    ⚠ One start for both let a walk begun 0.20 m beside a board go that near
+    the wall it led to, a hand on the wall at 24 N. ⚠ That start is read where
+    the walk begins, the rest only where a stop can be: the nearest of all it
+    counts within `STEP_WALL_M` of where its carry takes it (`then`). A stop
+    the LIDAR's number would not have made is written down for the flight's
+    row, once a walk (`Body.head_kept`)."""
+    if self._tall_pts is None:
+      self._tall_pts = self._wall_pts[self.mi.tall_seen()]
+    tall = self._tall_pts
+    if len(tall) and "tall" not in self.began:
+      self.began["tall"] = _ahead_of(tall, self.ux, self.uy, at, carry)[0]
+    if then >= STEP_WALL_M:
+      return stops, now
+    was, to = _ahead_of(tall, self.ux, self.uy, at, carry)
+    higher = len(tall) > 0 and self._nearer("tall", was, to, STEP_WALL_M)
+    if stops and not higher and not self._noted:
+      self._noted = True
+      self.mi.head_kept.append({"t": round(float(self.mi.data.time), 2), "act": "stopped", "m": round(now, 3),
+                                "without": round(was, 3) if was < math.inf else None})
+    return stops or higher, now if stops else was
 
   @property
   def remembered(self) -> bool:
@@ -1642,6 +1678,10 @@ class HumanoidBody(Body):
     return list(self.mission.low_kept)
 
   @property
+  def head_kept(self) -> list[dict]:
+    return list(self.mission.head_kept)
+
+  @property
   def half_turns(self) -> dict[str, int]:
     return dict(self.reach.halves)
 
@@ -1767,6 +1807,10 @@ class HumanoidBody(Body):
                 "m": round(near - head_front(height, 0.0, self.mission.head_kind), 3),
                 # ...what its D435 saw there, with no LIDAR (#837)
                 **({"by": "camera"} if seeing else {})}
+        was = self.bow_room(want, tall=True)[0] if seeing else bow
+        if was > bow + 1e-9:
+          self.mission.head_kept.append({"t": round(float(self._d.time), 2), "act": "bow", "m": held["m"],
+                                         "bow": round(bow, 4), "without": round(was, 4)})
       if self.mission.sensors != "lidar" and not seeing:
         # ...a bow the skeleton refuses, the safety net's (#837), said
         self.mission.net_log.append({"t": round(float(self._d.time), 3), "net": "bow",
@@ -1787,7 +1831,7 @@ class HumanoidBody(Body):
       held = {**(held or {"asked": round(want, 4)}), **took, "pressed": True}
     return held
 
-  def bow_room(self, down: float) -> tuple[float, float]:
+  def bow_room(self, down: float, tall: bool = False) -> tuple[float, float]:
     """The deepest bow up to `down`, rad, at the height it stands at, whose
     head's front (`head_front`) stays `BOW_CLEAR_M` short of what its LIDAR
     reads at its head's height in front of it (`Navigator.over_returns`,
@@ -1797,7 +1841,8 @@ class HumanoidBody(Body):
     ahead that stands, m, its stance frame (inf: nothing). Off its newest
     scan where it was taken since it last walked and within `BOW_SCAN_S`,
     else one taken where it stands: the posture it stands in now is the one
-    that scan was taken in."""
+    that scan was taken in. `tall`: with no LIDAR, of what its D435 saw only
+    that at `OVER_Z` and up, for a flight's row (`Body.head_kept`)."""
     mi = self.mission
     t = float(self._d.time)
     over = mi.over_returns
@@ -1805,6 +1850,9 @@ class HumanoidBody(Body):
       # ...one taken where it stands: none since it last walked, or old
       mi.look_scan()
     t_over, a, r, origin = mi.over_returns
+    if tall:
+      at = mi.tall_seen()
+      a, r = a[at], r[at]
     ox, oy = origin if origin is not None else (0.0, 0.0)
     peers = mi.peer_returns
     looked = mi.look_peers
