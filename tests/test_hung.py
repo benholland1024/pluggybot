@@ -6,6 +6,7 @@ its map, its frames and its odometry's ticks made up. docs/SimNotes.md, "Hung by
 an arm", has the story."""
 import json
 import math
+from types import SimpleNamespace
 
 import mujoco
 import numpy as np
@@ -13,6 +14,7 @@ import pytest
 
 from pluggybot.body import body_for
 from pluggybot.humanoid import model as hm
+from pluggybot.humanoid.mission import STILL
 from pluggybot.mapping import placing
 from pluggybot.perception.depth import DepthFrame
 from test_placing import _corner_round, _frame_of
@@ -154,3 +156,94 @@ def test_what_it_hung_rides_a_restart(mi):
   del state["hungBy"]                    # ...and a save from before it was counted has none
   mi.restore_kept(state, arrays)
   assert not mi.hung_by.any()
+
+
+# ---- its belief stays, and its walk ends --------------------------------------
+
+
+def test_its_belief_takes_none_of_what_its_legs_count_as_it_hangs(mi, monkeypatch):
+  """The body hangs where it was: the belief stays there to the digit, what its
+  legs alone walked goes on being told (a step measures its own walk by that),
+  and what it saw from there is forgotten by no jump. Upright, it walks on."""
+  _stands(mi, monkeypatch)
+  monkeypatch.setattr(mi.knee, "seen", mi.odo.corrected.copy())
+  track = SimpleNamespace(corrected_then=tuple(float(v) for v in mi.odo.corrected))
+  monkeypatch.setitem(mi.peer_tracks, "r2_", track)
+  at, corrected = mi.pose, mi.odo.corrected.copy()
+  _ticks(mi, monkeypatch, 40, dx=0.01, dy=-0.005)
+  assert mi.pose == at and mi.hung_by == pytest.approx((0.4, -0.2), abs=1e-9)
+  assert mi.odo.corrected - corrected == pytest.approx((-0.4, 0.2, 0.0), abs=1e-9)
+  for seen in (mi.knee.seen, np.array(track.corrected_then)):
+    assert mi.odo.corrected - seen == pytest.approx(0.0, abs=1e-9)
+  _stands(mi, monkeypatch, over=False)
+  _ticks(mi, monkeypatch, 3, dx=0.01)
+  assert mi.pose[0] - at[0] == pytest.approx(0.03, abs=1e-9)
+
+
+@pytest.fixture
+def walks(mi, monkeypatch):
+  """Its walks with no physics under them, over floor its map holds: every step
+  0.1 s, its legs counting what they are asked; a way home, `home(side)`, ends
+  held again while `caught`, its trunk over by `over`. What it did, `did`."""
+  me = SimpleNamespace(mi=mi, did=[], caught=True, over=True)
+  x, y, th = mi.pose
+  g = mi.grid
+  (x0, y0), (x1, y1) = g.world_to_cell(x - 6.0, y - 6.0), g.world_to_cell(x + 6.0, y + 6.0)
+  g.grid[y0:y1, x0:x1] = -5.0
+  _stands(mi, monkeypatch)
+  monkeypatch.setattr(mi, "maps", lambda: not (me.over and mi.reach.held("left")))
+  asked = [STILL]
+
+  def counted(*_):
+    v, _, w = asked[0] if mi.legs == "walk" else (0.0, 0.0, 0.0)
+    h = mi.pose[2]
+    mi.odo.x, mi.odo.y = mi.odo.x + 0.1 * v * math.cos(h), mi.odo.y + 0.1 * v * math.sin(h)
+    mi.odo.offset += 0.1 * w
+
+  def booked(command):
+    asked[0], mi._steps = command, 0
+    mi.data.time += 0.1
+    mi._after_physics()
+    return
+    yield
+
+  def home(side, **_):
+    me.did.append("home")
+    mi.reach.phase[side] = "held" if me.caught else "rest"
+
+  def recorded(name):
+    real = getattr(mi, name)
+
+    def run(*args, **kw):
+      me.did.append(name)
+      return (yield from real(*args, **kw))
+    monkeypatch.setattr(mi, name, run)
+  t0 = float(mi.data.time)
+  for name, value in (("_steps", 0), ("_booked_routine", booked)):
+    monkeypatch.setattr(mi, name, value)
+  monkeypatch.setattr(mi.odo, "step", counted)
+  monkeypatch.setattr(mi.reach, "retreat", home)
+  for name in ("to_stand_routine", "to_walk_routine"):
+    recorded(name)
+  yield me
+  mi.data.time = t0
+
+
+def _run(routine):
+  """A routine with nothing under it to step, to its end."""
+  while True:
+    try:
+      next(routine)
+    except StopIteration as e:
+      return e.value
+
+
+@pytest.mark.parametrize("over, why", [(True, "stalled"), (False, "")], ids=["hanging", "held lightly"])
+def test_a_walk_it_hangs_in_ends_stalled(walks, over, why):
+  """Its legs were counted 3 m on, and it said it had arrived."""
+  mi, walks.over = walks.mi, over
+  x, y, _ = mi.pose
+  _run(mi.drive_to_routine(x + 3.0, y))
+  assert mi.last_drive["why"] == why
+  assert (math.dist(mi.pose[:2], (x, y)) == 0.0) == over
+  assert not over or mi.last_drive["seconds"] < 12.0

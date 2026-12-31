@@ -410,7 +410,10 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   never a clock: summed (`hung_by`, which rides a save) to `placing.HUNG_M`
   (0.30 m; 12 s come to 0.24) it opens a WIDE window at the first level
   picture, before that is laid, and a fall from there opens a wide one whatever
-  its get-up. ⚠ An arm held with the trunk upright is any other walk. Whatever
+  its get-up. ⚠ The belief takes none of that count: put back at every tick
+  (`odo.correct`, `_no_jump`), so a walk it hangs in ends "stalled" in 10 s
+  and never arrives where its body is not; a step's own measure (`_by_legs`)
+  counts on. ⚠ An arm held with the trunk upright is any other walk. Whatever
   puts its place right or searches it afresh forgets the sum
   (`_close_placing`); the bound does not. Never the LIDAR's robot.
 - ⚠ The window and the fall it read ride a restart (`placing`,

@@ -2057,8 +2057,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     """With no LIDAR, whether it hangs by an arm: its legs walking, an arm's way
     home stopped by what holds it (`Reach.held`), and its trunk pulled off the
     posture its legs hold, further than its map is laid at (`maps`). Its legs
-    step on there and are counted, the body with them or not. ⚠ An arm held
-    with the trunk upright pulls on nothing: that walk is any other's."""
+    step on there and are counted, the body with them or not, and its belief
+    takes none of it (`_after_physics`). ⚠ An arm held with the trunk upright
+    pulls on nothing: that walk is any other's."""
     return (self.sensors != "lidar" and self.legs == "walk"
             and any(self.reach.held(s) for s in hm.SIDES) and not self.maps())
 
@@ -2215,7 +2216,12 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
         was = self.odo.x, self.odo.y
         self.odo.step(q, self.stand.trunk.gravity(), tau)
         if self._hangs():
-          self.hung_by += (self.odo.x - was[0], self.odo.y - was[1])
+          # ...taken back, as its place put right by what holds it: the belief
+          # stays, and a walk ends "stalled" on it (`STAGNATION_S`)
+          dx, dy = self.odo.x - was[0], self.odo.y - was[1]
+          self.hung_by += (dx, dy)
+          self.odo.correct(*was, self.odo.yaw)
+          self._no_jump(-dx, -dy)
       self._leave_ended_turn(self._read_planted())
     if self.head is not None:
       self.head.step()
@@ -3958,10 +3964,12 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     it (`KNEE_JUMP_M`, `peers.BELIEF_JUMP_M`), and a hand's pulls read none of
     them: past 10 cm in one stand its trunk was judged against nothing for
     two minutes (#763). So what each last read moves too, and a jump from
-    elsewhere is as far off as it was. ⚠ Never the move left out of
-    `odo.corrected`, as a heading's run-on is (`_walls_turn`): what the legs
-    alone walked is the belief less that sum (`HumanoidBody.reckoned`,
-    `_held_routine`), and would read the hold's move as a step."""
+    elsewhere is as far off as it was -- nor is the count taken back as it hangs
+    by an arm (`_hangs`) one, the body and what it saw being where they were. ⚠
+    Never the move left out of `odo.corrected`, as a heading's run-on is
+    (`_walls_turn`): what the legs alone walked is the belief less that sum
+    (`HumanoidBody.reckoned`, `_held_routine`), and would read the hold's move
+    as a step."""
     for memory in (self.knee, self.swing, self.seen_floor):
       if memory.seen is not None:
         memory.seen = memory.seen + (dx, dy, 0.0)

@@ -19154,12 +19154,22 @@ stands, the map taking nothing in until 4 m have been walked. On that robot's ow
 pictures the first fit took the 1.46 m to 0.16, its map being itself 0.11 m off
 there. What tells the hang is the three together: its legs walking, an arm held, its
 trunk over 12 deg off its posture, as it was in 98 % of the caught seconds and in
-none of the free ones; no other walk of four robots' days had them. An arm held
+none of the free ones; no other walk of that day's four runs had them. An arm held
 lightly, the trunk upright, changes nothing: two such walks went as any other.
 
 It is the count that decides, not a clock: 10 s of the hang counted 0.19 m with the
 belief 0.13 m off, 12 s 0.24 and 0.18, 14 s 0.30 and 0.25. Held for less, the robot
 is off by no more than its own walls lie, and its map goes on.
+
+Nor does the belief take that count. While it hangs its place is put back at every
+tick of the odometry, the sum counted all the same; so its walk gets nowhere, and
+the 10 s any walk may go without gaining ends it as "stalled". Counted on, the
+belief walked away from the body for as long as the arm was held, past the 1.50 m a
+search reaches (1.7 m as that hand came free), and the walk arrived where the body
+was not. What the body itself is dragged nobody counts: put back, that robot's belief
+is 0.2 m off after 25 s and 0.7 m after 75, which is the search's to find. A step
+goes on measuring itself by what its legs alone walked (`_by_legs`), and what the
+near memories and the other robot's track hold is forgotten by no jump (`_no_jump`).
 
 ## A station's fix keeps the camera robot's map (issue #837, lane C, C73)
 
