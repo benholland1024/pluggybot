@@ -1157,7 +1157,8 @@ class Body(abc.ABC):
   #: Where a rule of its body's spared what a hand had met or holds, by kind
   #: (`humanoid.reach.Reach.hand_eased`), {} where none acted: `home`, each way
   #: home a hand caught on its way out went from where it was, never 8 cm back
-  #: along its fingers first, as [sim s, side]. A record, for rows
+  #: along its fingers first, and `elbow`, each that a hand that let go of what
+  #: it pulled went elbow first, as [sim s, side]. A record, for rows
   #: (`handEased`): no robot is told it.
   hand_eased: dict
   #: Every time its posture stood still for a trunk something held down as it

@@ -20,7 +20,9 @@ called, nothing flown.
      all the way home, else the way the body held still gave, and its words: never
      a refusal or a wait that was not there before;
   6. what it changed is marked for a flight's row as the arm goes, and decides
-     nothing.
+     nothing;
+  7. a hand that let go of what it pulled (tests/test_let_go.py) goes straight
+     where the body going home beside it leaves that clear, else elbow first.
 
 Not pinned: `not out` in `_judged`. A way out never ends at the rest, so
 `_posture_goes_too` says no to it with or without."""
@@ -182,6 +184,24 @@ def test_and_by_its_side_where_straight_dips_under_a_risen_trunk_too(body, side)
   _put(r, "over", side)
   assert _same(r.way_home(side), rc._aside(side, r.q_cmd[side], r.rest[side], False))
   assert r.turned[side]["turning"] == pytest.approx([0.456, 0.0], abs=0.003)
+
+
+@pytest.mark.parametrize("side", hm.SIDES)
+def test_a_hand_let_go_low_beside_a_rising_body_goes_straight(body, monkeypatch, side):
+  """...and not elbow first and by its side (`gave`): from the store's shelf that
+  took the arm under the cart's top as the trunk came up. Elbow first where that
+  judge has no answer, and where nothing of the body is off the stand: not asked."""
+  r = body.mission.reach
+  _put(r, "store", side)
+  r.gave[side] = True
+  assert _same(r.way_home(side), [r.rest[side]])
+  first = rc._elbow_way(side, r.q_cmd[side], r.rest[side])
+  monkeypatch.setattr(r, "_dips_turning", lambda *a: None)
+  assert _same(r.way_home(side), first)
+  monkeypatch.setattr(r, "_dips_turning", lambda *a: pytest.fail("read on the body going home"))
+  r.waist_cmd[:] = 0.0
+  _stood(r)
+  assert _same(r.way_home(side), first)
 
 
 @pytest.mark.parametrize("name", ["tray", "store", "far"])
