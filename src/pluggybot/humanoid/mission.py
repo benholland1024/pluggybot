@@ -59,7 +59,7 @@ from pluggybot.humanoid.scan import HeadScan
 from pluggybot.humanoid.senses import Noise
 from pluggybot.humanoid.walk import WALK_NPZ, WalkDriver
 from pluggybot.humanoid.way import HumanoidWay
-from pluggybot.mapping import occupancy_grid, optimistic, placing, walls
+from pluggybot.mapping import facehold, occupancy_grid, optimistic, placing, walls
 from pluggybot.mapping.frontier import FREE_THRESH, OCC_THRESH
 from pluggybot.mapping.occupancy_grid import GRAZE_M
 from pluggybot.navigator import Navigator
@@ -1523,6 +1523,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: walls hold (`walls.WallHeading`, `_walls_turn`); None under the LIDAR,
     #: whose matcher holds it.
     self.walls = walls.WallHeading(unit=self.d435.told > depth.NOISE_K) if sensors != "lidar" else None
+    #: ...and the faces that hold its PLACE while it stands
+    #: (`facehold.FaceHold`, `_hold_step`)
+    self.face_hold = facehold.FaceHold() if sensors != "lidar" else None
     #: ...and up from a fall, its D435's frames fitted to the map the fall
     #: left before any is laid in (`mapping.placing`, `_open_placing`): the
     #: window, while one is open; what its IMU read as the fall was counted
@@ -2009,6 +2012,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       # not (a capture or a delivery waits for no routine; the second robot's
       # call in a step does nothing), before the hooks a save is taken in
       self.eye.step(float(self.data.time))
+    if self.face_hold is not None:
+      # ...before the hooks a save is taken in, off the frame the step before
+      # this one took: a restore's first step says what this one would have
+      self._hold_step()
     self._steps += 1
     self._on_step()
 
@@ -2640,6 +2647,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     # narrow again, and the axes learnt here if none are
     if self.walls is not None:
       self.walls.known(float(data.time), yaw)
+      self.face_hold.drop()                   # ...and it stands somewhere else
 
   def _height_drifted(self, dz: float) -> None:
     self.odo.z += dz
@@ -2807,6 +2815,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       # ...and the building's axes and when its heading was last known or
       # taken from a wall, which decide every turn its walls give
       kept["wallHeading"] = self.walls.kept_state()
+      # ...and the faces its place is held by as it stands
+      kept["faceHold"] = self.face_hold.kept_state()
       # ...and the share its camera reads long or short by its floor
       if self.floor_share is not None:
         kept["floorShare"] = self.floor_share.kept_state()
@@ -2930,6 +2940,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       # ...a save from before the walls' heading: its axes learnt afresh at
       # the next known heading
       self.walls.restore_kept(state.get("wallHeading", walls.WallHeading().kept_state()))
+      # ...a save from before its place was held: no face held yet
+      self.face_hold.restore_kept(state.get("faceHold"))
       # ...one from before its floor's share: learnt afresh
       if self.floor_share is not None:
         self.floor_share.restore_kept(state.get("floorShare"))
@@ -3621,6 +3633,65 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     return DepthFrame(z=frame.z, points=pts, self_fraction=frame.self_fraction,
                       peers=peers, peer_geoms=frame.peer_geoms, peer_roots=frame.peer_roots)
 
+  def _faces(self, points: np.ndarray, axis=None) -> walls.Faces:
+    """A levelled frame's vertical faces (`walls.faces`), seen from its eye
+    over the floor, judged against its camera's own noise."""
+    ex, ey = self.eye_xy()
+    cam = self.depth
+    pos, _ = cam.mount.pose(self.waist_read() if cam.mount.joints else None)
+    ez = float((self.stand.trunk.attitude.level() @ pos)[2]) + float(self.odo.sm.d.qpos[2])
+    return walls.faces(points, (ex, ey, ez), noise_k=cam.noise_k, axis=axis)
+
+  def _hold_step(self) -> None:
+    """With no LIDAR (#837), its place held while it stands by the upright
+    faces its D435 sees (`mapping.facehold`): planted feet creep under a
+    hand's pull, and no leg counts it. Through a pull, a reach and a hand's
+    move too, bowed or upright, where no step is booked and no other look
+    reads a frame; a robot at rest stands, and is held as one.
+
+    ⚠ It takes no frame and draws no noise: it reads the one the near field
+    or a booked look took in the step before this one, or none -- so a flight
+    it never moved is the flight without it, to the last digit.
+
+    ⚠ The stand is over, and its faces dropped, at a step asked, off its feet
+    (`maps`), while it is being placed after a fall (`placing`), and where
+    anything else moves its place (a station's fix, a stand-up:
+    `odo.corrected`). With its plug in its place is its station's: its dock
+    and its unplug read the creep of a charge by it (`HumanoidBody._fix_at`),
+    and nothing is held. ⚠ What the last look read and left, up to two
+    thirds of the slide it saw, is let go with the faces: 0.6 mm at the mean
+    of 69 stands' ends, 6 at the worst."""
+    hold = self.face_hold
+    if self._frame_t <= hold.read_t:
+      return
+    hold.read_t = float(self._frame_t)
+    t = float(self.data.time)
+    if (t - self.last_motion_t < facehold.STOOD_S or not self.maps()
+        or self.placing is not None or self.plugged_in()):
+      hold.drop()
+      return
+    hold.of(self._stand_key())
+    if self._frame is None or t - self._frame_t > facehold.FRAME_S or self._frame_t < hold.next_t:
+      return
+    hold.next_t = float(self._frame_t) + facehold.LOOK_S
+    drop = self._held_drop(HELD_LOW_M)
+    found = walls.runs(self._faces(_held_out(self._frame.points, drop)))
+    x, y, th = self.pose
+    dx, dy = hold.see([r for r in found if walls.judge(r, None) == "wall"], (x, y, th),
+                      th - float(self.odo.corrected[2]))
+    if dx or dy:
+      self.odo.correct(x + dx, y + dy, th)
+      hold.stand = self._stand_key()          # ...its own move ends no stand
+
+  def _stand_key(self) -> tuple[float, float, float]:
+    """What stays as it is while it stands: when its last step was asked, and
+    how far its place has been moved by anything but its legs."""
+    return float(self.last_motion_t), float(self.odo.corrected[0]), float(self.odo.corrected[1])
+
+  @property
+  def face_held(self) -> dict:
+    return {} if self.face_hold is None else self.face_hold.told()
+
   def _walls_turn(self, points: np.ndarray) -> walls.Seen:
     """With no LIDAR (#837), a level frame's walls turn the belief's
     heading (`walls.WallHeading`) BEFORE its points are laid: the heading
@@ -3630,13 +3701,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     more is a belief event (a `drift` row), its verdicts the samples'
     `matched` (`HumanoidBody.match_counts`)."""
     x, y, th = self.pose
-    ex, ey = self.eye_xy()
-    cam = self.depth
-    pos, _ = cam.mount.pose(self.waist_read() if cam.mount.joints else None)
-    ez = float((self.stand.trunk.attitude.level() @ pos)[2]) + float(self.odo.sm.d.qpos[2])
     self.walls.held(self.odo.hold.bias)
     axis = None if self.walls.unit_bias is None else self._eye_axis()[1]
-    seen = self.walls.see(walls.faces(points, (ex, ey, ez), noise_k=cam.noise_k, axis=axis), th, float(self._frame_t), (x, y))
+    seen = self.walls.see(self._faces(points, axis), th, float(self._frame_t), (x, y))
     if seen.turn:
       self.odo.correct(x, y, th + seen.turn)
       if self.placing is not None:

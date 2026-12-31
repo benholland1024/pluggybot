@@ -1176,6 +1176,11 @@ class Body(abc.ABC):
   #: {t, s: how long, rise: how long so far in that rise, s}. Evidence for the
   #: instruments' rows alone (`attempts.trunk_waited`).
   trunk_waits: list
+  #: What the faces that hold its place while it stands moved its belief by,
+  #: with no LIDAR (`mapping.facehold`): {times, cm: in all, mostCm: the most
+  #: a face said it was off by}, {} where they never moved it. A record, for
+  #: rows (`faceHeld`): no robot is told it.
+  face_held: dict
   #: Every move of an empty hand ended because the body stood on its toes
   #: (`humanoid.reach.TOES_ROOM_M`), in the order they came: each {t, side,
   #: move: "carry" or "pull", room: to the nearest edge of its soles the hand
@@ -1356,6 +1361,8 @@ class StubBody(Body):
   hand_eased = property(lambda self: {})
   #: (nor a trunk to hold down)
   trunk_waits = ()
+  #: (nor a face to hold its place by)
+  face_held = property(lambda self: {})
   #: (nor a hand to stop)
   toe_stops = ()
   #: (nor a rise)

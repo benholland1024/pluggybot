@@ -17491,7 +17491,7 @@ plan's lane and task that builds the real answer.
 
 | what the LIDAR did (code) | under "cameras" | owner |
 |---|---|---|
-| placing the robot: the scan matcher, its verdicts, relocations, the fall's looks, the dock's window (`Navigator._match`, `ScanMatcher`) | (b) the legs' and the IMU's odometry, corrected by the stations' tag fixes (`_fix_at`) and, in heading alone, by the walls each level D435 frame sees (lane C round 2, "The heading from the walls" below: its verdicts the samples' `matched`), and after a fall by the placing window ("Placed again after a fall", below: each move a `relocated` event); no refusals (#697) | lane C, task 1 |
+| placing the robot: the scan matcher, its verdicts, relocations, the fall's looks, the dock's window (`Navigator._match`, `ScanMatcher`) | (b) the legs' and the IMU's odometry, corrected by the stations' tag fixes (`_fix_at`), in heading alone by the walls each level D435 frame sees (lane C round 2, "The heading from the walls" below: its verdicts the samples' `matched`), in place while it stands by the faces it sees ("The place held while it stands", below), and after a fall by the placing window ("Placed again after a fall", below: each move a `relocated` event); no refusals (#697) | lane C, task 1 |
 | the map: walls and measured free floor out to 8 m (`OccupancyGrid.update`) | (a) the D435 maps (lane B, round 2): each level frame is a scan from its eye into the grid's own update (`_fold_map`, `MAP_BIN_RAD`), per 1-degree bearing a wall at its nearest return in the layer's band, else a ray ending on nothing past its farthest floor, out to the part's 3.0 m along its axis (floor about 2.9 m ahead); a wall stays until a ray passes through its cell. ⚠ Nearer than a bearing's first return (the blind strip, about 0.57 m ahead of the pelvis) cells are freed by rays passing over them, never measured, as the LIDAR's near rule freed them: nothing measures that floor until it bows. ⚠ Another robot is no wall where the camera finds it ("The other robot by camera", below); one it does not find is, unless it is unaccounted after a fall (the pair instrument counts those cells, `leakCells`). ⚠ With no placing, walls laid by a drifting belief stand where it laid them (below) | lane B round 2; placing, lane C |
 | the mask keeping the D435's layer off the LIDAR's walls (`_walls`, keyed on `_next_scan`) | (b) keyed on each frame folded instead (no scan moves `_next_scan`), over the walls the D435 lays in the map | lane C, task 2 |
 | the plan, a station by walk, a stand-in, a search's viewpoints, a building, an address's floor | (b) the same code over the planning grid: measured floor free, the layer's obstacles burned in, the rest unknown at `UNKNOWN_COST`; a plan the walls shut off runs once more doubting the walls last seen over `FRESH_M` of walk back, and the fifth such in a row ends the walk `no_route` (lane B round 2, below); a find's building also gives its open edges ("With no LIDAR, a find looks from its building's open edges") | lane C, tasks 2 and 3 |
@@ -17603,9 +17603,10 @@ bow; it docks by the station's tags, finds the other robot in its depth
 picture ("The other robot by camera"), and refuses what it cannot check (the
 pressed step reads `unjudged`). Its belief is the legs' and the IMU's,
 counted exactly with the planted sole held at its centre of pressure,
-turned in heading by the walls, put right in place by a station's fix and,
-after a fall, by the placing window ("Placed again after a fall"); between
-those its place is the legs', so a long walk lays walls where a drifted
+turned in heading by the walls, held in place while it stands by the faces
+it sees ("The place held while it stands"), put right by a station's fix
+and, after a fall, by the placing window ("Placed again after a fall"); as
+it walks its place is the legs', so a long walk lays walls where a drifted
 belief saw them, and a plan those walls shut off doubts the old ones once
 (above). The camera head (`HumanoidSpec.head`) flies on "cameras" alone, and
 `serve.py --sensors/--head` builds either stack; with neither named it
@@ -18278,8 +18279,11 @@ section); s_park k0 ran out of time 11 m short.
 
 **What is true now:** under "cameras" a level frame's walls hold the
 heading within about a degree wherever one was in view in the last seconds,
-and through a charge's stand; the place is the legs' (next section). Under
-the LIDAR nothing is built.
+and through a charge's stand -- ⚠ never while a hand works: a pull books no
+step, so no wall is read, and the heading runs off by up to 3 deg a minute
+until the hand's end. The place is the legs' as it walks (next section) and
+the faces' as it stands ("The place held while it stands"). Under the LIDAR
+nothing is built.
 
 ## The legs' two faults (issue #837, lane C round 2)
 
@@ -18421,6 +18425,85 @@ between places, a step's turn and the LIDAR robot keep the height's rule (by
 load a 2.2 m straight read 1.0-2.6 cm long). Where a step stops, how it
 settles and what it reports are the height's count's, not the belief's
 (next section).
+
+## The place held while it stands (issue #837, lane C, C145)
+
+With no LIDAR the believed place is the legs' count, and the legs take a
+planted sole as fixed. It is not: a hand that pulls makes both planted feet
+creep over the floor, and no joint reads it. In 12 flights of the robots' own
+chest and drawer programs (draws 50000-50003) the belief slid by 2.9 and 3.8
+cm (x, y, in size) over a chest's working stand of 2 to 5 minutes, 13.0 at
+most, and by 2.0 and 3.5 over a drawer's minute.
+
+**What reads it.** A wall has not moved. The depth camera's frames go on
+through every hand's move (the near field asks for five a second), and
+nothing read a face in them: the walls' turn and the layer read booked steps
+alone, and a pull, a reach and a hand's move book none. At the chest each of
+2,501 frames taken in its pulls held a sound run (the wall at its side, the
+wall behind the counter), at the drawer 77 % of 417 (the counter's front).
+Read twice, a face lies along its normal to within 1-4 mm (sd) at any of the
+camera's errors, for the range's bias cancels, and a bow of 30 deg moves the
+reading 1-2 mm; but only beside the robot. A line fitted a degree off is 1.7
+cm off a metre along it.
+
+**A face is read by its near end** (`END_M`, 0.6 m): how far along the face
+the end nearest the robot lies from the point nearest the robot. Where that
+is within 0.6 m a face read 0.7-1.7 mm off (sd), at the part's error and at
+the datasheet's, and 0.7-1.6 where its middle lay past a metre. Refused are both
+walls of the lobby, their ends over 1 m away: 10-11 mm off at the datasheet's
+error, and they had walked a stand 2.4 cm off the truth. The end is that of
+what one frame saw (`walls.runs`), never of a face put together over looks: a
+long wall whose near part an arm hides is judged by what is left of it. ⚠ The
+gate was first the face's MIDDLE, within 1 m. In one drawer flight (lobby,
+draw 50004) the one face in view for 48 s of a pull was the counter's front,
+2.15 m long, its end 0.2-0.5 m off and its middle past a metre. Refused, it
+held nothing while the feet slid 4 cm, and the belief stood 1.7 cm further
+off the truth than without the hold.
+
+**The rule** (`mapping/facehold.py`, `HumanoidMission._hold_step`). A stand
+begins 0.5 s after the last step asked. Once a second the newest frame's
+sound runs (`walls.judge`) are the faces held: each one's normal, and the
+believed place along it plus how far it lies, averaged over its first three
+looks. What that sum changes by afterwards is the slide, and a third of it a
+look is taken out of the believed place along the normal (`odo.correct`); 2
+mm are left alone, and the heading always. A run over 4 deg or 6 cm off every
+face held is a new face and moves nothing. A step asked, a fall, a place put
+right by anything else and a plug in its port end the stand. Its faces go
+then, with what the last look had read and not taken out: 0.6 mm at the mean
+of 69 stands' ends, 6 at the worst.
+
+**A face is known by a heading of the hold's own.** Nothing turns the
+belief's while a hand works (a pull books no step), and over the seven chest
+stands it ran 0.8 to 12.1 deg off, up to 2.9 a minute, to be turned back by
+the walls within seconds of the hand's end. Known by the belief's, a wall
+that came back into view after two minutes was a new one, and the 5.6 cm the
+belief was off by stayed (a flight at the datasheet's error). The hold runs
+the heading its faces were first seen by on by the gyro and turns it to the
+face held longest, a third a look: within 0.9 deg over the same flights.
+
+**What it did**, beside the same 12 flights without it, from a stand's first
+look to its end (x, y, cm, the mean and in size):
+
+| | without | with |
+|---|---|---|
+| chest, 7 stands, 24 min | +2.1 -3.6, size 2.9 3.8 | -0.1 -0.2, size 0.2 0.5 |
+| drawer, 5 stands, 5 min | -1.5 +3.5, size 2.0 3.5 | -0.3 +3.5, size 0.3 3.5 |
+
+At no instant was a stand's belief drifted over 1.2 cm further than without
+it. Every verdict, fall and flight's length was the same, and a flight whose
+hold looks and moves nothing is the flight without it to the last digit: it
+takes no frame and draws no noise of its own.
+
+**What it does not do.** It holds the place the walk brought, its error with
+it: where the creep happened to undo that error, the belief ends further off
+than it did (8 cm in one flight). And it holds only along a face in view: at
+the drawer no side wall is, and y slides on.
+
+**What is true now:** under "cameras" the faces a robot sees hold its place
+while it stands, to about a centimetre along their normals and never its
+heading; a flight's row says what they did (`faceHeld`, `Body.face_held`).
+With its plug in, its place is its station's. Under the LIDAR nothing is
+built.
 
 ## A step stops by the height's count (issue #837, lane B, B69 and B70)
 

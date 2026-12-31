@@ -985,6 +985,7 @@ class HumanoidBody(Body):
   rise_stops = property(lambda self: self.mission.rise_stops)
   solves_again = property(lambda self: self.mission.solves_again)
   press_stops = property(lambda self: self.mission.press_stops)
+  face_held = property(lambda self: self.mission.face_held)
   eased_arrivals = property(lambda self: self.mission.eased_arrivals)
   face_turns = property(lambda self: self.mission.face_turns)
 
@@ -1888,13 +1889,17 @@ class HumanoidBody(Body):
     its stance counts, where `move` (`_Move`) says so."""
     falls = self.mission.falls
     x0, y0, _ = self.stance
+    seen = self.mission.odo.corrected.copy()
     for _ in range(int(round(patience / self._m.opt.timestep))):
       if self.mission.falls != falls:
         return {"why": "fell", "seconds": 0.0, "moved": 0.0, "dx": 0.0, "dy": 0.0, "dz": 0.0}
       if self.reach.phase[side] != "carry":
         return self._report(self.reach.report[side])
       x, y, _ = self.stance
-      if math.hypot(x - x0, y - y0) > FEET_MOVED_M:
+      # ...a step its legs count, never its belief put right as the hand works
+      # (its place held by a face, `HumanoidMission._hold_step`)
+      put = self.mission.odo.corrected - seen
+      if math.hypot(x - x0 - float(put[0]), y - y0 - float(put[1])) > FEET_MOVED_M:
         self.reach.stop(side, "feet moved")
         return self._report(self.reach.report[side])
       if move is not None:

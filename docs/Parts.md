@@ -95,9 +95,11 @@ tags: the D435's the charging station's and the props', the pair's left one
 the places' signs. The D435's depth lays the map, gives the heading, stops a
 walk and finds the other robot (its own section, below). Nothing takes over
 the LIDAR's position corrections, ten a second: between stations the
-position is the legs' count, but for a window after a fall. No code reads the
-right camera's pictures yet. ⚠ The
-served robots wear the LIDAR head, below, until a deploy that is Ben's call.
+position is the legs' count, held by the faces the D435 sees as the robot
+stands and fitted to its map in a window after a fall. No code reads the right
+camera's pictures yet.
+⚠ The served robots wear the LIDAR head, below, until a deploy that is Ben's
+call.
 Decided are the sensors; the cameras, lenses and mounting named next are
 PROPOSED, for his word ("Open decisions").
 
@@ -232,11 +234,13 @@ depth also:
 - finds the other robot (SimNotes, "The other robot by camera");
 - stops a walk, and clears a step's and a bow's way.
 
-Position between the charging stations is the legs' count: the walls give a
-heading and no place, except in the window after a fall, when the D435's
-wall points are fitted to the map the fall left (SimNotes, "Placed again
-after a fall"). Its colour imager reads the stations' tags under
-either stack, and a fix at one is what puts the place right.
+Position between the charging stations is the legs' count: as the robot
+walks the walls give a heading and no place. As it stands the faces it sees
+hold its place (SimNotes, "The place held while it stands"), and in the
+window after a fall the D435's wall points are fitted to the map the fall
+left (SimNotes, "Placed again after a fall"). Its colour imager reads the
+stations' tags under either stack, and a fix at one is what puts the place
+right.
 
 **The candidates, and why each lost**, decided on lessons this repo had
 already paid for, not on a spec sheet:
