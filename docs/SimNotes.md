@@ -1832,7 +1832,8 @@ aside, with no touch and no fall.
   the plan that finds it there, within `PAST_M` of it, and waits while it
   steps off;
 - the way it is asked off is told relative to its body (`make_way`:
-  `Body.from_seen`, then `Body.as_seen`);
+  `Body.from_seen`, then `Body.as_seen`) -- with no LIDAR, relative to where
+  the asker's camera places it (`Body.placed`), against its own word;
 - a dead robot is never waited on, held for or asked;
 - a robot further off than `PAST_M` (3 m) whose disc alone cuts a walk's
   way is planned past (`Navigator._plan_to`); nearer, it is the wall it was;
@@ -4374,9 +4375,10 @@ its day was IDENTICAL through its whole explore (`determinism_spike.py
 --resume-at 1`: 509 state samples to t = 260 s, 2026-11-11). ⚠ A
 test saving on a step every controller's period divides read a fresh reach
 as a kept one: 685 steps are the reach's 5 and the policies' 10 alike, so
-the parity tests save on 687. Never saved with a hand out (`Body.working`):
-a hand's move is a routine's. The walker that sees the ground (not served)
-keeps no scan, and starts its ground anew as after a fall.
+the parity tests save on 687. No periodic save with a hand at work
+(`Body.working`): a hand's move is a routine's; one its program left out is
+saved after `HAND_OUT_S` (Webserver.md). The walker that sees the ground (not
+served) keeps no scan, and starts its ground anew as after a fall.
 
 **A save in the middle of a walk (#780).** The keeper saves inside a step's
 hooks (#749) wherever the day loop is, and a restore begins the loop again at
@@ -10645,7 +10647,8 @@ LIDAR sees, fewer refusals would come where the arms would have passed --
 Ben's later step, if live refusals show it. Whether the minds act on the
 words -- the other hand, a step away, a `tell` -- is the live world's to
 show. And a hand stranded out (a withdraw refused, nothing walking) holds
-the world's saves, as any hand out does (`Keeper.busy`).
+the world's saves, as any hand left out does, two minutes at most
+(`Keeper._left_out`).
 
 ## The cube from the tour (issue #560)
 
@@ -17622,6 +17625,7 @@ plan's lane and task that builds the real answer.
 | a step's stop for another robot's body (`peer_returns`) | the same: the found body's points laid flat from the pelvis | lane B, task 2 |
 | a hand's first look for the other robot (`look_round`) | the same: the newest D435 frame's finding, one taken now if the last is a period old; alone, none. ⚠ A robot first seen in that look is named by nothing (a first sighting is named after three frames running), so the arm keeps off no one (`keep_out`): owed before a deploy, the sighting's own place kept off while its track is untaught | lane B, tasks 2 and 3 |
 | a robot down, resting or dead, kept clear of (`keep_clear`'s `footprint_centre` → `as_seen`) | (a) placed where the camera found it, carried by its word (`Body.placed`), in every posture, never its body; never seen, at its word alone. Under the LIDAR, unchanged: its body | lane B, task 2; a robot beside or behind, task 3 |
+| the way a resting robot is asked off (`make_way`: `from_seen` → `as_seen`) | (a) by the two robots' words: the asker's way against where its camera places the other (`Body.placed`), laid against where that one says it stands. Until 12-31 it went through both bodies' true poses, the last thing that steered by them. Asked by a robot that has not seen it, one whose word is off may step aside too little (#455) | lane D |
 | a step's room at the head's height (`_Room`, `look_scan`) | (a) the step looks first (lane B, round 2): a D435 frame taken where it stands (`_camera_look`), and its walk goes only over a way that frame saw, every cell out to where it would stop plus `STEP_WALL_M` met or passed by a ray at some height (`unseen_along`), and keeps `STEP_WALL_M` off what its arms' memory holds from `OVER_SEEN_Z` (0.93 m) up, taken to go on up to the head (`_camera_over`, `keptOff` `head`); a walk more than 10 deg off the way it then faces is refused before it moves, `unseen` (`STEP_VIEW_RAD`: past it no look sees the way's near edge, and such a step was refused only after its turn had moved it); a step refused at its look says `unseenWalk`, and a look taken off level, which its memories do not keep, sees no way; what a hand holds is no point of the look. ⚠ The house's word: what stands at head height stands over what the camera sees below it; AN OVERHANG BETWEEN 1.26 AND 1.48 M WITH NOTHING UNDER IT IS SEEN BY NO CAMERA OF TODAY'S BUILD (the four shelves' top boards are the only things there, flush over boards it sees, the highest of which counts: "A shelf's top board" below; `tests/test_step_look.py`); the pair of colour cameras, pitched 15 degrees down, would see it (a later round). The seat step aims at the window's middle and faces a way more than 0.15 rad off first (`_seat_step_routine`): 9 of 9 development charges docked at the first dock (9c5c96f6), 0 of 9 before. The unplug's step back and back-off, its plug in, walk unseen back over the way in (F3: "The unplug's step back with no LIDAR") | lane B round 2 |
 | a bow's room (`bow_room`) | (a) the bow looks first, as the step, and goes no deeper than leaves its head's front `BOW_CLEAR_M` short of what the camera saw from `OVER_SEEN_Z` up (`by: camera`); a look that saw nothing there holds it where it stands, `unseen` (`steps.BOW_UNSEEN`) | lane B round 2 |
 | the pressed step: the matcher's move against the legs' (`steps._pressed`) | (c) its record carries no `mdx`/`mdy` and says `pressed: "unjudged"`: with no matcher the two would be one and read "not pressed" | lane C, task 1 |
@@ -18344,10 +18348,33 @@ error riding it). Never one down or dead, as for one seen. Pinned on made-up
 frames; the pair set flies no hand work beside a robot, so none of its
 numbers show it.
 
+**What it can name nobody's holds no walk beside a robot on its charger**
+(D52, 12-31; the fault and its numbers are whole_D's). What is kept off the map
+with no name goes to the drive all the same, and a drive stands still, and may
+not turn, for any such point within 0.75 m ahead. A robot at its charger is one
+piece with its station: of 200 pictures from 0.55 to 2.2 m before one, 74 kept
+points off with its name and 104 with none. And while its place is not known,
+a piece of wall up to 0.45 m wide within 1.5 m of its word is taken for it. So
+a walk in the house begun 0.92 m from a charging robot, a wall 0.45 m ahead of
+it, stood from its first step for as long as it was watched (15 s), asked the
+other off its way and heard that it was plugged in. Where every other robot's
+plug is in, by its port's word, such points hold no drive
+(`HubLifecycle._near_field_step`): the same walk turned at once and arrived
+after 6.5 s, 0.75 m from the other at the nearest. The front stop reads them
+as before. ⚠ Beside a robot at work, resting or dead in the open they hold it
+still: left out there too, 37 of 146 walks (without physics) passed nearer than
+0.54 m from middle to middle, against 13.
+
 **Where it is blind.** A robot side on within 0.14 m of a wall joins it in one
 cluster and is not found (mapped, unless it is plugged in). A word off by more
 than the gate with no fall said (a slide, a pressed step, a robot lost) is
-not ruled: the pair instrument counts the cells it lays (`leakCells`). A robot
+not ruled: the pair instrument counts the cells it lays (`leakCells`). The
+gate is 0.6 m round one seen before, 5 cm more for every metre either has
+walked since, 1.5 m at most. So a robot that is lost, 0.8-1.1 m off its word,
+and was seen a short while before stands outside it, and its body is laid in
+the map and the low layer as walls. ⚠ They stay after it has left, until rays
+have passed through their cells in a dozen frames: where this robot seldom
+looks, its plans go round them until a dock's fix forgets its walls. A robot
 beside or behind the camera is never seen: placed at its word and the last
 offset. One coming from further off is found where the D435's 3 m range
 first holds it (3.3-3.8 m pelvis to pelvis, in the frame that first holds it
@@ -18444,7 +18471,11 @@ forget the axes with the map (`Body.forget_world`); a true death also puts
 the gyro's offset and scale back to the datasheet's, a new robot's; a
 station's fix that drops the map keeps both when it agrees with them within
 three of its and their deviations, and forgets the axes when it does not
-(`wallAxes` on its row).
+(`wallAxes` on its row). A warp (`fresh_drivers`: a stand-up's, an admin's
+reset) drops the last picture too. A hand's work books no step and may leave
+one no look has read; read from the start pose just after the axes went, the
+wall the robot had worked at taught them askew, and in a made room the
+heading stood 5.2 and 8.7 deg off from the fourth second on.
 
 **What it refuses, and what it cannot.** A round room's wall bows past its
 gate (`crooked`); a face of stepped boxes too. A slanted wall alone after a
@@ -18856,15 +18887,30 @@ expected was past its widest gate, 10 deg. The true walls were refused then,
 at rest and walking, until a charge or a stand-up; and after three hours the
 first one lay a quarter turn off what it expected, on the next axis, and
 turned the belief by 90 deg at once. (A robot just stood up, with the part's
-whole 0.05 deg/s not learned yet, would be there within ten minutes; served
-robots have rested 30 and 35.) No flight has rested so. The guard it had
-(`walls.HELD_RAD`) hardly fires in one (4 of 22,047 held pairs of frames): a
-frame falls between two of the odometry's ticks, and reads what the gyro
-turned since the last. So the mission tells it (`see(held=)`): at a rest with
-no plug in, the error it expects stays within a degree, or what it was when
-the rest began. Its gate widens as before, and the first true wall is taken.
-Plugged in it reckons on: there the body creeps under the held heading, and
-what it expects is that.
+whole 0.05 deg/s not learned yet, would be there within ten minutes;
+served robots have rested 30 and 35.) No flight has rested so. The guard it had
+(`walls.HELD_RAD`, a heading the last frame's to the bit) told no rest in three
+charges (1 of 22,047 held pairs of frames): a frame that falls between two of
+the odometry's ticks reads what the gyro turned since the last. So the mission
+tells it (`see(held=)`): at a rest with no plug in, the error it expects stays
+within a degree, or what it was when the rest began. Its gate widens as before,
+and the first true wall is taken.
+
+**With its plug in, time passes whatever the heading does** (D52, 12-31; the
+fault is whole_A's). Plugged in the filter reckons on: there the body creeps
+under the held heading, and what it expects is that. But a frame comes every
+100 steps and the odometry ticks every 5th, so a robot's frames keep one place
+of five against the ticks until an arm's move, whose steps are not booked,
+shifts it; the plug-in is such a move. On the ticks a held heading IS the last
+frame's to the bit, `HELD_RAD` let no time pass, and the walls turned the
+belief by less and less while the body went on creeping. The six recorded
+charges of 25 minutes (three stations, 8 to 15 deg of creep), replayed through
+the filter with their frames put on the ticks, ended 7.0, 0.9, 7.6, 7.0, 0.9
+and 1.1 deg off, where beside them they end 0.01 to 0.37 off; told that the
+plug is in (`see(plugged=)`), they end on the ticks as beside them, to the
+hundredth. The three charges flown had drawn places beside the ticks. (At the
+served world's clock of these weeks, 8.5e5 s, its rounding puts 101 steps
+between two frames and none repeats a heading; from 2^20 s on it is 100 again.)
 
 **What it does not do.** With no wall in view nothing turns the heading, and
 it runs on as it did, by up to 3 deg a minute: nothing is guessed from the
@@ -18970,7 +19016,10 @@ corridor fixes its width, never its length -- as a `relocated` belief event.
 A turn of the heading by the walls turns the points gathered so far with
 it. It closes once both ways are fixed, at a station's look (agreeing, or
 the fix that drops the map), at its bound (10 m walked or 60 s), or at a
-second fall, which opens another; and the map is laid again. None opens
+second fall, which opens another; and the map is laid again. ⚠ The bound is
+read as the robot stands too (`_hold_step`): a hand's work books no step and
+fits no frame, and up from a fall and straight to it, the window stood open
+all through, with neither the place nor the heading held. None opens
 where the map round the robot holds fewer than 50 wall cells (a fix just
 dropped it): nothing there to fit to.
 

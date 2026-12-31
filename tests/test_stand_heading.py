@@ -15,6 +15,7 @@ import numpy as np
 import pytest
 
 from pluggybot.humanoid import mission as ms
+from pluggybot.mapping import placing
 from pluggybot.mapping import walls as W
 from pluggybot.perception import imu
 from pluggybot.perception.depth import DepthFrame
@@ -97,7 +98,8 @@ def test_a_frame_a_booked_look_has_read_is_not_read_again(stood):
 
 @pytest.mark.parametrize("no_stand", [
   lambda s, mp: setattr(s.mi, "last_motion_t", 9.8), lambda s, mp: mp.setattr(s.mi, "maps", lambda: False),
-  lambda s, mp: mp.setattr(s.mi, "placing", object()), lambda s, mp: mp.setattr(s.mi, "plugged_in", lambda: True)],
+  lambda s, mp: mp.setattr(s.mi, "placing", placing.Window(s.mi.grid, (0.0, 0.0), 1.0, 9.0, s.mi.walked_m)),
+  lambda s, mp: mp.setattr(s.mi, "plugged_in", lambda: True)],
   ids=["a step asked", "off its feet", "being placed", "plugged in"])
 def test_only_as_it_stands(stood, monkeypatch, no_stand):
   no_stand(stood, monkeypatch)
@@ -263,6 +265,47 @@ def test_the_lidars_save_says_nothing_of_it():
   assert "takenBack" not in _body("lidar").mission.kept_state()[0]
 
 
+# ---- what a hand's work, which books no step, left unread ----------------------
+
+
+def test_a_placing_window_ends_at_its_bound_through_a_hands_work_too(stood):
+  """Its end was read where a booked look fits a frame to it, and there alone:
+  up from a fall and straight to a long reach, it stood open all through it,
+  and neither the heading nor the place was held."""
+  mi = stood.mi
+  mi.placing = placing.Window(mi.grid, (0.0, 0.0), 1.0, 11.5 - placing.BOUND_S, mi.walked_m)
+  off = [stood.look(10.0 + k, ran=0.05) for k in range(4)]
+  assert off[:2] == pytest.approx([0.05, 0.10]), "being placed until then"
+  assert max(map(abs, off[2:])) < 0.05
+  assert mi.placing is None and mi.placing_log[-1]["why"] == "bound"
+
+
+def test_no_look_after_a_warp_reads_a_picture_taken_before_it(stood):
+  """An admin's reset within 0.2 s of a hand's work, whose last picture no look
+  had read: read from the start pose, the wall the robot worked at, 3 deg
+  askew here, taught the building's axes, forgotten a moment before. The
+  room's own walls were refused then, and the heading turned to fit it."""
+  mi = stood.mi
+  mi._frame = DepthFrame(z=np.zeros((1, 1)), points=ASKEW, self_fraction=0.0)
+  mi._frame_t, mi._frame_level, mi.data.time = 10.0, True, 10.1
+  stood.body.start_at(0.0, 0.0, 0.0)
+  stood.body.forget_world()
+  mi._layer_step()
+  assert stood.walls.axis is None
+  # ...begun again alone, the picture's clock does the same: every look asks
+  # it before it reads the picture (`latest_depth`, `_hold_step`)
+  assert mi._frame_t == mi._frame_used_t == 10.1, "one taken where it stands, at once"
+
+
+def test_the_lidar_robots_picture_is_as_it_was_after_a_warp():
+  """...where one picture is no obstacle (its layer asks for three), and a new
+  one now would draw its noise again."""
+  body = _body("lidar")
+  body.mission._frame, body.mission._frame_t = "a picture", 10.0
+  body.start_at(0.0, 0.0, 0.0)
+  assert (body.mission._frame, body.mission._frame_t) == ("a picture", 10.0)
+
+
 # ---- with its plug in --------------------------------------------------------
 
 
@@ -301,6 +344,22 @@ def test_plugged_in_half_a_metre_of_its_stations_wall_holds_its_heading(plugged,
   monkeypatch.setattr(plugged.mi, "plugged_in", lambda: False)
   off, seen = plugged.see(60, STATIONS, ran=0.05)
   assert seen.why == "short" and seen.turn == 0.0 and off > 0.04
+
+
+@pytest.mark.parametrize("ran", [1e-3, 0.0], ids=["beside its odometry's ticks", "on them"])
+def test_plugged_in_its_walls_follow_the_body_wherever_its_pictures_fall(plugged, ran):
+  """Six degrees of the balancer's creep in five minutes, its hold keeping the
+  believed heading still and half a metre of its station's wall in view. A
+  charge's pictures keep one place of five against the odometry's ticks: on
+  them a held heading is the last picture's TO THE BIT, no time passed for its
+  walls' filter, and the wall was refused for good once it lay a degree off (7
+  to 7.6 deg off after 25 minutes, by recorded charges)."""
+  off = []
+  for k in range(300):
+    body = 0.02 * k
+    believed, seen = plugged.see(k, _side(-body), ran=ran if k % 2 else -ran)
+    off.append(believed - body)
+  assert seen.why == "turned" and max(map(abs, off)) < 0.3
 
 
 @pytest.mark.parametrize("sides", [
@@ -396,14 +455,15 @@ def rested(stood):
   booked one and a stand's own by turns, the body turning by `creep` deg/s
   under its belief and the gyro turning that by `ran`; `wall()`, a look at a
   wall square to the room: how far off the belief is after it, deg."""
-  mi, on = stood.mi, NS(t=10.0, true=0.0, looks=0)
+  mi, on = stood.mi, NS(t=10.0, true=0.0, looks=0, jitter=1e-6)
   mi.odo.hold.still = True
 
   def look(points, every=1):
-    # ...a frame falls between two of the odometry's ticks: a held heading is
-    # hardly ever the same float twice (`walls.HELD_RAD`)
+    # ...a frame between two of the odometry's ticks reads the gyro's turn
+    # since the last; on them, `jitter` 0, a held heading is the last frame's
+    # to the bit (`walls.HELD_RAD`)
     on.t, on.looks = on.t + every, on.looks + 1
-    mi.odo.offset += 1e-6 if on.looks % 2 else -1e-6
+    mi.odo.offset += on.jitter if on.looks % 2 else -on.jitter
     mi._frame_t = on.t
     return mi._walls_turn(points, stands=on.looks % 2 == 0)
 
@@ -448,14 +508,15 @@ def test_an_error_reckoned_before_the_rest_is_kept_through_it(rested):
   assert why == "turned" and abs(off) < 0.1
 
 
-@pytest.mark.parametrize("still, plug, how", [(False, False, dict(ran=0.02)), (True, True, dict(creep=0.02))],
-                         ids=["a hand at work", "plugged in"])
-def test_where_its_heading_is_lost_the_filter_reckons_on(rested, monkeypatch, still, plug, how):
+@pytest.mark.parametrize("still, plug, how, jitter", [
+  (False, False, dict(ran=0.02), 1e-6), (True, True, dict(creep=0.02), 1e-6), (True, True, dict(creep=0.02), 0.0)],
+  ids=["a hand at work", "plugged in", "plugged in, on its odometry's ticks"])
+def test_where_its_heading_is_lost_the_filter_reckons_on(rested, monkeypatch, still, plug, how, jitter):
   """Five minutes with no wall in view: not held, the gyro turns the belief 6
   deg; plugged in, the balancer turns the body as far under a held one. The
   first wall is taken where the filter reckoned it, further off than its gate
   is wide."""
-  rested.mi.odo.hold.still = still
+  rested.mi.odo.hold.still, rested.on.jitter = still, jitter
   monkeypatch.setattr(rested.mi, "plugged_in", lambda: plug)
   rested.believe(0.02 if "ran" in how else -0.02)
   rested.rest(300, **how)

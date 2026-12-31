@@ -703,6 +703,12 @@ STOP_LAST_S = 8.5
 #: none counted gone before the stop has read them this long, whatever it
 #: waits for: a pad on a plug in the jaws reads off it 2-18 ms at a time.
 PART_WAY_LEFT_S = 0.1
+#: A hand out holds the periodic save off this long at most, sim s, once its
+#: robot's program is over (`Keeper._left_out`): one that ends at a failed step
+#: leaves its hand out, and nothing brings it home but a `withdraw` or the next
+#: walk. MEASURED on eight two-hour runs of the pair: 15 of 350 programs did,
+#: for 35-3,288 s, with no save of either robot's world.
+HAND_OUT_S = 120.0
 
 
 #: What a robot can be part-way through that no file holds (`Keeper.busy`),
@@ -756,7 +762,8 @@ class Keeper:
   it holds. While an activity is part-way for a living robot
   (`Activity.part_way`), whatever the robots' arms are doing, on to
   `STOP_LAST_S`, and then it stops and saves nothing. Every stop reads them
-  `PART_WAY_LEFT_S` first. With no stop asked, none of it runs.
+  `PART_WAY_LEFT_S` first. With no stop asked, none of it runs but that read,
+  for a save due with a hand left out (`_left_out`).
   """
 
   def __init__(self, lives, path: str | os.PathLike,
@@ -795,6 +802,10 @@ class Keeper:
     self._part_way: dict[str, tuple[float, str]] = {}
     self._watched_from: float | None = None
     self._next: float | None = None
+    #: When no robot was last mid-move (`busy`), sim s, and since when a save
+    #: that is due has read a hand left out and nothing else (`_left_out`)
+    self._free_t: float | None = None
+    self._left_t: float | None = None
     self.last_step = LastStep(self.lives[0])
     #: Each robot's death and stand-ups as the last step left them (`landed`)
     self._seen: list | None = None
@@ -819,7 +830,8 @@ class Keeper:
     sim with the pose moved and the pack not yet refilled. ...And a body
     mid-move (issue #387): one getting up is a policy part-way, which no
     file holds; one with a hand out (`Body.working`); and one stepping
-    aside for the other robot (issue #415), a walk no routine holds. A stop
+    aside for the other robot (issue #415), a walk no routine holds. ⚠ A
+    hand a program left out counts for `HAND_OUT_S` alone (`_left_out`). A stop
     asked by signal reads no `busy`: it waits for a living body mid-move
     `STOP_WAIT_S` at most (#804; `_wait_step`), and in a paused world not at
     all."""
@@ -841,14 +853,33 @@ class Keeper:
     if self.stop_requested and not landed:
       self._wait_step()                   # raises once nothing is waited for
       return
-    if self.busy() or landed:             # after a busy stretch replays too
-      return
     t = float(self.lives[0].data.time)
+    if (free := not self.busy()) or self._free_t is None:
+      self._free_t, self._left_t = t, None
+    if landed or not (free or self._left_out(t)):   # after a busy stretch replays too
+      return
     if self._next is None:
       self._next = t + self.every_s
     elif t >= self._next:
       self._next = t + self.every_s
       self.save()
+
+  def _left_out(self, t: float) -> bool:
+    """Is a hand left out all that any robot is part-way through, for
+    `HAND_OUT_S` by now, its program over -- and no plug in a hand? Read once
+    a save is due, and so for `PART_WAY_LEFT_S` running before it is taken: a
+    pad flickers off a plug in the jaws. Such a save is one a run's end takes:
+    the hand comes back where it was left, and the next walk brings it home."""
+    if t - self._free_t < HAND_OUT_S or (self._next is not None and t < self._next):
+      self._left_t = None
+      return False
+    first, living = self.lives[0], {life.root for life in self.lives if life.dead is None}
+    left = (all(set(_moving(life)) <= {"a hand out"} and not (life.body.working and life._in_errand)
+                for life in self.lives)
+            and not any(act.part_way(first.data, living) for act in first.activities or ()))
+    if not left or self._left_t is None:
+      self._left_t = t if left else None
+    return left and t - self._left_t >= PART_WAY_LEFT_S
 
   def paused(self) -> bool:
     """Is the operator's switch at `paused`? A pair's one is the first

@@ -468,7 +468,8 @@ class Body(abc.ABC):
     """Adopt the station pose it has confirmed, if it has: the pose, or None."""
 
   #: A manoeuvre of its reach under way that no file holds (issue #405: a
-  #: hand out): a restart's save waits it out (`continuation.Keeper.busy`).
+  #: hand out): a restart's save waits it out (`continuation.Keeper.busy`),
+  #: `HAND_OUT_S` at most where its program is over and left it out.
   working: bool
 
   # ---- the dock ------------------------------------------------------------

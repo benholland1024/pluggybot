@@ -52,7 +52,10 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   stays until a ray passes through its cell, ⚠ nearer than a bearing's first
   return (the blind strip: about 0.57 m ahead of the pelvis) a cell is freed
   by rays passing over it, never measured, and a wall there never cleared,
-  and ⚠ another robot's pixels never reach it (the sim's word); `plan_frontier`
+  and ⚠ the points found to be another robot's (`_found_peers`: a body's shape
+  near where it says it is, never the sim's word) never reach it, while one
+  farther off its word than the gate is laid in as walls (SimNotes, "The other
+  robot by camera"); `plan_frontier`
   reads the planning grid (`only-near` before any floor is freed); and
   `_walls()` is keyed on the frame folded, never `_next_scan`, which no scan
   moves.
@@ -244,8 +247,11 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   stays within `GATE_MIN_RAD`, or what it was, and its gate alone widens. It
   reckoned on with the offset it had wrong while the belief turned by nothing,
   and after 20 min to 2 h with no wall in view the true walls were refused
-  until the next charge. ⚠ `HELD_RAD` does not tell it in a flight (4 of 22,047
-  held pairs of frames). Plugged in it reckons on: the body creeps there.
+  until the next charge. ⚠ Plugged in it is told that too (`see(plugged=)`),
+  and time passes whatever the heading does: the body creeps there. `HELD_RAD`
+  may tell neither: a heading is the last frame's to the bit where a robot's
+  frames fall on its odometry's ticks (one place of five, kept from one arm's
+  move to the next), and there a charge of 25 minutes ended 0.9-7.6 deg off.
 - ⚠ **It rests on an ASSUMPTION: a building's walls are square to each
   other** (every wall of the served house is, `home/world.py` `_wall_run`, so
   this world cannot refute it). A face off the axes is refused (`off_axis`,
