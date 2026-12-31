@@ -21306,7 +21306,7 @@ the arm, and the body went over 0.4 to 2 seconds later.
 
 *Where the hand was tells them apart.* The robot stands with its side to the
 counter there, and the program pulls the door toward it and past its left side.
-As the 179 ways home of an arm that was out began, the hand's command stood:
+As the 179 ways home of an arm that was out began, the hand stood:
 
 | m ahead of the soles' middle | ways home | held | held at over 3 degrees of lean | over 5 | falls |
 |---|---|---|---|---|---|
@@ -21318,7 +21318,11 @@ As the 179 ways home of an arm that was out began, the hand's command stood:
 | from 0.20 | 83 | 13 | 7 | 0 | 0 |
 
 (The code before the rule: 162 ways home, none held at over 5 degrees anywhere,
-56 of them begun under 0.10.)
+56 of them begun under 0.10.) The rule below reads the hand's command, not the
+hand. 22 of the 179 began with no command, from an arm left held, among them one of
+the falls and one of the 9 over 5 degrees: nothing is solved there, so the rule can
+do nothing in that way home. Of the other 157, 76 began with the command under
+0.10, among them the other 3 falls and the other 8.
 
 *Two things put it there and kept it there.*
 - **The pulls.** Before, a joint on its stop made the solver miss by over 3 cm
@@ -21381,9 +21385,20 @@ No plan's solve and no judge of a way home moves (`_turning_home`): they ask
 `solve`.
 
 **What it leaves.**
-- A hand can still get behind the body by moves and pulls whose joints are off
-  their stops, as it did before (15 of 103 flights), and a way home from there
-  can still shove the body.
+- ⚠ *Nothing in it keeps the hand in front.* A door's pull now stops with the hand
+  1 to 8 cm ahead of the soles' middle. The program pulls again, and the next pull
+  may turn the waist toward the hand, 15 or 30 degrees, and take it a few
+  centimeters behind the feet, as the code before did (15 of 103 flights). It did in
+  7 of 14 copies of the four falls flown with the rule, by 5 cm at most; three of
+  the falls had begun 12 to 16 behind. None of the 14 fell, and none was held at
+  over 5 degrees of lean; of those 7, 2 passed. A way home from there can still
+  shove the body.
+- *What a hand beside the body holds can still be thrown.* The solver's answer has
+  no bound on a joint's turn: of 1,000 random arms there with a joint on its stop,
+  asked 2 to 6 cm off, 315 were sent it, and it turned a joint more than 0.2 rad in
+  its tick in 207, 1.9 at most. (In the copies above it was 0.086, the hand on a
+  door.) Not bounded: that same jump, in the first 8 cm of a way home, is what took
+  the hand off the door.
 - The force a way home reads is far off for a hand at the body's side: with 72 N
   down and 13 outward, 0.48 m to its left, the arm read 53 down and 18 toward the
   body, and the tip away from the hand came out at 10 N m for 47. The watch
