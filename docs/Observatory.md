@@ -145,13 +145,15 @@ tell the two apart. The geometry, the maps and the pace do not move.
 home elbow first"). A robot that had pulled a chest's lid shut opened its hand,
 backed it out and sent the arm home ahead or aside. That went through the lid's
 handle and threw the lid open again. An arm that let go of what it pulled now
-bends its elbow first, which draws the hand back from it, and then goes home by
-the side.
+bends its elbow first, which draws the hand back from a lid's knob, and then goes
+home by the side. Let go of low, with the body rising beside it, it goes straight
+home where that is clear.
 
 **How it is read**: a chest shut well, then a `withdraw`, then a job failed for a
 lid that came down too fast should become rarer. Such a `withdraw` takes up to 2
 s longer, at a drawer and a door too. From a drawer pulled close to the body
-nothing changes. The geometry, the maps and the pace do not move.
+nothing changes, nor low down where straight home is clear. The geometry, the
+maps and the pace do not move.
 
 ### A hand caught on its way out goes home from where it is (`loop-1228-caught`) — opens when this PR is deployed
 

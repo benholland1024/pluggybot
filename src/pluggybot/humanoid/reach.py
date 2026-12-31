@@ -3605,14 +3605,14 @@ class Reach:
     than the robot's front (`front`) and lower than the lowest of it there
     now, the side way: rolled out to its side (`HOME_ROLL`), its other
     joints home but its shoulder pitched back (`HOME_BACK`), its roll, then
-    its pitch. The side way only where it dips less. A hand that let go of
-    what it pulled goes elbow first instead (`gave`, `_elbow_way`), whatever
-    either dips. With the body off the
+    its pitch. The side way only where it dips less. With the body off the
     stand, bowed, crouched or turned, and going home beside the arm, both are
-    read on it as it goes (`_turning_home`). Where another robot
-    stands by (`keep_out`, #678), the way judged against its body as it
-    stands and stood up (`_kept_off`): None where every way crosses it and
-    `refuse`, else the one that comes least near it."""
+    read on it as it goes (`_turning_home`). A hand that let go of what it
+    pulled goes elbow first instead (`gave`, `_elbow_way`), but where such a
+    body leaves straight clear. Where another robot stands by (`keep_out`,
+    #678), the way judged against its body as it stands and stood up
+    (`_kept_off`): None where every way crosses it and `refuse`, else the one
+    that comes least near it."""
     return self._judged(side, self.q_cmd[side].copy(), self.home_to(side), out=False,
                         poses=(None, (0.0, 0.0, 0.0)), refuse=refuse)
 
@@ -3760,17 +3760,24 @@ class Reach:
     "A hand that let go of a lid goes home elbow first"): straight and the side
     way both begin by carrying the open hand on, ahead or aside, and at a
     chest's shut lid that went through its handle and threw it open. That way is
-    asked of another robot before today's, and never of `_turning_home`, which
-    chooses between those two alone. ⚠ NOT WITH NONE OF THE ARM AHEAD: at a
-    drawer pulled close the side way swept a jaw into its face (`_dips`). ⚠ NOR
-    TO A CARRY POSE, NOR FOR A PLAN'S QUESTION (`_returns`, not `beside`): the
-    reach that is asked for takes the mark."""
+    asked of another robot before today's, and never handed to `_turning_home`,
+    which chooses between those two alone. ⚠ NOT WHERE THE BODY GOING HOME BESIDE
+    IT LEAVES STRAIGHT CLEAR (`_picked_turning`). ⚠ NOR WITH NONE OF THE ARM
+    AHEAD: at a drawer pulled close the side way swept a jaw into its face
+    (`_dips`). ⚠ NOR TO A CARRY POSE, NOR FOR A PLAN'S QUESTION (`_returns`, not
+    `beside`): the reach that is asked for takes the mark."""
     elbow = bool(self.gave[side] and beside and np.array_equal(np.asarray(q1, dtype=float), self.rest[side])
                  and self._ahead(side, q0))
     sm = self._planner_model()
     sm.q = self.self_model.q.copy()
     sm.d.qpos[:] = self.self_model.d.qpos
     pick, dips = self._picked(sm, side, q0, q1, out)
+    if elbow and self._posture_goes_too(side, q1):
+      # ...but as any hand where the body going home beside it leaves straight clear: low at a
+      # shelf, the arm sent out to its side went under a cart's top as the trunk came up
+      self._pose_planner(sm, None)
+      turned, _ = self._picked_turning(sm, side, q0, q1, dips)
+      elbow = turned is None or not _same_way(turned, [np.asarray(q1, dtype=float)])
     if elbow:
       pick = _elbow_way(side, q0, q1)
     clear = None

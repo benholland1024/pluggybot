@@ -8,11 +8,13 @@ of a chest's shut lid: the reach's own loop walked, nothing flown.
      fingers as ever, then the elbow alone, then by the side -- and the hand
      never comes back toward the place it let go of;
   2. every other last move, an arm with none of it ahead, a way to a carry pose
-     and a plan's question leave today's way, to the bit;
+     and a plan's question leave today's way, to the bit -- and so does a body
+     that goes home beside the arm and leaves straight clear
+     (tests/test_way_home_waist.py);
   3. with another robot by, that way is asked first and today's after it, and
      the way judged before the let-go is the way it goes;
-  4. the mark outlives a restart and ends as its way home is chosen, and a
-     flight's row tells each way home gone so, and nothing else."""
+  4. the mark is each hand's own, outlives a restart and ends as its way home is
+     chosen, and a flight's row tells each way home gone so, and nothing else."""
 
 import json
 from types import SimpleNamespace as NS
@@ -186,8 +188,8 @@ def _then(r, last):
 @pytest.mark.parametrize("last", ["none", "a pull not to give", "an empty hand's pull", "the loop's own pull",
                                   "a carry", "its goal moved", "its joints set", "a reach"])
 def test_after_any_other_last_move_it_goes_as_it_did(last):
-  """What is put down is lifted and laid with `give=0` or carried, and a charge's
-  plug and a walk's lift are the loop's own pulls: their ways home are measured."""
+  """Our own programs lift and lay with `give=0` or a carry, and a charge's plug and
+  a walk's lift are the loop's own pulls: their ways home are measured."""
   got, before = _then(_at_the_lid(), last), _at_the_lid()
   before.gave = _Never(before.gave)
   way, q0 = _home(got)
@@ -279,6 +281,24 @@ def test_the_mark_ends_as_its_way_home_is_chosen_and_that_is_told_once():
   r.phase[SIDE] = "held"
   way, q0 = _home(r)
   assert not _elbow_first(way, q0) and r.hand_eased == {"elbow": [[NOW, SIDE]]}
+
+
+def test_what_the_other_hand_does_leaves_the_mark():
+  """One hand holds the lid it pulled while the other works."""
+  r = _pulled(_at_the_lid())
+  r.set_joints("left", r.rest["left"] + 0.1)
+  assert r.gave[SIDE], "the other arm sent somewhere"
+  r._go_home("left")
+  assert r.gave[SIDE], "the other arm sent home"
+
+
+def test_a_way_home_told_before_is_not_told_again():
+  """What was read of an earlier way home beside a body going too (`turned`)."""
+  r = _pulled(_at_the_lid())
+  r.turned[SIDE] = {"still": [0.0, 0.0], "turning": [0.0, 0.0], "was": "side", "took": "side"}
+  read = r.homes_turned["read"]
+  _home(r)
+  assert r.homes_turned["read"] == read
 
 
 def test_a_restart_keeps_the_mark_and_a_save_from_before_it_has_none():
