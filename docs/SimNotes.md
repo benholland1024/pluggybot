@@ -18430,10 +18430,10 @@ settles and what it reports are the height's count's, not the belief's
 
 With no LIDAR the believed place is the legs' count, and the legs take a
 planted sole as fixed. It is not: a hand that pulls makes both planted feet
-creep over the floor, and no joint reads it. In 12 flights of the robots' own
-chest and drawer programs (draws 50000-50003) the belief slid by 2.9 and 3.8
+creep over the floor, and no joint reads it. In 22 flights of the robots' own
+chest and drawer programs (draws 50000-50006) the belief slid by 3.0 and 3.5
 cm (x, y, in size) over a chest's working stand of 2 to 5 minutes, 13.0 at
-most, and by 2.0 and 3.5 over a drawer's minute.
+most, and by 1.9 and 3.4 over a drawer's minute.
 
 **What reads it.** A wall has not moved. The depth camera's frames go on
 through every hand's move (the near field asks for five a second), and
@@ -18473,31 +18473,35 @@ then, with what the last look had read and not taken out: 0.6 mm at the mean
 of 69 stands' ends, 6 at the worst.
 
 **A face is known by a heading of the hold's own.** Nothing turns the
-belief's while a hand works (a pull books no step), and over the seven chest
+belief's while a hand works (a pull books no step), and over eleven chest
 stands it ran 0.8 to 12.1 deg off, up to 2.9 a minute, to be turned back by
 the walls within seconds of the hand's end. Known by the belief's, a wall
 that came back into view after two minutes was a new one, and the 5.6 cm the
 belief was off by stayed (a flight at the datasheet's error). The hold runs
 the heading its faces were first seen by on by the gyro and turns it to the
-face held longest, a third a look: within 0.9 deg over the same flights.
+face held longest, a third a look: within 0.9 deg over twelve of the flights.
 
-**What it did**, beside the same 12 flights without it, from a stand's first
-look to its end (x, y, cm, the mean and in size):
+**What it did**, beside the same 22 flights without it, from a long stand's
+first look to its end (x, y, cm, the mean and in size):
 
 | | without | with |
 |---|---|---|
-| chest, 7 stands, 24 min | +2.1 -3.6, size 2.9 3.8 | -0.1 -0.2, size 0.2 0.5 |
-| drawer, 5 stands, 5 min | -1.5 +3.5, size 2.0 3.5 | -0.3 +3.5, size 0.3 3.5 |
+| chest, 11 stands, 37 min | +2.5 -3.3, size 3.0 3.5 | -0.1 -0.4, size 0.2 0.6 |
+| drawer, 9 stands, 9 min | -1.6 +3.4, size 1.9 3.4 | -0.0 +3.4, size 0.4 3.4 |
 
-At no instant was a stand's belief drifted over 1.2 cm further than without
-it. Every verdict, fall and flight's length was the same, and a flight whose
-hold looks and moves nothing is the flight without it to the last digit: it
-takes no frame and draws no noise of its own.
+At no instant had a stand's belief drifted over 1.2 cm further than without
+it, over 51 stands. Every verdict, fall and flight's length was the same, and
+a flight whose hold looks and moves nothing is the flight without it to the
+last digit: it takes no frame and draws no noise of its own. No face of a
+moved thing was ever read: the longest straight face of one (the drawer's
+front) was 0.40 m, half the least a sound run has.
 
 **What it does not do.** It holds the place the walk brought, its error with
-it: where the creep happened to undo that error, the belief ends further off
-than it did (8 cm in one flight). And it holds only along a face in view: at
-the drawer no side wall is, and y slides on.
+it: where the creep happened to undo that error, the belief stands further
+off than it did (over 1.5 cm in 13 of the 51 stands, 8 cm in one). And it
+holds only along a face in view, from when it is first seen: at the drawer
+the nearest wall square to the counter is 2.4 m to the side, past the
+picture's edge, and y slides on.
 
 **What is true now:** under "cameras" the faces a robot sees hold its place
 while it stands, to about a centimetre along their normals and never its
