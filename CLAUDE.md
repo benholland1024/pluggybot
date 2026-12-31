@@ -695,8 +695,9 @@ name you change, and read the rules it finds.
   on the volume; unset → every start from XML), `PLUGGY_BODY` (unset or
   `humanoid`, the one body; the site's compose names it), `PLUGGY_SENSORS` /
   `PLUGGY_HEAD` (#837; unset → the LIDAR's stack on the LIDAR's head, the
-  header saying nothing; a camera head alone flies on its cameras; a camera
-  head fed by the LIDAR or an unknown name REFUSES to start), `PLUGGY_D435`
+  header saying nothing; either naming the cameras alone → the whole camera
+  stack; a camera head fed by the LIDAR or an unknown name REFUSES to start),
+  `PLUGGY_D435`
   (the depth cameras' error: unset → the part as built, the header saying
   nothing; `datasheet` / `datasheet-` under the cameras' senses; any other name,
   or either on the LIDAR's senses, REFUSES to start), `PLUGGY_ROBOT_NAME`
