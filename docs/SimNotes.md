@@ -4375,9 +4375,10 @@ its day was IDENTICAL through its whole explore (`determinism_spike.py
 --resume-at 1`: 509 state samples to t = 260 s, 2026-11-11). ⚠ A
 test saving on a step every controller's period divides read a fresh reach
 as a kept one: 685 steps are the reach's 5 and the policies' 10 alike, so
-the parity tests save on 687. Never saved with a hand out (`Body.working`):
-a hand's move is a routine's. The walker that sees the ground (not served)
-keeps no scan, and starts its ground anew as after a fall.
+the parity tests save on 687. No periodic save with a hand at work
+(`Body.working`): a hand's move is a routine's; one its program left out is
+saved after `HAND_OUT_S` (Webserver.md). The walker that sees the ground (not
+served) keeps no scan, and starts its ground anew as after a fall.
 
 **A save in the middle of a walk (#780).** The keeper saves inside a step's
 hooks (#749) wherever the day loop is, and a restore begins the loop again at
@@ -10645,7 +10646,8 @@ LIDAR sees, fewer refusals would come where the arms would have passed --
 Ben's later step, if live refusals show it. Whether the minds act on the
 words -- the other hand, a step away, a `tell` -- is the live world's to
 show. And a hand stranded out (a withdraw refused, nothing walking) holds
-the world's saves, as any hand out does (`Keeper.busy`).
+the world's saves, as any hand left out does, two minutes at most
+(`Keeper._left_out`).
 
 ## The cube from the tour (issue #560)
 
