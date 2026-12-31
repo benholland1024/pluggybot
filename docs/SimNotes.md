@@ -17979,6 +17979,36 @@ found the stand again. After those 4 s a look is what it was.
 A row says where it acted: `replansRefused`, each as [sim s, the hand, the posture
 asked, the one refused]. No word a robot reads says so.
 
+## A way home whose rise was stopped (the loop of 12-28, E5)
+
+**What went wrong.** An arm sent home beside a body going to the stand has its way
+judged on that body as it rises ("A way home judged on the posture going home
+beside it"): straight down is clear where the trunk lifts the arm over what lies
+ahead. But two rules can end that rise part way, a press on the hand ("The trunk
+stops for a pressed arm") and the body's own toes ("A rise that stops short of the
+toes"), and the arm went on straight down beside a trunk that came up no further.
+
+**How far it dipped.** On the robot's model of itself, two recorded bodies sent
+home, the rise ended so long after it began; cm that the hand comes down in front
+of the robot, below where its command was then:
+
+| rise ended after, s | 0.2 | 0.4 | 0.6 | 0.8 | 1.2 | 1.6 |
+|---|---|---|---|---|---|---|
+| far cart, straight on | 24.8 | 19.9 | 15.2 | 10.8 | 3.0 | 0.0 |
+| door, straight on | 5.9 | 4.3 | 2.8 | 1.7 | 0.0 | 0.0 |
+| both, judged again | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
+
+**The rule** (`Reach._home_again`). As such a rise is ended, an arm still on its
+way home by that pick (`rise_home`) is judged once more, as any arm is beside a
+body that stands still: from where its command is, on the body as it stands. Far
+out it goes by the side; from 1.6 s (the door's from later) it is still straight.
+⚠ An arm sent straight on the body as it STOOD, not as it would rise, is left to
+its way: at the store both judges say straight, it dips 30 cm where the rise ends
+after 0.2 s, and the side way there is no better (39 cm; better only from 0.6 s).
+
+A row says where it acted: `homesTurned`'s `again`, each as [sim s, the hand, the
+way it took]. No word a robot reads says so.
+
 ## Debugging workflow that worked
 
 1. Reproduce headlessly with printed telemetry (pose, joint rates, contact

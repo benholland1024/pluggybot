@@ -544,11 +544,12 @@ there (§4's "A tag watched while the robot moves").
   it was judged in"). So an arm with none of it ahead of the robot's front comes
   home in the posture held, and one with some of it ahead as the stand rises
   under it, its way judged on the body as it goes (SimNotes, "A way home judged
-  on the posture going home beside it"), but not judged again where a pressed arm
-  ends that rise. And a hand that a program's own condition stops on its way out,
+  on the posture going home beside it") and, where that rise is ended short,
+  judged once more on the body as it stands (SimNotes, "A way home whose rise was
+  stopped"). And a hand that a program's own condition stops on its way out,
   even one on its force, counts as having touched nothing: it goes home from where
-  it is, and may go straight from against what it met, as a hand that caught never
-  does. A way out stops where what its arm reads
+  it is, and may go straight where a hand that caught would go out to its side.
+  A way out stops where what its arm reads
   would tip the body toward the hand past 20 N m (#708: a jaw caught on a
   chest's bracket as the way drew it back, the arm dragging the robot over
   its toes) -- while the body still takes its posture, once that has lasted

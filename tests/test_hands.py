@@ -627,6 +627,7 @@ def _bare_reach():
   # ...nor a way home read on a posture going home beside it
   r.turned = {s: None for s in hm.SIDES}
   r.homes_turned = {"read": 0, "changed": 0, "ways": []}
+  r.rise_home = {s: False for s in hm.SIDES}
   r.every, r.m = 10, NS(opt=NS(timestep=0.002))
   # ...and no carry (#682): home is the rest; nor a stand waiting on one (#693)
   r.carry_q = {s: None for s in hm.SIDES}
