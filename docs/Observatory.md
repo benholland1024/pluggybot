@@ -29,10 +29,9 @@ learned before is not carried over.
 
 **How it is read**: `find.facing` in a run's values against the sign's true
 face, first for the place card and the shelf's labels, and whether a program that
-walks round to a sign by it ends in front of it. ⚠ A find of a place found before
-walks to 1.8 m in front of its face, no longer back along the line it was seen
-on: before a shelf label that spot is inside the shelving across the aisle, so
-the walk ends at the nearest floor to it and the look is from there. ⚠ `spot.n*`
+walks round to a sign by it ends in front of it. ⚠ A find of a lone sign found
+before now always walks back to the side it was last seen from; a turn it trusted
+used to send it round to the front, right or wrong. ⚠ `spot.n*`
 and `watch.n*` are as they were, a reversed one now and then among them. The
 geometry, the maps and the pace do not move.
 

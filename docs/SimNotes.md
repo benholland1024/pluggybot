@@ -17336,7 +17336,7 @@ the camera's roll.
 its front by it. A find ends at the sign's first decode, so at a place not found
 before that number is one look's. One look's turn had three faults, read on
 4,104 decodes of a bare tag through the served lens (40, 80 and 120 mm, up to 80
-deg off its face), then at the first sights of 36 finds flown in the house:
+deg off its face), then at the first sights of 36 flights of finds in the house:
 
 - *Mirrored.* A square small in the picture looks almost the same turned the
   other way, and the detector hands on one of the two. It follows the size in
@@ -17368,9 +17368,19 @@ at a walk's error. Each was a tag near the eye's height seen nearly square-on:
 its edges lie on the horizon there, and a degree of level decides the turn. Held
 in doubt by a degree, those looks say so. A turn is taken where the fit is good,
 no other turn fits nearly as well, and its own doubt is small; else the facing is
-the side it was seen from, as before.
+the side it was seen from, as before. On a fresh set of 4,202 decodes, its bar
+written before it was rendered, the level read wrong by 0.9 deg an axis: 2,759
+turns taken, none over 10 deg off, the worst 8.5.
 
-Read off the same 36 finds' looks, by the level each robot believed: of 423
+**The walk back keeps the side the sign was seen from** (`Places.expected`). A
+find of a sign found before first walks to 1.8 m out of it. Sent to the front the
+sign's own turn gives, a robot found the card again in 4.1 s where it had taken
+2.0, and a shelf label in 30.3 where it had taken 31.0 (medians of six finds each,
+flown in pairs): that front may be no floor it has stood on, and a label's is
+inside the next shelves. Sent to the side it was last seen from: 2.0 and 17.5 s.
+What a program reads is the sign's own turn all the same.
+
+Read off the 36 flights' looks, by the level each robot believed: of 423
 decodes the old gate took 146 turns, 21 of them over 60 deg off, and the solve
 takes 303, the worst 2.1 deg off. At first sight 42 of 60 shelf labels were over
 10 deg off and 1 is now (the side it was seen from); the card, 5 of 5 and none.
