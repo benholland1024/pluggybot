@@ -200,7 +200,8 @@ class Activity:
     roots of the robots alive -- a dead robot is never waited for, and what
     it holds is saved in its hand (Webserver.md, "A restart is a
     continuation"). Its own read of the world, as `sense` reads it; read
-    only once such a stop is asked. None by default."""
+    only once such a stop is asked, or a save is due with a hand left out,
+    which it holds off (`Keeper._left_out`). None by default."""
     return ""
 
   # ---- plumbing ------------------------------------------------------------

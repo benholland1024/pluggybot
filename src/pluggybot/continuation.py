@@ -733,7 +733,8 @@ class Keeper:
   it holds. While an activity is part-way for a living robot
   (`Activity.part_way`), whatever the robots' arms are doing, on to
   `STOP_LAST_S`, and then it stops and saves nothing. Every stop reads them
-  `PART_WAY_LEFT_S` first. With no stop asked, none of it runs.
+  `PART_WAY_LEFT_S` first. With no stop asked, none of it runs but that read,
+  for a save due with a hand left out (`_left_out`).
   """
 
   def __init__(self, lives, path: str | os.PathLike,

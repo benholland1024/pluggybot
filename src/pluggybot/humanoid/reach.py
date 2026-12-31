@@ -1989,8 +1989,7 @@ class Reach:
     #: ...whether each hand's `force` this command is the whole body's balance,
     #: closed: where it is not, the arm's alone, which takes the body as still,
     #: stands -- and a carry's rule reads no load there (#699; `carry`, `_held`).
-    #: Not kept: read afresh each command before anything reads it, and no hand
-    #: that holds nothing is out across a save (`Body.working`).
+    #: Not kept: read afresh each command before anything reads it.
     self.closed = {s: False for s in hm.SIDES}
     #: ...and what the robot reads of it (`HELD_PHASES`, #631).
     self.sensed_force = {s: np.zeros(3) for s in hm.SIDES}

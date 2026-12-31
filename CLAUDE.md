@@ -428,7 +428,8 @@ name you change, and read the rules it finds.
   count given back (a plug restored in its jaws is carried, its cup left
   empty); ⚠ every stop reads what is part-way `PART_WAY_LEFT_S` (0.1 s) first
   (a pad flickers off a plug in the jaws), but a stop asked while paused
-  stops at its step; with no stop asked, none of it runs (each a test). It
+  stops at its step; with no stop asked, none of it runs but that read, for a
+  save due with a hand left out (each a test). It
   says so after `stopped by SIGTERM`, and every run's end that saves nothing
   (`Keeper.finish`) says `world state: not saved`: a reading keys on both (a
   crash and a second signal end as before, with their own exit lines). ⚠ One
