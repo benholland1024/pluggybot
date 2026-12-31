@@ -2,16 +2,20 @@
 routine of the reach, each called with both: dropped, either is silent."""
 
 import json
+import math
 
 import numpy as np
 import pytest
 
 from pluggybot.body import body_for
+from pluggybot.humanoid import body as hb
 from pluggybot.humanoid import reach as rc
 from pluggybot.humanoid.arms import HandGoal
 from test_carry import _floor
 from test_caught_hand import HOME, _sent_out, _stopped
 from test_hands import _out_hand
+
+import test_rise_stop as rs
 
 
 @pytest.fixture
@@ -131,3 +135,36 @@ def test_a_save_carries_what_the_arms_the_presses_and_the_caught_hand_keep(reach
     assert {**got, "press_ended": tuple(got["press_ended"])} == was
   finally:
     other.close()
+
+
+@pytest.mark.parametrize("way", [rs.OUT, rs.IN, rs.UP], ids=["out", "in", "up"])
+def test_a_rise_under_a_carried_move_is_stopped_as_ever_and_the_hand_ends_at_its_place_in_the_room(way):
+  """A procedure's `move_hand` goes to a place in the ROOM: its goal, its command and
+  where it began are turned back by each turn its robot counts (`_Move`). The
+  body coming up under it is stopped short of its toes (`_stop_rise`), which
+  reads off the same goal and start which way the hand goes. Beside a body that
+  does not turn: stopped at the same tick and told the same, and the hand goes on
+  from there to its place in the room, by the way it went in the room."""
+  stops = []
+  for turn in (0.0, math.radians(0.2)):
+    r = rs._rising("carry", way)
+    asked, move, h, yaw = np.array(r.goal["left"].pos), hb._Move(r, "left", 0.0), rs.H.copy(), 0.0
+    waited = 0
+    for _ in range(2000):
+      if r.phase["left"] != "carry":
+        break
+      yaw += turn
+      move.carry(r, yaw)
+      h = np.array(r.cmd["left"].pos)
+      r.sensed_grip = {**r.sensed_grip, "left": h.copy()}
+      r._on_toes(rs.DT)
+      r._held("left", rs.DT, h, np.eye(3))
+      waited += not r.risen
+    stops.append((waited, r.risen))
+    rep = r.report["left"]
+    assert rep["why"] == "arrived" and r.postures == [rs.GOT_TO]
+    assert np.linalg.norm(hb._rz(yaw) @ h - asked) < 0.003
+    went = hb._rz(yaw) @ [rep["dx"], rep["dy"], rep["dz"]]
+    assert np.linalg.norm(went - (asked - rs.H)) < 0.003
+  assert yaw > math.radians(5.0), "turned far enough to tell"
+  assert stops[0] == stops[1] and [s["inward"] for s in r.risen] == [way is rs.IN]
