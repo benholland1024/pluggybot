@@ -264,6 +264,38 @@ def next_viewpoint(near: tuple[float, float], here: tuple[float, float],
   return None
 
 
+def own_floor(passes: np.ndarray, reached: np.ndarray, stand: tuple[int, int] | None,
+              near: tuple[int, int]) -> tuple[int, int] | None:
+  """The cell a find's walks are measured from where no walk from its
+  address's own floor reaches the robot (#837, `HumanoidPlaces._search_map`):
+  the one nearest the address's, `near`, of the floor the robot can get to
+  -- where that is the larger of the two. None, the address's own floor as
+  before, where a walk reaches the robot, where its floor is no larger, or
+  where it stands on none. Cells are (ix, iy) of the planner's lattice:
+  `stand`, the one the robot's own walks start from; `passes` and `reached`,
+  [iy, ix], what a body could stand on and what the walks from the address
+  reach.
+
+  ⚠ ONE FREE SQUARE IN A TABLE IS FLOOR TO A MAP: it lay half a square nearer
+  the mall's address than the dining room's floor, no walk led out of it, and
+  with every walk "no way" nothing counted as new, unseen floor 3 m in front
+  of the robot neither: out of its 600 s. ⚠ THE LARGER ALONE: the robot itself
+  may stand in such a hole. ⚠ NOT AT A HOLE ALONE: ground nobody has seen
+  passes too, so the robot's floor is as a rule the larger, and where the map
+  shuts the address's own room (a false square in its doorway) with the robot
+  outside, those of the building's places on the robot's side come first and
+  that room's last."""
+  from scipy import ndimage
+  if stand is None or reached[stand[1], stand[0]]:
+    return None
+  pieces, _ = ndimage.label(passes)       # joined by their sides, as the lattice's walks are
+  ys, xs = np.nonzero(pieces == pieces[stand[1], stand[0]])
+  if len(xs) <= np.count_nonzero(reached):
+    return None
+  k = int(np.argmin((xs - near[0]) ** 2 + (ys - near[1]) ** 2))
+  return int(xs[k]), int(ys[k])
+
+
 def building(solid: np.ndarray, resolution: float, origin: tuple[float, float],
              near: tuple[float, float]) -> Building | None:
   """The building `near` is in, off a map's solid cells (`solid`, [iy, ix],
@@ -460,6 +492,8 @@ class HumanoidPlaces:
     self._place_look: tuple[float, tuple[float, float, float] | None] = (-math.inf, None)
     #: The last find's record.
     self.last_find: dict | None = None
+    #: ...and where a search went on as two of #837's rules have it (`Body.searches_opened`).
+    self.searches_opened: list[dict] = []
     #: ...and its search, where its interrupt stopped it (`find_routine`'s
     #: `resume`, #692): taken by the next find, whatever it is.
     self._find_kept: dict | None = None
@@ -662,12 +696,14 @@ class HumanoidPlaces:
 
     return in_sight
 
-  def _looked_at(self, looked, known, inside, open_edge):
+  def _looked_at(self, looked, known, inside, open_edge, after_all=()):
     """A search's `known` and `open_edge` with no LIDAR (#837): inside the
     building, what a look-around (`looked`) had IN OPEN SIGHT -- within
     `BUILDING_REACH_M` of it, nothing solid on its own map between -- counts
     as floor the map knows, never as a room it has not seen, and an open edge
-    there is no way on: both wait with the rest of its floor inside.
+    there is no way on: both wait with the rest of its floor inside. A
+    look-around made at a way on AFTER ALL, as it led on to nothing new
+    (`after_all`, those of `looked`), shuts no way on.
 
     ⚠ THE DEPTH CAMERA MAPS 4 m ROUND A LOOK AND A LIDAR 8, so the far end of
     a room the camera robot had looked round in ranked as a room not seen,
@@ -676,24 +712,32 @@ class HumanoidPlaces:
     wall its map does not hold yet is open floor here, and the room behind it
     waits. ⚠ ONLY WITH NO LOOK-AROUND AT AN OPEN EDGE (`find_routine`): with
     one, each edge down a corridor is in sight of the last one's, and none is
-    a way on."""
+    a way on. ⚠ AND ONE MADE THERE AFTER ALL SHUTS NONE: it is the look that
+    uncovers the way on, and shut by it the robot turned back one door short
+    of the shop, out of its 600 s. Nor does one made after all where the
+    robot's own interrupt had stopped its walk to any viewpoint: resumed, the
+    find goes on from there as from a way on."""
     in_sight = self._sight()
 
-    def looked_at(x: float, y: float) -> bool:
+    def looked_at(x: float, y: float, by) -> bool:
       return any(math.hypot(x - lx, y - ly) <= BUILDING_REACH_M and in_sight(lx, ly, x, y)
-                 for lx, ly in looked)
+                 for lx, ly in by)
 
-    return (lambda x, y: known(x, y) or (inside(x, y) and looked_at(x, y)),
-            lambda x, y: open_edge(x, y) and not looked_at(x, y))
+    shut_by = [q for q in looked if q not in after_all]
+    return (lambda x, y: known(x, y) or (inside(x, y) and looked_at(x, y, looked)),
+            lambda x, y: open_edge(x, y) and not looked_at(x, y, shut_by))
 
-  def _search_map(self, looked, near: tuple[float, float]):
+  def _search_map(self, looked, near: tuple[float, float],
+                  here: tuple[float, float] | None = None):
     """What a search's next viewpoint is picked over, off the planning map:
     `wall(x, y)` -- a known wall or its inflation --, `seen(x, y)` -- known
     floor within `LOOKED_OVER_M` of a look-around WITH NO WALL BETWEEN --,
     `known(x, y)` -- floor the map knows --, `walk(x, y)` -- how far it is
     to walk from `near` over the map, the planner's costs (`optimistic`),
     inf where no walk gets there -- and the frontier cells a body could
-    stand on, as world points.
+    stand on, as world points. With `here`, where the robot stands (a find's
+    with no LIDAR), the walks are measured from the floor it can get to
+    where none from `near` reaches it (`own_floor`).
 
     ⚠ IN SIGHT, NOT IN REACH (#403): a look-around in the lobby had marked
     the lab's floor, 3 m off through a wall, looked over."""
@@ -734,14 +778,30 @@ class HumanoidPlaces:
     cost = optimistic.coarsen(optimistic.map_costs(grid, self.INFLATION_CELLS,
                                                    self.UNKNOWN_COST), b)
     lat = optimistic.lattice_for(cost.shape, g.resolution * b)
+    passes = np.isfinite(cost)
     nx, ny = g.world_to_cell(near[0], near[1])
-    src = nearest_traversable(np.isfinite(cost), (nx // b, ny // b),
-                              radius=optimistic.ESCAPE_CELLS)
+    src = nearest_traversable(passes, (nx // b, ny // b), radius=optimistic.ESCAPE_CELLS)
     if src is None:
       return wall, seen, frontier, None, known
     lat.weigh(cost)
-    dist, _ = lat.search(src[1] * cost.shape[1] + src[0])
-    field = dist.reshape(cost.shape)
+
+    def walks_from(at: tuple[int, int]) -> np.ndarray:
+      return lat.search(at[1] * cost.shape[1] + at[0])[0].reshape(cost.shape)
+
+    field = walks_from(src)
+    if here is not None:
+      # ...or from the floor the robot can get to, off the cell its own walks
+      # start from
+      hx, hy = g.world_to_cell(here[0], here[1])
+      stand = nearest_traversable(passes, (hx // b, hy // b), radius=optimistic.ESCAPE_CELLS)
+      own = own_floor(passes, np.isfinite(field), stand, (nx // b, ny // b))
+      if own is not None:
+        field, side = walks_from(own), g.resolution * b
+        at, was = ([round(g.x_min + (cx + 0.5) * side, 2), round(g.y_min + (cy + 0.5) * side, 2)]
+                   for cx, cy in (own, src))
+        self.searches_opened.append({"t": round(float(self.data.time), 2), "act": "walk",
+                                     "near": [round(near[0], 2), round(near[1], 2)],
+                                     "at": at, "was": was})
     # a point whose own lattice cell does not pass (a frontier at the edge
     # of the floor) is read off the nearest one that does
     finite = np.isfinite(field)
@@ -970,6 +1030,7 @@ class HumanoidPlaces:
     tried: list = []                            # viewpoints walked to
     began = 0                                   # ...and the looks before the first
     passed, at_edge = None, False   # where a walk to a way on left it (#837)
+    owed, after_all = None, []      # ...where one is looked round from after all, and those looks
     went_near = near is None
     if kept:
       looked, guessed, tried = kept["looked"], kept["guessed"], kept["tried"]
@@ -978,6 +1039,7 @@ class HumanoidPlaces:
       # from a way on: looked round from there, a corridor's next edges would
       # wait. A look round its stop cut short is taken again.
       passed = self.pose_xy() if kept["walking"] else None
+      owed, after_all = kept["owed"], kept["afterAll"]
     cut = None              # the step its stop cut short: what it had booked before it
     walking = False         # ...and whether that was a walk to a viewpoint, with no LIDAR
 
@@ -1083,12 +1145,15 @@ class HumanoidPlaces:
           cut = mark
           break
         looked_round(here)
+        if owed is not None and math.dist(here, owed) < LOOKED_M:
+          after_all.append(here)
         continue
       centre = near if near is not None else here
-      wall, seen_over, frontier, walk, known = self._search_map(looked, centre)
+      wall, seen_over, frontier, walk, known = self._search_map(
+        looked, centre, None if self.sensors == "lidar" else here)
       inside, open_edge = (None, None) if near is None else self._building(near)
       if open_edge is not None:
-        known, open_edge = self._looked_at(looked, known, inside, open_edge)
+        known, open_edge = self._looked_at(looked, known, inside, open_edge, after_all)
       vp = next_viewpoint(centre, here, looked, tried, wall, frontier, seen_over,
                           walk, known, inside, open_edge)
       indoors = vp is not None and open_edge is not None and inside(*vp)
@@ -1096,11 +1161,15 @@ class HumanoidPlaces:
                 and any(math.dist(vp, f) < 1e-3 for f in frontier))
       if here == passed and not (way_on or (indoors and not known(*vp))):
         # ...a way on that led to nothing new, no room unseen and no way on, is
-        # looked round from after all, before its own floor is gone over
-        passed = None
+        # looked round from after all, before its own floor is gone over: a
+        # look that shuts no way on (`_looked_at`)
+        passed, owed = None, here if fresh else None
         continue
       if fresh and at_edge:
         rec["passed"] = True
+      if way_on and after_all and not self._looked_at(after_all, known, inside, open_edge)[1](*vp):
+        self.searches_opened.append({"t": round(float(self.data.time), 2), "act": "way",
+                                     "near": rec["near"], "at": list(vp)})
       if vp is None:
         # ⚠ NOT FOUND MEANS LOOKED (#439): the other robot resting in front
         # of the dock with nowhere to step, every walk gave up where it
@@ -1141,7 +1210,8 @@ class HumanoidPlaces:
       self._find_kept = {"tag": tag, "near": near, "rec": rec, "t": began_t,
                          "searched": searched + float(self.data.time) - t0,
                          "looked": looked, "guessed": guessed, "tried": tried,
-                         "began": began, "wentNear": went_near, "walking": walking}
+                         "began": began, "wentNear": went_near, "walking": walking,
+                         "owed": owed, "afterAll": after_all}
     return done(why)
 
   def guess_patience(self, x: float, y: float) -> float:

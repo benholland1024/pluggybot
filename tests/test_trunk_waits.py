@@ -398,8 +398,8 @@ def test_the_waits_are_in_the_rows_both_flyers_write(monkeypatch, tmp_path):
   def ran(routine):
     routine.close()
     return run
-  body = NS(falls=0, head_kept=[{"t": 4.0}], lean_walks=[{"t": 5.0}], step_hooks=[], run=ran, close=lambda: None,
-            pose=(0.0, 0.0, 0.0),
+  body = NS(falls=0, head_kept=[{"t": 4.0}], lean_walks=[{"t": 5.0}], searches_opened=[{"t": 6.0}], step_hooks=[],
+            run=ran, close=lambda: None, pose=(0.0, 0.0, 0.0),
             true_pose=lambda: (0.0, 0.0, 0.0), mission=NS(last_find=None), trunk_waits=waits,
             toe_stops=[], hand_eased={}, press_stops=[], eased_arrivals=[], rise_stops=[],
             solves_again=[], face_turns=[],
@@ -419,9 +419,11 @@ def test_the_waits_are_in_the_rows_both_flyers_write(monkeypatch, tmp_path):
   assert row["liftsNear"] == [{"t": 2.0}]
   assert row["fullOuts"] == {"ways": 2} and row["secondWays"] == [[1.0, "asked"]]
   assert row["floorShare"] == mark == {"share": 0.02, "frames": 90, "used": 12, "points": 340}
-  assert row["lowKept"] == [{"t": 3.0}] and row["headKept"] == [{"t": 4.0}] and row["leanWalks"] == [{"t": 5.0}]
-  body.low_kept = body.head_kept = body.lean_walks = []
-  assert not {"lowKept", "headKept", "leanWalks"} & set(solve.hand_job("drawer", "station", None, noise="t"))
+  assert row["lowKept"] == [{"t": 3.0}] and row["headKept"] == [{"t": 4.0}]
+  assert row["leanWalks"] == [{"t": 5.0}] and row["searchesOpened"] == [{"t": 6.0}]
+  body.low_kept = body.head_kept = body.lean_walks = body.searches_opened = []
+  assert not {"lowKept", "headKept", "leanWalks", "searchesOpened"} & set(
+    solve.hand_job("drawer", "station", None, noise="t"))
 
 
 @pytest.mark.parametrize("move", ["drive", "step"])

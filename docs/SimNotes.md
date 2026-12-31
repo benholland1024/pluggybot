@@ -1492,17 +1492,19 @@ the shop and read the tag from there, so the trial held what success needs.
   for row the bundle's. No job of the 48 passes either way (the LIDAR twins
   7 of 10); flights with a touch or a fall were 4 before and 3 with the
   rule, every touch in the handwork after the search.
-- **The known gap, not measured.** Once floor is mapped past an open side, the
-  edge of known floor lies outside the rectangle and nothing is moved up: that
-  frontier keeps its old place, after everything inside. The facility's tag
+- **The known gap.** Once floor is mapped past an open side, the edge of known
+  floor lies outside the rectangle and nothing is moved up: that frontier keeps
+  its old place, after everything inside. In the concourse it is how a search
+  finds nothing new to go to, one door short of the shop, and looks round there
+  after all (the next section). The facility's tag
   is lost by another fault (the camera map shuts its 1.0 m front gate, and no
   route goes in), which this rule does not touch.
 
 **What is true now:** with no LIDAR, a find from an address inside a building
 its own map walls looks next from the frontier cells near the rectangle's
 sides that no wall of the building closes off and a walk reaches (those no look
-round had in open sight: the next section), after the building's unseen rooms
-and before the rest of its floor there; it finds the
+round, but one made after all, had in open sight: the next section), after the
+building's unseen rooms and before the rest of its floor there; it finds the
 shop's tag at its first search in 47 of 48 flights where it found it in 29. A
 robot with a LIDAR searches as #796 says. `tests/test_places.py` pins it (the
 order, the joined walls and the building's own piece, the LIDAR's lists, and
@@ -1551,6 +1553,28 @@ depth camera's holds about 4.
   lost. Now such a walk's end is passed as the edge itself is, and a search
   stopped on a walk to a viewpoint goes on from where it stands (a look round
   cut short is taken again): 8 of 8, and 39 of 39.
+- **The look round made there after all shuts no way on.** On the saved maps of
+  two lost finds the camera robot, in the concourse, had mapped floor further
+  south than wall: part of the floor's edge lay outside its building's rectangle
+  and the rest against its joined walls, so none was a way on, and it looked
+  round after all. That look laid more wall, the rectangle grew, and the way on
+  to the shop's door was inside it -- and in that look's open sight, so shut. The
+  robot went back over the dining room, the restaurant's kitchen and the
+  concourse's north end until its 600 s were over. Flown again with the look
+  shutting none (`shelf` 51204 and 51209, at home), both read the sign, after 319
+  and 364 s. Such a look still says which rooms it saw into, and a look at every
+  other stop shuts what it had in sight as before. Of 694 finds round the shop's
+  address (the logs of ten batches) 14 looked round after all in the concourse:
+  all 14 took over 450 s and 5 ran out of time; of the other 680, 6 took over 450
+  and none ran out (a log does not say whether this was why or the next section's
+  fault). On paper (21 signs from 41 starts, 861 finds) 77 looked round after
+  all: 2, both lost, are found, and 75 end as they did, at the same stops. It can
+  also lose one: the open way goes before a room the robot would have gone back
+  to (the review's paper run, a sign on each of 60 wall faces of the mall: 13
+  more found, 1 lost). The robot may now go to and fro between a corridor's two
+  ends, but not for ever: each viewpoint is 1.25 m or more from every one before
+  it. A flight's row says where such a look would have shut the way on it went to
+  (`searchesOpened`, `act` "way").
 - **The halves need each other.** With the points alone waiting the robot went
   to the open edges of the same two rooms (a real flight 34 s slower than the
   tree before). With the edges waiting too but looked round from, each edge
@@ -1598,9 +1622,62 @@ depth camera's holds about 4.
 **What is true now:** with no LIDAR, a find in a building its own map walls goes
 to the rooms no look round has seen into, as far as its map tells, then to the
 open edges out of its looks' sight, passing each it walks for, then over the
-rest of its floor there, looking round first from the edge it stands at.
+rest of its floor there, looking round first from the edge it stands at (a look
+that shuts no way on).
 A robot with a LIDAR searches as #796 says, and a lost station's search, which
 names no building, looks round at every stop. `tests/test_places.py` pins it.
+
+## With no LIDAR, a find measures its walks from floor the robot can get to (issue #837, lane B)
+
+A search ranks every place by the walk to it from its address, and counts a room
+as unseen, or an edge as a way on, only where such a walk reaches it. The walks
+start on the free square of the map nearest the address (10 cm: the planner's
+lattice). The mall's address lies on the edge of a dining table, and on the saved
+map of a third lost find (`shelf` 51202, from the lobby) one free square showed
+INSIDE that table, 4.5 squares from the address's own; the dining room's floor
+began 5 squares from it. No walk leads out of a table. So every place read "no
+walk", the floor the robot had not seen, 3 m in front of it in the concourse, too:
+nothing new to go to, a look round after all, and back over the dining room until
+its 600 s were over. Two stops later the square was gone from the map, but the
+robot had turned back.
+
+- **The rule** (`places.own_floor`, asked by `HumanoidPlaces._search_map`, which
+  `find_routine` tells where the robot stands with no LIDAR only). Where no walk
+  from the address's own floor reaches the square the robot's own walks start
+  from, and the floor the robot can get to is the larger of the two, the walks
+  are measured from the square of THAT floor nearest the address. In every other
+  case they start where they did.
+- **The larger alone,** as the robot itself may be the one in the hole: by a
+  table's edge or in a narrow place its map gives it a few squares and the
+  address the whole house.
+- **Not at a hole alone.** Ground nobody has seen counts as floor here (a walk may
+  cross it, at a price), so the robot's is as a rule the larger. The rule also acts
+  where the map shuts the address's own room, as by a false square in its doorway,
+  with the robot outside: of the building's places those on the robot's side then
+  come first and that room's last, where before that room's came first. None of the
+  paper finds and none of the three lost finds flown again met it.
+- **What it gave.** 51202 flown again at home with it reads the sign after 340 s.
+  On paper, walked on from the saved map moved by up to 3 cm a draw, the hole
+  shows in 6 draws of 12: the search before loses those 6 and no other, with the
+  rule none is lost. Of the 861 paper finds of the section above it acts in 2 (the
+  shop's two signs from the lab), found 13 and 23 s sooner. In the review's 40
+  random buildings it acted in 6: 2 more found, 1 lost.
+- **What it costs.** Nothing where a walk reaches the robot; where none does, one
+  more search of the grid. With the walks shut in that hole a pick took 0.07 s of
+  CPU, with the rule 0.13 s, and one whose walks cover the house 0.12 s.
+- **What it leaves alone.** A search from an address with no free square within
+  half a metre goes by the straight line, as it did. A lost station's search
+  measures its walks from its station's standoff, as it did. ⚠ And a stray solid
+  square in the middle of the concourse (one false return of the depth camera)
+  still counts as wall there and shuts the ways on within 0.8 m of it.
+
+A flight's row says when it acted, from where the walks were then measured and
+from where they would have been (`searchesOpened`, `act` "walk").
+
+**What is true now:** with no LIDAR, a find measures its walks from its address's
+own floor where a walk from there reaches the robot, else from the floor the
+robot can get to, where that is the larger. With a LIDAR, and in a lost station's
+search, always from the first. `tests/test_places.py` pins it.
 
 ## Lost after a long explore, and found again (issue #422)
 

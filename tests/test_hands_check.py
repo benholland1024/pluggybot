@@ -344,6 +344,18 @@ def test_a_checks_row_says_which_walks_its_memory_judged_for_a_leaning_look_and_
   assert hc.fly("place", 0)["leanWalks"] == acts
 
 
+def test_a_checks_row_says_where_a_finds_search_went_on_and_only_then(monkeypatch):
+  """...`searchesOpened` (#837; `Body.searches_opened`): a row without it is the
+  flight as without those rules."""
+  from pluggybot.body import StubBody
+  monkeypatch.setattr(hc.at, "builder", lambda *a, **kw: _stub_set_out)
+  monkeypatch.setattr(hc, "skill", lambda job, out, k: lambda body: iter([body.STILL]))
+  assert "searchesOpened" not in hc.fly("place", 0)
+  acts = [{"t": 1.0, "act": "way", "near": [1.0, 2.0], "at": [3.0, 4.0]}]
+  monkeypatch.setattr(StubBody, "searches_opened", acts)
+  assert hc.fly("place", 0)["searchesOpened"] == acts
+
+
 def test_a_check_is_judged_as_measured_and_shown_rounded():
   """Shown rounded, a number is judged as measured: a drawer 14.96 cm out
   is short of 15, though it shows as 0.150 (#525) -- and a cube under the
