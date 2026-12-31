@@ -37,11 +37,15 @@ RECENCY = 0.25
 #: A fixture's facing needs its known tags this far apart, m.
 MIN_BASELINE_M = 0.5
 #: ⚠ A walk back to a sign read alone goes no further round it than this off
-#: the face its own turn gives, rad: past 65 deg a small tag is not read.
-#: COUNTED on bare 40 mm tags 1.7-2.0 m off: read in 81 of 81 looks from 45-60
-#: deg off their face, in 23 of 25 from 60-65, in 0 of 65 from past 65. The rest
-#: is the walk's own error: sent back to the 63 deg it had read a shelf label
-#: from, a robot looked from 68 and lost it (SimNotes, "An upright tag's turn").
+#: the face its own turn gives, rad: from a walk back's 1.8 m a small tag is
+#: not read much further round. COUNTED on bare 40 mm tags 1.7-2.0 m off, at
+#: the shop shelf's two heights: the lower labels (0.54 m up) read in 157 of
+#: 160 looks from 45-55 deg off their face, 55 of 80 from 55-60, 8 of 160 from
+#: 60-65; the upper (0.93 m) in 238 of 240 from 45-60, 85 of 160 from 60-65.
+#: ⚠ So it leaves the lower ones 5 deg for the walk's own error: held to 55 deg
+#: they were read after 32 of 100 walks, at 50 after 97. Sent back to the 63
+#: deg it had read a label from, a robot looked from 68 and lost it (SimNotes,
+#: "An upright tag's turn").
 WALK_OFF_RAD = math.radians(50.0)
 
 
