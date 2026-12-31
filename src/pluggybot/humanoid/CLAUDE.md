@@ -865,7 +865,7 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   height, ⚠ never by an empty pixel: the robot's raised arm leaves those,
   whatever stands behind it. ⚠ WHAT IT GIVES UP: something tall met at a picture's
   side, its foot in it and not its head's height, within 5 cm of a thing known
-  low, is passed like it -- a leaf or a board up to 0.8 m wide, not a post alone:
+  low, is passed like it -- a leaf or a board of any width, not a post alone:
   the step goes its whole length and its middle ends 0.2 m from the leaf, not
   0.30. ⚠ Two heights count as tall, on purpose: what the HEAD is kept off counts
   from 0.93 m up, for a minute, and this memory asks at 1.05 m (`OVER_Z`), so a

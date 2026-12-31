@@ -19852,12 +19852,13 @@ flight as without the rule.
 ## A low thing met at its foot alone (issue #837, lane A)
 
 **What happened.** The table-clearing job was tried with its fork taken 2.5 cm
-behind the middle. The forks it used to lose were gone, but the camera robot won
-fewer clears: 73 of 100 where it had won 87. The hand let the fork go 2.5 cm
-nearer the robot, and some 80 s later the step toward the bin was refused by the
-floor's memory ("a step goes only where your depth camera can look first"): in
-22 of the 100, 21 of them lost. With the fork let go where it was before, that
-memory refuses such a step in 3 to 6 clears of 100, nearly all lost too.
+behind the middle (and its napkin gripped along its faces). The forks it used to
+lose were gone, but the camera robot won fewer clears: 73 of 100 where it had
+won 87. The hand let the fork go 2.5 cm nearer the robot, and some 80 s later
+the step toward the bin was refused by the floor's memory ("a step goes only
+where your depth camera can look first"): in 22 of the 100, 21 of them lost.
+With the fork let go where it was before, that memory refuses such a step in 3
+to 6 clears of 100, nearly all lost too.
 
 **Why.** The floor's memory lets a step pass a thing it met only for a minute,
 or for seven where it knows the thing low (`FLOOR_FREE_S`). A cell is known low
@@ -19898,7 +19899,10 @@ of a pole 4 cm thick standing 1 cm before a bin:
   the belief's slide between two looks (`KNEE_JUMP_M`: further in one jump the
   memory forgets all; small slides may add up to more). As wide as the lending
   alone it was got round: the pole seen tall, the belief then slid 8 cm along
-  the bin, the pole's foot met alone, and the step toward it went.
+  the bin, the pole's foot met alone, and the step toward it went. (Still got
+  round after a look whose picture ended between the pole and the cells beside
+  it: 8 of 144 took the bar off those, and a slide of 7.5 to 12.5 cm that way
+  then let the step go.)
 - **It begins one pixel under the head's height.** The ray asked at 1.05 m reads
   what the pixel it falls on holds, up to half a pixel lower. A wall 1.05 m
   ahead may end at the picture's top 3 mm under that height: read there, with no
@@ -19931,14 +19935,28 @@ and pass 50502 toward the bin, and one step of shelf checkout 50302, asked three
 times, toward the stock cart. The other 11 are one flight whose memory a lost
 grip had emptied. No step that goes is refused, none is cut shorter, and no
 answer hung on a tall point's bar. The mends changed none of the 277 answers,
-and in no frame lent to a cell the rule did not lend to before them. By the
-truth the pelvis's middle would pass the thing at 15.0, 21.4 and 23.0 cm. The
-steps that go without the rule come as near: 33 of 185 under 20 cm, the nearest
-14.4.
+and in no frame lent to a cell the rule did not lend to before them. In 520
+made-up rooms of the review none of the 12,876 steps that go without the rule is
+refused; 18 are cut short, the 16 looked at by 2 to 27 cm, before a real thing
+the robot had forgotten. By the truth the pelvis's middle would pass the thing
+at 15.0, 21.4 and 23.0 cm. The steps that go without the rule come as near: 33
+of 185 under 20 cm, the nearest 14.4.
 
 What truly stands at the cells the rule adds: in the clears the bin, the table's
 legs or a chair at 202 of 207, nothing within 10 cm at 5. Of all of them 45 lay
 within 25 cm of a step's way, every one at a low thing.
+
+**Flown on 40 clears** by the camera robot, whole: the changed job above, on 40
+of its 100 draws, the 20 it had lost where the job as it was had won and 20 it
+had won. The worst case, not a rate: the refusal is frequent there. Without the
+rule this memory refused a step in 18 of them and 20 were won; with it in 1, and
+36 were won: 16 won back, none of the 20 lost, no fall, and nothing of a robot
+but its hands, which a row does not watch, met the bin. In 17 flights 24 steps
+went by the rule alone. By the truth the pelvis's middle passed the bin's
+outline at 22 cm or more in all of them; of the other 513 steps within 40 cm of
+it the nearest came to 16, and 13 under 20. The four still lost were lost
+without the rule too. ⚠ These flights say nothing of what the rule gives up
+(below): nothing solid as high as 1.03 m stands within 2.1 m of that bin.
 
 ⚠ **A shelf reads low to this memory, with the rule or without it.** Its height is
 asked at one point, 1.05 m up, and the shop's shelves have boards at 0.95 and
@@ -19950,8 +19968,8 @@ off such a shelf, not 0.30.
 ⚠ **What it gives up: something tall met at a picture's side is passed like the
 low thing it stands by.** Its foot in the picture and not its head's height,
 within 5 cm of a thing known low: not a thin post alone, but a door's leaf or a
-board up to 0.8 m wide, flat before the bin, met by one look with the trunk
-turned 20 to 25 deg toward it (one 0.3 m wide, 20 to 35). Asked for 0.40 m
+board of any width (tried to 2 m), flat before the bin, met by one look with the
+trunk turned 20 to 25 deg toward it (one 0.3 m wide, 20 to 35). Asked for 0.40 m
 toward it, the step goes its whole length, 0.47 m, and its middle ends about 0.2
 m from the leaf, where a wall is given 0.30. That does not clear the arms ("A
 low thing read free beside itself" has a flown case: the upper arm pressed a
