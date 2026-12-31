@@ -1619,10 +1619,10 @@ FAR_LIBRARY, FAR = _far_job()
 #: back (`past`, `CHECKOUT_STAND_BACK`), the one to the mat ended by a step
 #: forward (`CHECKOUT_STAND_FORWARD`). The frame's pick turns right no further
 #: than 0.12 rad (`item`'s `a<-0.12`; #493's half-turn grip rolled it), and
-#: less from `TURN_FROM` m left (`TURN_SLOPE`), and no further off the frame's
-#: own turn than `FRAME_ASKEW`: left, where the frame stands turned left past
-#: it. What each number here took to find, round by round, is SimNotes', "A
-#: checkout at the store".
+#: less from `TURN_FROM` m left (`TURN_SLOPE`), and never more than
+#: `FRAME_ASKEW` to the right of the frame's own turn: left, where the frame
+#: stands turned left past it. What each number here took to find, round by
+#: round, is SimNotes', "A checkout at the store".
 #: Seven sources: the steps (`side`, `past`, `near`, `square`), the set-down at
 #: the mat (`bag`), one product's trip (`item`), and the run.
 CHECKOUT_SIDE = '''def side(d):
@@ -2030,13 +2030,15 @@ REALIGN_IN_M = 0.02
 #: reach rolls it over. A turn asked within `TURN_SLACK` rad of the bound is
 #: left as asked (SimNotes, "A checkout at the store").
 TURN_FROM, TURN_STRAIGHT, TURN_SLOPE, TURN_SLACK = 0.2, 0.2333, 2.25, 0.02
-#: How far off the frame's own turn its pick's fingers are asked at most, rad:
-#: the panel, 75 x 20 mm, is widest between the jaws 14.9 deg askew, and closed
-#: on past that the squeeze turns it further until it leaves the hand, where
-#: closed on under it the squeeze squares it. The rules above turn the hand
-#: right only, for the wrist's sake, so a frame turned left in the stance was
-#: asked up to 21 deg askew. Asked 0.2 rad (11.5 deg), the hand turns left
-#: after a frame turned further (SimNotes, "A checkout at the store").
+#: How far to the right of the frame's own turn its pick's fingers are asked at
+#: most, rad: the panel, 75 x 20 mm, is widest between the jaws 14.9 deg
+#: askew, and closed on past that the squeeze turns it further until it leaves
+#: the hand, where closed on under it the squeeze squares it. The rules above
+#: turn the hand right only, for the wrist's sake, so a frame turned left in
+#: the stance was asked up to 21 deg askew. Asked 0.2 rad (11.5 deg), the hand
+#: turns left after a frame turned further. A frame turned right past those
+#: rules' bound is asked as before, its hand to the left of it: over 11.5 deg
+#: once in 428 flights (SimNotes, "A checkout at the store").
 FRAME_ASKEW = 0.2
 #: Where the look at the candle's tag taken once the hand is at its pre-grasp
 #: puts it nearer the robot's middle than this, m, its first pick is not

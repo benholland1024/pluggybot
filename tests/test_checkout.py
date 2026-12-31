@@ -886,6 +886,9 @@ def test_the_checkout_reference_steps_ahead_once_where_the_scanner_s_first_look_
   verbs = fly([False] * 6, 89, xt, yt, 0, 0.2)
   assert steps(verbs) == [("step", 0.2, 0.0), ("step", 0.0, 0.0), ("step", 0.0, 0.0), ("step", -0.1, 0.0)]
   assert [v[0] for v in verbs] == ["spot", "step"] * 4 + ["spot"] * 2
+  # ...the look after that step back reads: in to the scanner's own stance, not the products'
+  assert steps(fly([False] * 4 + [True] * 2, 89, xt, yt, 0, 0.2, at=(0.12, 0.05)))[3:] == [
+    ("step", -0.1, 0.0), ("step", 0.12, 0.05)]
   # ...the look after the step reads the tag where it is wanted: nothing more
   assert steps(fly([False, True], 89, xt, yt, 0, 0.2, at=(0.01, -0.01))) == [("step", 0.2, 0.0)]
   # ...the first look reads: answered as without the step ahead, toward the tag
@@ -897,12 +900,13 @@ def test_the_checkout_reference_steps_ahead_once_where_the_scanner_s_first_look_
   assert steps(fly([False] * 6, 201)) == [("step", 0.0, 0.1)] * 3 + [("step", -0.1, 0.0)]
 
 
-def _near(looks, tag, *args, after=()):
+def _near(looks, tag, *args, after=(), counted=99):
   """Our checkout reference's `near`, off its own source, asked with `args` to
   stand the robot off a tag at `tag` (ahead, left), read by the looks `looks`
   says (past its end, by every one); each step goes as asked. `after`:
-  statements of `item`'s to run instead, `near` theirs to call. Returns the
-  verbs in order, where the tag ends and where the last look read it."""
+  statements of `item`'s to run instead, `near` theirs to call. The register
+  counts a line in step `counted`. Returns the verbs in order, where the tag
+  ends and where the last look read it."""
   from pluggybot.challenge import solutions
   near = next(s for s in solutions.LIBRARY["check_out"] if s.startswith("def near("))
   tag, said, verbs, looks = list(tag), {}, [], iter(looks)
@@ -919,7 +923,8 @@ def _near(looks, tag, *args, after=()):
     tag[0], tag[1] = tag[0] - b, tag[1] - d
     return True
   ns = {"spot": spot, "step": step, "sqrt": math.sqrt, "open_hand": lambda hand: verbs.append(("open_hand",)),
-        "read": lambda name: 0 if name == "register.lines" else said[name], "t": 201}
+        "read": lambda name: said[name] if name != "register.lines" else int(
+          sum(v[0] == "step" for v in verbs) >= counted), "t": 201}
   exec(compile(near, "procedure", "exec"), ns)
   if after:
     exec(compile(after[0], "item", "exec"), {**ns, **after[1]})
@@ -947,6 +952,8 @@ def test_the_checkout_reference_s_last_look_unread_is_taken_again_a_step_back():
   assert tag == pytest.approx([0.44, 0.21]) and read == pytest.approx(tag)      # stood where its caller asked
   verbs, _, _ = _near([*tried, False, False, False], at)       # ...read nowhere: ends on the bare look, one step back
   assert verbs[6:] == [("spot", False), ("step", -0.1, 0.0), ("spot", False), ("spot", False)]
+  verbs, _, _ = _near(tried, at, counted=1)                    # ...the code read in the first step: no step after it
+  assert [v[0] for v in verbs] == ["spot", "step", "spot"]
 
 
 def test_the_checkout_reference_s_pick_looks_as_its_approach_s_last_look_does():
@@ -1796,15 +1803,16 @@ def test_the_checkout_reference_turns_the_frame_s_pick_less_the_further_left_it_
   assert _pick_turns(1, -0.5, 0.21) == [0.0]                                  # the candle: never turned
 
 
-def test_the_checkout_reference_asks_the_frame_s_pick_no_further_than_0_2_rad_off_the_frame():
+def test_the_checkout_reference_asks_the_frame_s_pick_never_more_than_0_2_rad_to_the_frame_s_right():
   """However far left the frame's tag reads turned, its pick's fingers are
-  asked within 0.2 rad of it (`FRAME_ASKEW`): between the jaws the panel is
-  widest at its diagonal, 14.9 deg askew, and closed on past that the squeeze
-  turns it further until it leaves the hand (SimNotes, "A checkout at the
-  store"). Nearer square than that, the turn asked is the rules' of the two
-  tests before (0.1 rad right under 0.2 m left, straight from there), so the
-  hand turns left only after a frame turned left more than 0.2 rad. The
-  candle is never turned."""
+  asked no more than 0.2 rad to the right of it (`FRAME_ASKEW`): between the
+  jaws the panel is widest at its diagonal, 14.9 deg askew, and closed on past
+  that the squeeze turns it further until it leaves the hand (SimNotes, "A
+  checkout at the store"). Nearer square than that, the turn asked is the
+  rules' of the two tests before (0.1 rad right under 0.2 m left, straight
+  from there), so the hand turns left only after a frame turned left more than
+  0.2 rad. A frame turned right keeps those rules, whose bounds leave the hand
+  to its left. The candle is never turned."""
   from pluggybot.challenge import solutions
   assert _pick_turns(0, 0.3, 0.19) == [pytest.approx(0.1, abs=1e-12)]          # under 0.2 m left: left, after the frame
   assert _pick_turns(0, 0.15, 0.19) == [pytest.approx(-0.05, abs=1e-12)]       # ...less far right
@@ -1815,6 +1823,8 @@ def test_the_checkout_reference_asks_the_frame_s_pick_no_further_than_0_2_rad_of
     for turned in np.linspace(-0.12, 0.6, 37):
       askew = turned - _pick_turns(0, turned, left)[0]
       assert askew <= solutions.FRAME_ASKEW + 1e-9, (turned, left)
+  assert _pick_turns(0, -0.3, 0.19) == [pytest.approx(-0.12, abs=1e-12)]       # turned right: the rules before's
+  assert _pick_turns(0, -0.3, 0.25) == [pytest.approx(0.0, abs=1e-12)]
   assert _pick_turns(1, 0.5, 0.19) == _pick_turns(1, 0.5, 0.25) == [0.0]       # the candle: never turned
   # ...and what the close adds to it leaves it short of the panel's diagonal
   assert solutions.FRAME_ASKEW + math.radians(3) < math.atan2(stock.PANEL[0], stock.PANEL[1])
