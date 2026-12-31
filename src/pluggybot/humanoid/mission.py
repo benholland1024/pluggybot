@@ -1068,7 +1068,7 @@ class FloorMemory:
   says where it stands and another how high it is. ⚠ SOMETHING TALL WHOSE FOOT
   A FRAME HELD AND NOT ITS HEAD'S HEIGHT, within those 5 cm of a thing known
   low, IS PASSED LIKE THE LOW THING: not a post alone, a door's leaf or a board
-  0.8 m wide, flat before it, met at a picture's side. A step goes its whole
+  of any width, flat before it, met at a picture's side. A step goes its whole
   length toward it and its pelvis's middle ends about 0.2 m from the leaf
   (`body.STEP_LOW_M`, where a wall is kept `body.STEP_WALL_M` off): its arms
   are not clear of it there). Forgotten where the belief jumps
