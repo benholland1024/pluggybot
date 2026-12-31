@@ -525,6 +525,16 @@ RAISE_OFF_M = 0.003
 #: lid); an arm a door held past its stops would be told its wrist 0.31 rad
 #: round in one tick. ⚠ A raise that keeps its turn is told as it always was.
 RAISE_RATE = 5.0
+#: A hand whose command stands less than this ahead of the soles' middle, m --
+#: beside its body or behind it -- has its arm solved as `SelfModel.solve` has
+#: it, never again with a stopped joint left out (`_follow`), and is until its
+#: command stands this much further ahead (SimNotes, "A hand beside its body,
+#: solved as it was"). Solved again there it went on where its arm had been out
+#: of reach: a door's pull drew it behind the body, its back-out left it caught
+#: on the door, and its way home shoved the body over (256 runs of the robots'
+#: own door program: all 4 falls and all 9 ways home held over 5 deg of lean
+#: began under 0.10 m, none of 92 from there on).
+BESIDE_M, BESIDE_BAND_M = 0.10, 0.02
 #: ...and any way home, a withdraw's too (#818), is held so at once, on its
 #: way, where what its arm reads tips the body away from the hand (minus
 #: `_tipping`) or back over its heels past this, N m, this long running, s
@@ -2036,6 +2046,9 @@ class Reach:
     #: that steers.
     self.on_solve_again = None
     self._again: dict[str, dict | None] = {s: None for s in hm.SIDES}
+    #: Whether each hand's command stands beside its body or behind it
+    #: (`BESIDE_M`), as its arm's last solve in the loop read it.
+    self.at_side = {s: False for s in hm.SIDES}
     #: By side, how long an arm that keeps no hand at work has pushed the way
     #: the trunk goes, running, s (`TRUNK_PRESS_N`); the posture asked, where a
     #: press ended it, or its own toes under a hand's move (`_stay_short`), and
@@ -3869,13 +3882,22 @@ class Reach:
     solver is told
     (`on_solve_again`), a record a run of it, over once `BLOCKED_S` passes
     without: {t, to: when it began and its last, sim s, side, phase: the
-    hand's, n: how many solves, kept: in how many the arm was left as it was}."""
-    q, ep, er, again = self.self_model.follow(side, pos, rot, RAISE_RATE * EVERY_S)
+    hand's, n: how many solves, kept: in how many the arm was left as it was}.
+    ⚠ NOT FOR A HAND BESIDE ITS BODY (`BESIDE_M`), by where its command stands
+    whatever place is asked, so that one tick's solves are all of one kind: the
+    solver's answer stands there, and a run it would have solved again in is
+    told alike, its `beside` True."""
+    ahead = float(self.cmd[side].pos[0])
+    self.at_side[side] = ahead < BESIDE_M + (BESIDE_BAND_M if self.at_side[side] else 0.0)
+    q, ep, er, again = self.self_model.follow(side, pos, rot, RAISE_RATE * EVERY_S,
+                                              plain=self.at_side[side])
     if again is not None:
       t, run = round(float(self.d.time), 3), self._again[side]
-      if run is None or run["phase"] != self.phase[side] or t - run["to"] > BLOCKED_S:
+      kind = {"beside": True} if again == "plain" else {}
+      if (run is None or run["phase"] != self.phase[side] or t - run["to"] > BLOCKED_S
+          or ("beside" in run) != bool(kind)):
         run = self._again[side] = {"t": t, "to": t, "side": side, "phase": self.phase[side],
-                                   "n": 0, "kept": 0}
+                                   "n": 0, "kept": 0, **kind}
         if self.on_solve_again is not None:
           self.on_solve_again(run)
       run["to"], run["n"], run["kept"] = t, run["n"] + 1, run["kept"] + (again == "kept")
@@ -5055,7 +5077,7 @@ class Reach:
           "drawn", "_rest_push", "_draw_wait", "rested", "stepping",
           "push_stopped", "from_push", "_drag", "_full", "touched", "tied", "pace", "_com_was", "half",
           "shut_at", "raised", "_held_down", "far_for", "_far_run",
-          "_trunk_push", "press_ended", "posture_must")
+          "_trunk_push", "press_ended", "posture_must", "at_side")
 
   def kept_state(self) -> dict:
     return {"reach": {k: kept_value(getattr(self, k)) for k in self.KEPT},

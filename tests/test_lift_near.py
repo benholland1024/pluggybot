@@ -167,7 +167,7 @@ def _held(posture=PASS):
   r.hold_posture = lambda *p: (hold(*p), setattr(r, "posture", np.array(p)))[0]
   # ...the arm past its reach on its way
   r.self_model = types.SimpleNamespace(
-    follow=lambda side, pos, rot, turn: (np.zeros(len(hm.ARM)), 2 * rc.REPLAN_M, 0.0, None))
+    follow=lambda side, pos, rot, turn, plain: (np.zeros(len(hm.ARM)), 2 * rc.REPLAN_M, 0.0, None))
   r._on_stops = lambda side: []
   r.way = lambda: r._pulled("left", rc.REPLAN_S, at, np.eye(3))
   return r
