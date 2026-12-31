@@ -400,9 +400,10 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   stands between two harms: at 1 m a way steps past the priced cells, at 1.5 a
   door already seen beats the next one along its wall (35 of 180 first walks
   looked into the lab before the storeroom). ⚠ A doorway is judged by the two
-  walls beside it, never by what was seen between them. Under the LIDAR
-  `_end_tolls` is None. What else prices a way pays none (`walks_m`, a search's
-  order). A flight's row counts it (`tollPlans`).
+  walls beside it, each seen for 0.8 m, never by what was seen between them.
+  Under the LIDAR `_end_tolls` is None. What else prices a way pays none
+  (`walks_m`, a search's order). A flight's row counts the ways that PAID
+  (`tollPlans`), never the flights the toll turned.
 - **A place is a tag merged by identity, never by distance, in the robot's own
   map** (#419; `places.py`; the find is `humanoid/CLAUDE.md`'s): its facing off
   its fixture's drawing (two signs of the row), else its own rotation from a

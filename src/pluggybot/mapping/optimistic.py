@@ -58,15 +58,16 @@ OLD_WALL_COST, OLD_NEAR_COST = 200.0, 4.0
 #: metres of mapped floor, and how far past it, m (#837; SimNotes, "A wall goes
 #: on past its seen end"). COUNTED on paper, 180 first walks to the storeroom:
 #: 149 went round the building with no toll, 3 with this one; the gate is dearer
-#: than the way past the fence's end by 1.5 in the median, and a toll of 3
-#: turned no more. ⚠ The reach stands between two harms: at 1 m the way steps
+#: than the way past the fence's end by 1.5 in the median, and a toll of 3 turned
+#: no more at 1 m or 1.5. ⚠ The reach stands between two harms: at 1 m the way steps
 #: past the priced cells (6 of 180 went round), and a longer one makes any door
 #: already seen beat the next along its wall: into the lab, a dead end, before
 #: the storeroom, 21 to 24 s: 13 of 180 here, 35 at 1.5 m, every one at 4.
 END_TOLL_M, END_REACH_M = 2.0, 1.2
-#: ...for a wall seen straight this far, m; two walls no further apart than a
-#: doorway have an opening between them, never an end; and a gap no body passes
-#: (a 1 m door, less the inflation, is 0.3 m) ends no wall.
+#: ...for a wall seen straight this far, m; two such walls no further apart than
+#: a doorway have an opening between them, never an end (⚠ a post seen for less
+#: is no such wall, and its opening keeps the price until its floor is seen); and
+#: a gap no body passes (a 1 m door, less the inflation, is 0.3 m) ends no wall.
 END_WALL_M, END_DOORWAY_M, END_HOLE_M = 0.8, 1.6, 0.6
 
 
@@ -148,7 +149,7 @@ def _past_ends(wall: np.ndarray, seen: np.ndarray, reach: int, run: int, door: i
   beside = _askew(walls)
   off[seen | (off > reach) | (_next(beside, at) - _last(beside, at) - 1 <= door)] = _FAR
   past = off < _FAR
-  # One cell across, however thick the wall reads, in the row it was seen furthest
+  # One cell across, for a wall up to three thick, in the row it was seen furthest
   # in: laid in the first of its rows, a diagonal step slips by where that one ends.
   for rows in (1, 2):
     past[rows:] &= off[rows:] < off[:-rows]
@@ -165,10 +166,12 @@ def end_tolls(logodds: np.ndarray, cell_m: float) -> np.ndarray | None:
   Here each unseen cell on the line of a straight wall (`END_WALL_M`, along
   the map's rows or its columns), up to `END_REACH_M` past the last cell seen
   of it, costs `END_TOLL_M` of mapped floor more to cross straight: one cell
-  across, however thick the wall reads. None where what was seen last on that
-  line is floor -- the wall has ended -- and none between two walls no
-  further apart than a doorway, whatever was seen between them. A price and
-  never a wall: it shuts no way. Read off the map alone, afresh for each plan."""
+  across for a wall up to 0.3 m thick. ⚠ For EACH line crossed: a way round a
+  corner nothing was seen past crosses two. None where what was seen last on
+  that line is floor -- the wall has ended -- and none between two such walls,
+  each seen for `END_WALL_M`, no further apart than a doorway, whatever was
+  seen between them. A price and never a wall: it shuts no way. Read off the
+  map alone, afresh for each plan."""
   wall = coarsen(logodds > OCC_THRESH) > 0
   ys, xs = np.nonzero(wall.any(axis=1))[0], np.nonzero(wall.any(axis=0))[0]
   if not len(ys):

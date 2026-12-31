@@ -150,14 +150,17 @@ def test_a_wall_is_paid_for_past_each_seen_end_and_no_further_than_the_reach():
   """THE RULE (#837): a wall not yet seen is floor to the plan, so the way past
   the seen end of one looked open, and the end moved on ahead of the robot that
   followed it. Its line is dearer for `END_REACH_M` past each end, along the
-  map's rows as along its columns; a wall of 0.7 m is none, and one in two
-  pieces of 0.5 with a hole no body passes is."""
+  map's rows as along its columns. 0.8 m of it is a wall and 0.7 none; two
+  pieces of 0.5 are one with 0.6 m between, which no body passes, and none with
+  0.7."""
   ends = [*range(18, 30), *range(50, 62)]
   g = _wall_grid((3.0, 5.0))
   assert _tolled(g) == ends
   assert (op.end_tolls(g.T, 0.1) == op.end_tolls(g, 0.1).T).all()
+  assert _tolled(_wall_grid((3.0, 3.8))) == [*range(18, 30), *range(38, 50)]
   assert _tolled(_wall_grid((3.0, 3.7))) == []
-  assert _tolled(_wall_grid((3.0, 3.5), (3.9, 4.4))) == [*range(18, 30), *range(44, 56)]
+  assert _tolled(_wall_grid((3.0, 3.5), (4.1, 4.6))) == [*range(18, 30), *range(46, 58)]
+  assert _tolled(_wall_grid((3.0, 3.5), (4.2, 4.7))) == []
   assert _tolled(np.full((160, 160), FREE)) == [], "no wall at all"
 
 
@@ -174,11 +177,42 @@ def test_nothing_is_paid_past_a_wall_seen_to_its_end_nor_in_a_doorway():
   assert _tolled(g) == outer
   g[108:112, 78:84] = FREE
   assert _tolled(g) == outer, "a patch of its floor seen"
-  assert _tolled(_wall_grid((3.0, 5.0), (6.8, 7.9))) == [*range(18, 30), *range(50, 68), 79]
+  assert _tolled(_wall_grid((3.0, 5.0), (6.7, 7.9))) == [*range(18, 30), *range(50, 67), 79]
+
+
+def test_a_wall_read_askew_is_one_wall_and_its_doorway_a_doorway():
+  """A wall a hair off the map's lines is laid a row over every half metre: no
+  row holds 0.8 m of it, and it is a wall all the same. So is a doorway one
+  whose far wall reads a row over."""
+  g = _wall_grid()
+  for k in range(4):                                    # 3 m to 5 m, a row over every 0.5 m
+    g[60 + 10 * k:70 + 10 * k, 80 + 2 * k:82 + 2 * k] = WALL
+  tolls = op.end_tolls(g, 0.1)
+  assert tolls is not None and all((tolls[ys] > 0).any(axis=1).all()
+                                   for ys in (slice(18, 30), slice(50, 62)))
+  g = _wall_grid((3.0, 5.0))
+  g[120:140, 82:84] = WALL                              # from 6 m on, a row over
+  assert not op.end_tolls(g, 0.1)[50:60].any()
+
+
+def test_an_opening_seen_wins_by_as_much_as_the_toll_and_no_more(monkeypatch):
+  """The robot by a wall's seen end, its goal behind the wall, and an opening it
+  has seen further back. The way by that one is longer: by less than the toll
+  where it stands 2.0 m back, by more at 2.2."""
+  monkeypatch.setattr(_Nav, "_end_tolls", lambda self, planning: op.end_tolls(planning, 0.1))
+
+  def crosses(back):                                    # the wall along y = 6 m, seen from x = 2 m to 10
+    g = np.full((240, 400), UNSEEN)
+    g[70:119, 40:200] = FREE
+    g[120:122, 40:200] = WALL
+    g[119:132, round((9.0 - back) * 20):round((10.0 - back) * 20)] = FREE
+    return next(x for x, y in _Nav(g, (9.4, 5.2))._plan_to(9.6, 7.0) if y > 6.0)
+  assert crosses(2.0) < 8.0, "by the opening"
+  assert crosses(2.2) > 10.0, "past the end"
 
 
 @pytest.mark.parametrize("wide", [2, 4, 6])
-def test_a_straight_crossing_costs_the_toll_once_however_thick_the_wall_reads(wide):
+def test_a_straight_crossing_costs_the_toll_once_for_a_wall_up_to_three_cells_thick(wide):
   """...the widest one seen from both its sides, its middle never."""
   g = _wall_grid((3.0, 5.0), thick=wide)
   g[:, 82:wide + 78] = UNSEEN

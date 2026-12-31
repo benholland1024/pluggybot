@@ -1140,8 +1140,10 @@ class Body(abc.ABC):
   #: `secondPlans`, how many plans were one or the other, those no drive made
   #: among them (`Navigator.second_plans`). Beside them `tollPlans`: how many
   #: plans had a wall's unseen end to pay for on their map, and how many of
-  #: their ways passed one (`Navigator.toll_plans`). A record for rows: no save
-  #: carries it, no robot is told.
+  #: their ways passed one (`Navigator.toll_plans`). ⚠ Those are the ways that
+  #: PAID: a flight the toll sent another way reads like one it never touched,
+  #: so whether it turned one is read off the way and the seconds. A record for
+  #: rows: no save carries it, no robot is told.
   second_ways: dict
   #: Every hand hanging at rest its arm drew in for a push it read, or did
   #: not (#798, `humanoid.reach.Reach._draw_in`), in the order they came: each
