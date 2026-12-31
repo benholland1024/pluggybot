@@ -716,7 +716,7 @@ def _bow_said(held: dict) -> str:
   m = max(0.0, float(held["m"]))
   # ...with no LIDAR, what its depth camera saw there (#837): a DRAFT for Ben
   sees = "your depth camera saw" if held.get("by") == "camera" else "your LIDAR reads"
-  if held["bow"] <= 0.0 and not held.get("pressed"):
+  if held["bow"] <= 0.0:
     return (f"{sees} something {m:.2f} m in front of your head, too near for you to "
             "bow at all")
   return (f"{sees} something {m:.2f} m in front of your head, so you bowed only "

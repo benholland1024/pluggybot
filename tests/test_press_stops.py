@@ -15,7 +15,6 @@ from pluggybot.evaluation.attempts import presses_stopped
 from pluggybot.humanoid import model as hm
 from pluggybot.humanoid import reach as rc
 from pluggybot.humanoid.arms import HandGoal
-from pluggybot.procedure import steps as st
 
 from test_hands import _bare, _bare_reach, _fly, _out_hand
 from test_reach_swing import _floor
@@ -82,6 +81,13 @@ def test_a_crouch_ends_where_it_has_got_to_once_an_arm_has_pressed_for_a_fifth_o
     assert tuple(r.stand.goal) == pytest.approx(PARTWAY[:2]) and len(r.told) == 1
 
 
+def test_both_arms_pressing_at_once_are_one_stop_and_both_told(body):
+  r = body(CROUCH)
+  r.push["left"], r.push["right"] = _up(-HARD), _up(-HARD - 10.0)
+  assert _tick(r) == PARTWAY and _tick(r, 3 * RUN) == PARTWAY
+  assert [(x["side"], x["n"]) for x in r.told] == [("left", HARD), ("right", HARD + 10.0)]
+
+
 def test_a_push_let_go_begins_its_time_again(body):
   r = body(CROUCH)
   for n in (HARD, 0.0, HARD):
@@ -97,6 +103,18 @@ def test_a_posture_asked_right_after_a_stop_has_a_run_of_its_own(body):
   assert _tick(r) == PARTWAY
   r.hold_posture(*STAND)
   assert _tick(r, RUN - 1) == STAND and _tick(r, 1) == PARTWAY and len(r.told) == 2
+
+
+def test_so_has_one_asked_after_a_run_that_found_the_body_in_its_posture(body, monkeypatch):
+  """Its ramps still going, nothing was left to end there: kept counting, the
+  push would never end the posture asked next, however long it lasts."""
+  r = body(CROUCH)
+  monkeypatch.setattr(r, "posture_now", lambda: np.array(CROUCH) + 0.9 * np.array(rc.POSTURE_TOL))
+  r.push["right"] = _up(-HARD)
+  assert _tick(r) == CROUCH and not r.told
+  monkeypatch.setattr(r, "posture_now", lambda: np.array(PARTWAY))
+  r.hold_posture(-0.22, 0.30, 0.0)
+  assert _tick(r) == PARTWAY and len(r.told) == 1
 
 
 @pytest.mark.parametrize("to, start, push, ends", [
@@ -231,6 +249,25 @@ def test_a_way_home_asks_its_stand_once_more_and_pressed_again_stays(body, monke
   assert _tick(r, 3 * RUN) == PARTWAY
 
 
+def test_a_stop_while_an_arm_on_its_way_home_is_raised_keeps_the_stand_it_waits_for(body):
+  """Held on its way home and lifted for another try (`retreat`, `lifted`) as
+  the other arm's press ends the rise, then left held where the lift fell
+  short: forgotten there, nobody asked the stand again and the robot stayed
+  bowed."""
+  r = body(STAND, BOW)
+  _tick(r, 1)
+  r._held_home("left")
+  assert r.phase["left"] == "retreat" and r.lifted["left"] == 1, "the premise"
+  r.phase["right"], r.push["right"] = "held", _up(HARD)
+  assert _tick(r) == PARTWAY and r.phase["left"] == "retreat" and r.stand_home
+  r.push["right"] = _up(0.0)
+  for _ in range(400):
+    r._update(DT)
+    if r.phase["left"] == "held":
+      break
+  assert tuple(r.posture) == STAND and not r.stand_home and len(r.told) == 1
+
+
 def test_the_posture_asked_is_kept_through_a_second_press(body):
   """...where a look or a carry reads which one it was."""
   r = body(CROUCH)
@@ -287,6 +324,19 @@ def test_the_trim_stands_still_while_the_arm_presses_on_and_comes_back_by_itself
   assert trims(_up(HARD), "hold")
   assert trims(_up(HARD), ended=None)
   assert r.trim[1] == pytest.approx(-rc.TRIM_RATE * 0.05 * DT)
+
+
+def test_the_posture_held_asked_again_is_still_one_a_press_ended(body):
+  """...as another hand's next move asks it first (`posture_for`): read as
+  another posture, it set the trim going against the arm still pressing, and
+  the push under a board rose from 42-51 N to 56-58."""
+  r = body(STAND, BOW)
+  r.phase["left"], r.push["left"] = "held", _up(HARD)
+  assert _tick(r) == PARTWAY and r._pressed_on()
+  r.hold_posture(*r.posture)
+  assert r.press_ended == STAND and r._pressed_on()
+  r.hold_posture(PARTWAY[0], PARTWAY[1], 0.1)
+  assert r.press_ended is None and not r._pressed_on()
 
 
 def test_a_robot_that_stands_with_a_stop_held_reads_as_standing(monkeypatch):
@@ -355,7 +405,13 @@ def test_no_press_ends_the_stand_a_walk_asks_and_one_ended_before_is_asked_again
     # ...its way home not over by its drivers until a press has ended the stand
     # and the body stands still where it had got to
     monkeypatch.setattr(r, "home_over", lambda side: bool(b.press_stops) and r.stand.settled)
+    late = m.data.time + 20.0
+
+    def bound():
+      assert m.data.time < late, "the walk was never handed over"      # ...else it runs for good
+    b.step_hooks.append(bound)
     b.run(m.to_walk_routine())
+    b.step_hooks.remove(bound)
     assert m.legs == "walk" and [(x["side"], x["way"]) for x in b.press_stops] == [("left", "up")]
     assert not r.posture.any() and abs(r.posture_now()[1]) < rc.POSTURE_TOL[1]
     # ...its arms at rest as it begins, and a step aside's: the walk's from the first
@@ -381,8 +437,12 @@ def test_no_press_ends_the_stand_a_walk_asks_and_one_ended_before_is_asked_again
 # ---- what is said and written of it -------------------------------------------------------------
 
 
-def test_a_look_whose_bow_a_press_ended_says_the_bow_it_took():
-  """...not None, "as asked": the look after it was taken from less of one."""
+@pytest.mark.parametrize("room, says", [
+  (None, {"bow": 0.1}), (0.2, {"bow": 0.2, "m": 0.3}), (0.0, {"bow": 0.0, "m": 0.3})])
+def test_a_look_whose_bow_a_press_ended_says_the_bow_it_took(room, says):
+  """...not None, "as asked": the look after it was taken from less of one. ⚠
+  But one its head's room held already says the room's: with the arm's put in
+  its place the robot read that its LIDAR had held it to 6 degrees, not 20."""
   from pluggybot.humanoid import body as hb
   from test_trunk_waits import yield_all
   b, r = object.__new__(hb.HumanoidBody), _bare_reach()
@@ -397,13 +457,15 @@ def test_a_look_whose_bow_a_press_ended_says_the_bow_it_took():
     r.posture, r.press_ended = np.array([0.0, 0.1, 0.0]), (0.0, 0.25, 0.0)
     return iter(())
   b.hold_routine = hold
-  assert yield_all(b.gaze_routine(0.25)) == {"asked": 0.25, "bow": 0.1, "pressed": True}
+  if room is not None:
+    b.bow_room = lambda down: (room, 0.3 + hb.head_front(0.0, 0.0, "lidar"))
+  assert yield_all(b.gaze_routine(0.25)) == {"asked": 0.25, **says, "pressed": True}
 
 
 def test_what_the_robot_reads_of_such_a_look_is_todays():
   """Which arm stopped it is a sentence for Ben to write (#808's rule): one
   its press alone ended reads as one taken as asked, and one its head's room
-  held says how far it bowed."""
+  held as the room held it."""
   class Held(StubBody):
     held = None
 
@@ -420,8 +482,9 @@ def test_what_the_robot_reads_of_such_a_look_is_todays():
     return _fly("def a():\n    spot(55)\n", b)["steps"][-1]["reason"]
   pressed = {"asked": 0.45, "bow": 0.1, "pressed": True}
   assert said(pressed) == said(None)
-  assert said({**pressed, "m": 0.3}) == said({**pressed, "m": 0.3, "pressed": False})
-  assert "so you bowed only 0 degrees of the 26" in st._bow_said({**pressed, "bow": 0.0, "m": 0.3})
+  for bow in (0.35, 0.0):
+    room = {"asked": 0.45, "bow": bow, "m": 0.3}
+    assert said({**room, "pressed": True}) == said(room) != said(None), bow
 
 
 def test_a_stop_reaches_the_rows_both_flyers_write_and_only_where_there_was_one(monkeypatch):

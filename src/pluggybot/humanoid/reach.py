@@ -625,7 +625,12 @@ DRAWN_BACK, DRAWN_CLEAR_M = 0.2, 0.02
 #: The way, never the size alone: by its size it would have ended the crouch
 #: in 6 of the 12 flights the hall's table left standing. ⚠ Ended, never waited
 #: out as `TRUNK_HELD_RAD` does: with its ramps stood still for the press the
-#: robot went over 3 times of 3.
+#: robot went over 3 times of 3. ⚠ BLIND ALONG A HANGING ARM, as #798's: its hand
+#: must really be pushed up with 52-118 N, as by a top it comes down on, before
+#: it reads 20 (86 upright, 118 bowed 17 deg, 52 at 46), and pushed down, as by a
+#: board over it, it read 1 N of 320 upright. So one that comes straight down on
+#: a flat top is mostly not caught: of 64 such crouches 32 fell without this
+#: rule and 30 with it.
 TRUNK_PRESS_N, TRUNK_PRESS_S = PRESS_REST_N, PRESS_REST_S
 TRUNK_PRESS_PHASES = ("rest", "home", "held")
 #: The phases of an arm that keeps no hand at work: at its rest, carried at
@@ -2843,7 +2848,12 @@ class Reach:
 
   def _coming_up(self) -> bool:
     """Whether the posture the legs are shown is on its way up to the one
-    asked: its pitch rising, or its height with its pitch not going deeper."""
+    asked: its pitch rising, or its height with its pitch not going deeper. ⚠
+    Where the two go opposite ways the hand may go the other way for a while:
+    crouching and unbowing at once reads as coming up with the hand sinking,
+    rising and bowing at once as going down with it rising -- for 0.2 s or more
+    in 24 of the 110 ordered pairs of postures, half a second and 5 cm at the
+    worst -- and a press counts that much later."""
     height, pitch = self.stand.goal - self.stand.posture
     return bool(pitch < -SETTLED[1] or (height > SETTLED[0] and pitch <= SETTLED[1]))
 
@@ -2965,6 +2975,9 @@ class Reach:
           hit.append((s, push))
     if not hit:
       return
+    # ...a posture asked next, the push never let go, has a run of its own,
+    # whether or not this one is ended
+    self._trunk_push = {s: 0.0 for s in hm.SIDES}
     posture = tuple(float(v) for v in self.posture)
     if self._in_or_got_to() == posture:
       return                                     # ...in it already: nothing left to end
@@ -2975,10 +2988,10 @@ class Reach:
       elif self.phase[s] == "carry" and self.pulls[s] is not None:
         self.pulls[s]["given"] = True
     self._stay()
-    # ...a posture asked at once, the push never let go, has a run of its own
-    self._trunk_push = {s: 0.0 for s in hm.SIDES}
     self.press_ended = asked
-    self.stand_home = "home" in self.phase.values()
+    # ...an arm being raised for another try (`_held_home`) is on its way home too
+    self.stand_home = any(p == "home" or (p == "retreat" and self.lifted[s] > 0)
+                          for s, p in self.phase.items())
     if self.on_press_stop is not None:
       for s, push in hit:
         self.on_press_stop({"t": round(float(self.d.time), 3), "side": s,
@@ -3732,8 +3745,12 @@ class Reach:
     """The posture to stand in, its legs' held by their own loop
     (`TRIM_RATE`), the waist turned to `waist`, rad, to the left positive --
     in place of a stand an arm's way home was keeping (`stand_home`), and one a
-    press may end (`_press_stops`)."""
-    self.stand_home, self.posture_must, self.press_ended = False, False, None
+    press may end (`_press_stops`). The posture held asked again, as another
+    hand's next move asks it first (`posture_for`), is no other: one a press
+    ended stays so, its trim still while the arm presses on (`_pressed_on`)."""
+    self.stand_home, self.posture_must = False, False
+    if tuple(self.posture) != (height, pitch, waist):
+      self.press_ended = None
     self.posture = np.array([height, pitch, waist], dtype=float)
     self.stand.ask(*(self.posture[:2] + self.trim))
 

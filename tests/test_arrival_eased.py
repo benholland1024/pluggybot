@@ -21,6 +21,8 @@ DT = rc.EVERY_S
 #: Where the stub's senses put the hand, 5 cm short of its goal; its fingers
 #: point straight down.
 AT, GOAL = np.array([0.40, 0.30, 0.90]), np.array([0.45, 0.30, 0.90])
+#: A grip turned so that its fingers point straight ahead, and a push that way, N.
+LEVEL, AHEAD = np.array([[0.0, 0.0, -1.0], [0.0, 1.0, 0.0], [1.0, 0.0, 0.0]]), np.array([45.0, 0.0, 0.0])
 
 
 def _down(n):
@@ -55,6 +57,22 @@ def test_a_hand_that_arrives_pressing_along_its_fingers_is_held_where_it_is(push
   r._update(DT)
   assert np.linalg.norm(r.cmd["left"].pos - GOAL) == pytest.approx(rc.HAND_SPEED * DT if eased else 0.0)
   assert r.done("left") and len(r.told) == eased
+
+
+@pytest.mark.parametrize("turned, push, eased", [
+  (True, _down(45.0), True), (True, AHEAD, False), (False, AHEAD, True), (False, _down(45.0), False)])
+def test_the_fingers_way_is_the_commands_else_the_one_the_arm_found(turned, push, eased):
+  """A reach asked at no turn has its fingers where its arm's joints put them,
+  on the robot's model of itself -- here straight ahead -- and is held at no
+  turn after it; one asked at a turn has them there, whatever the arm reads."""
+  r = _arriving(push)
+  r.self_model.grip_pose = lambda side: (AT, LEVEL)
+  if not turned:
+    r.cmd["left"].rot = r.goal["left"].rot = None
+  r._update(DT)
+  assert r.phase["left"] == "hold" and len(r.told) == eased
+  assert np.allclose(r.goal["left"].pos, AT if eased else GOAL)
+  assert np.allclose(r.goal["left"].rot, np.eye(3)) if turned else r.goal["left"].rot is None
 
 
 def test_a_push_that_begins_once_it_has_arrived_eases_nothing():
