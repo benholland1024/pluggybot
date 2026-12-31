@@ -14752,7 +14752,10 @@ walked-in grid's left hand 0.30 m off the counter, turned 10 deg, its goal
 0.20 m right and the waist 45 deg round, kept a jaw on the cube's board where
 the base's slid off it; the withdraw's way home dragged the jaw over the
 counter's top at 27-79 N, the stand came as its command read home with the
-jaw still caught, and the robot went over backward. After an eased stop, a
+jaw still caught, and the robot went over backward. With a stopped joint left
+out of the loop's solves ("A joint on its stop, left out of the arm's solve")
+that hand's solve still misses, by 2.1 cm where it was 1.7: nothing is eased
+there, and the robot stands. After an eased stop, a
 next reach's way out, a shut or a carry begins from where the hand is; after
 one whose solve missed, from its command, as before; a way out or a back-out
 from either is watched for what it drags on ("A hand a push stopped, dragged
@@ -18938,6 +18941,61 @@ same 16 seeds had no fall and no foot moved; it acted in 15.
 - ⚠ A hand that holds something leans the body the same way and is not covered,
   nor is a `reach` straight out so far. The root is the policy's lean.
 
+## A rise that stops short of the toes (issue #837, lane A, A131)
+
+**What went wrong.** A procedure moves an empty hand that is far out: back from
+the shelf it has just set a thing on, or down to one it will take. The move asks
+the body up out of its bow, the hand holds still meanwhile 0.6 m out, and the
+rise carries the body's weight over its toes. In all 28 falls of the first two
+rows below it stood 10 cm inside them as the rise was asked and 6 cm a second
+later, and was past them after 2 s, nothing pushing on it harder than 13 N. It is
+the lean of the section above with the trunk still coming up, and that rule
+missed it: it ends no hand on its way back in, and where it did end the move, a
+hand on its way down, the hand stayed out and the body went over all the same.
+
+**The rule** (`reach.RISE_ROOM_M`, `Reach._on_toes`, `_stop_rise`). While the body
+comes up under a procedure's move of a hand that holds nothing, a carry or a
+pull, and its room toward that hand (the toe guard's own reading) has been under
+8 cm for 0.1 s running, the rise is given up where it has got to. That move takes
+no other posture, and the hand goes on from there, back in as well as out.
+
+**What it did.** Flights begun again from the same second, each nine times with
+other sensor noise (one of them did not finish):
+
+| fell (passed) of | today's solver | the arm solved again off its stop | ...and this rule |
+|---|---|---|---|
+| two put-downs, garden and station: 18 | 0 (18) | 10 (8) | 0 (18) |
+| two takes, lab and lobby: 18 | 13 (1) | 18 (0) | 0 (17) of 17 |
+| 23 other set-outs: 207 | 4 (100) | 9 (151) | 0 (157) |
+
+It acted once each in 62 of those flights and the store's nine (below), 44 times
+under a hand on its way back in. It lost none that passed without it. The other
+flights ran as without it.
+
+- ⚠ **The arm solved again off its stop does not go without it** ("A joint on its
+  stop, left out of the arm's solve"): that solve holds the hand out at its place
+  while the body rises, where the old one's miss let the trunk carry it up.
+- *8 cm.* It reads 6.8-7.8 cm as it acts and the body goes on by up to 2.1; the
+  least true room in the next 3 s was 5.2 cm, over the toe guard's 4.5. At 7 cm
+  one of the 207 fell; at 9 cm it acted 97 times and 5 of the 18 takes were lost.
+- ⚠ It reads the gripper once a tick, as the toe guard did: a read draws noise,
+  and one more moves everything after it.
+- ⚠ Not for a body that gives a posture up for a load its hand came down on
+  (#699): it comes up until the hand reads light. As first built this rule
+  stopped it there: on a stand-in whose load grows with the bow, with 7.5 cm of
+  room, 31 to 43 N stayed on the hand where 9 at most had. No such stop is on
+  record: of 62 such rises in the flights copied, 7 read 7.2 to 7.7 cm of room,
+  all flown without this rule, and none went over its toes in it (five of the 7
+  fell 5 to 6 s later).
+- Not for a full hand, a hold, a withdraw, a way home, a look or a reach, nor the
+  loop's own moves. ⚠ A hand on its way home that is caught as the body rises is
+  another fall: at the store the arm went out to its side and under a cart's top,
+  and with this rule 8 of 9 still fell.
+
+A row says where it acted: `risesStopped`, each as [sim s, the hand, "carry" or
+"pull", whether it was on its way back in, the room read, m, the posture held
+there]. No word a robot reads says so.
+
 ## A replan's waypoint beside the robot (issue #835)
 
 A walk plans again every 2 s, and the new plan's first waypoint (every other
@@ -19609,70 +19667,167 @@ the counter, and the body went over backward 1.2 s later.
 - **Not measured:** how often a hand is now let go that a posture left out would
   have brought up.
 
-## A way home judged with the waist turning home (issue #837, lane C, C123 and C124)
+## A way home judged on the posture going home beside it (issue #837, lane C's C123 and C124, lane A's A131 and A132)
 
-**What went wrong.** Clearing the table, the robot sets the second plate on the
-first with its waist turned 60 degrees to the right, its left shoulder ahead.
-In some flights the `withdraw` after it came straight down over the tray, and
-the open jaw dragged the plate 5 to 12 cm. A way home is straight to the rest
-unless that dips lower ahead of the robot's front than the side way does (#539),
-and both were read on the robot's model of itself as it stood then. Turned so,
-"out to its side" lies out over the table: the two ways read within 1 to 2 mm of
-each other, near 39 cm, and a tie goes straight. But the stand goes home as the
-arm sets off, its waist with it, so by the time the arm is lowered at its side
-that side is no longer over the table. The judge read a body that would not be
-there.
+A way home is straight to the rest unless that dips lower ahead of the robot's
+front than the side way does (#539). Both were read on the robot's model of
+itself as it stood; but the stand goes home as the arm sets off, so the judge
+read a body that would not be there. It went wrong both ways round.
 
-It is not the depth camera's error: over the 20 development keys the LIDAR
-robot moved the plate in 5 flights, the camera robot in 0 to 4 by its depth
-error's setting. Going straight does not always meet the plate.
+**The waist: straight, where the side was clear.** Clearing the table, the robot
+sets the second plate on the first with its waist turned 60 degrees to the
+right, its left shoulder ahead. In some flights the `withdraw` after it came
+straight down over the tray, and the open jaw dragged the plate 5 to 12 cm.
+Turned so, "out to its side" lies out over the table: the two ways read within 1
+to 2 mm of each other, near 39 cm, and a tie goes straight. By the time the arm
+is lowered at its side, that side is no longer over the table. It is not the
+depth camera's error: over the 20 development keys the LIDAR robot moved the
+plate in 5 flights, the camera robot in 0 to 4 by its depth error's setting.
+Going straight does not always meet the plate.
 
-**What is true now.** Where the waist is turned and goes home beside the arm (the
-arm on its way to its rest, no other hand still out), each way is read with the
-waist and the arm each on its own command's clock (`swing_clock`, #747's), the
-front read at each moment's waist (`Reach._picked_turning`). The bar (1 cm) and
-the order (straight unless it dips and the side way dips less) are unchanged.
-With the waist home, another hand out, or an arm going to its carry pose, the
-way is the one judged on the waist held still. So is the answer to a plan's
-question, whether an arm could come home from a reach it has not made
-(`_returns`): the plan's waist is its posture's, not the present one. It reads
-the robot's own joints and commands alone. Three camera flights that had lost
-the plate so (kitchen 6, store 9, lobby 2, at the datasheet's depth error
-reading short) pass with it, with the depth floor's cure merged in, each the
-same flight up to that one judgment.
+**The trunk: by the side, where straight was clear.** Hanging a frame in the
+store's shelf (draw 50209, on the camera robot) the robot lets it go crouched 22
+to 23 cm and bowed 46 to 54 degrees, its left hand 0.59 m ahead and 0.55 m up, a
+cart's top 0.70 m up at its left. Held still in that bow, straight dips 35 to 47
+cm on its model and the side way less once the waist has turned, so the arm went
+out to its side: the jaw met the cart's leg 0.2 s in, then the underside of its
+top, the trunk rose on against it, and the robot went over its toes. 15 of the
+17 such ways home on record ended in a fall. Sent straight there, the trunk
+coming up lifts the arm: flown, its jaw dipped 0 to 3.4 cm.
 
-**With another robot by**, the way judged on the waist held still is worked out
-first, the other robot's body kept off (`_kept_off`). The turning waist's pick
-takes its place only where it is itself clear of that robot: as the body stands,
-stood up, and all along the waist's turn (`_swept_clear`). Otherwise the first
-answer and its words stand. First built, the turning pick replaced the first
-answer: the side way beside a turning waist dips nothing, no way that dips
-deeper than the pick may be taken, and so where the side way met the other robot
-nothing was left. In 120 made-up cases, a robot 0.5 to 1.2 m off, an arm had a
-clear way home in 79 without the rule and in 44 with it. Those count that it
-happens, not how often. A pick both judges make is asked of the other robot
-once. Of two hands out together, the second home is judged again as it sets
-off, for the waist now goes with it: only a turning waist's pick then takes the
-place of the way found clear before.
+**A touch: straight, onto what had stopped the hand.** At the door the left
+hand's first reach can come down with its jaw on the leaf's top edge, 1.02 m up,
+and stop there on a push of 80 to 85 N. On the body as it stood straight dips 21
+to 34 cm, so the arm went out to its side, and the jaw slid off the edge. On the
+body going home it dips 2 to 5 cm: as first built, this rule sent the arm
+straight down onto the edge, where it was held, and the door never opened. That
+lost 5 of 182 door checks. What stopped the hand is by it still, and in neither
+judge.
+
+**What is true now.** Where the body is off the stand -- crouched, bowed or its
+waist turned -- and goes home beside the arm (the arm on its way to its rest, no
+other hand still out), each way is read with the trunk, the waist and the arm
+each on its own command's clock (`swing_clock`, #747's), the front read at each
+moment's body (`Reach._picked_turning`). It is straight still, unless that dips
+past the bar and the side way dips less. It reads the robot's own joints, its
+trim and its commands alone.
+
+- **It begins where the body stands:** what the legs are shown less the trim
+  (`_off_stand`), for the standing policy leaves that much between what it is
+  shown and what it holds. Begun as shown, the judge read nothing of the 0 to
+  3.4 cm above; less the trim it reads them to 0.9 cm. A height or a bow the
+  stand's own ask would not move counts as none: by the difference alone a robot
+  standing at the stand read off it in 8 % of its ticks.
+- **The bar is 7 cm where the trunk comes up beside the arm**
+  (`HOME_RISE_DIP_M`, the whole way), from a body as low or as bowed as the
+  least posture a plan takes (`LEAST_POSTURE`: 8 cm or 0.15 rad, less the 5 mm
+  or 0.02 rad within which a posture counts as reached), else the 1 cm it was
+  (`HOME_DIP_M`). ⚠ Fitted to what was recorded, and it stands in a gap: over
+  125 ways home straight dips 6.7 cm at most at the store, 3.3 and 7.8 in two
+  others, and else nothing or 18.6 cm and more. At 1 cm nine of the store's 17
+  went by the side. The copies flown below leave the same gap: of 92 ways home
+  begun with the body down, straight dips 6.3 cm at most in 50 and 18.2 or more
+  in 42. ⚠ That is where arms went home from, not where one can stand: of 146
+  arms read out at a table with the body down, each as if it went home there, 38
+  dip 7 to 18.6 cm. ⚠ The whole way, not only while the trunk's ramp runs: a
+  straight way dips last, 2.3 to 2.8 s in, the trunk up by then; asked at each
+  moment, those nine went by the side as at 1 cm. ⚠ Opened by any height or bow
+  off the stand, as first built, it sent an arm down over the work beside a
+  trunk that lifts nothing: with the body put 6 mm low, 5 of 177 recorded arms
+  went straight, up to 5 cm down, that go out to their side from the stand. No
+  way home on record began between the two: none of the 140 begun with the body
+  off the stand in the copies flown below, nor of 307 others.
+- **The body is walked between two statues** (`_body_home`), the one it stands
+  in and the stand's own: the same dips as a statue at each look, to the last
+  digit, over those 125, for an eighth of the computing. Its toes are read once,
+  as it sets off: the walked body's legs are the stand's, and off them a dip was
+  18 cm wrong. ⚠ The stand's own, asked already or not: a posture that is asked
+  is posed as the body holds it, so an arm sent home again with the stand asked
+  and the trunk still down was judged, as first built, on a trunk that never
+  comes up. Straight read 30 to 35 cm of dip where there is none, and the arm
+  went out to its side. None of the 162 ways judged in the copies flown below
+  was read so.
+- **Where a touch ended the hand's last move, this judgment sends no arm
+  straight that would not have gone so** (`Reach.touched`): the way found on the
+  body held still is gone. A touch is a reach that a push stopped on its way in,
+  a hand that caught or pressed on its way out, a carry that read a load and got
+  no further, or a way home that something held, whose arm is raised 5 cm and
+  sent home again: what held it is by the way it had taken. The hand's next
+  move, but its way home, lets go of it, and so does a way home once over. ⚠ Not
+  a move that arrived, a place out of reach, a stop a program asked for
+  (`until`), or a pull, which is asked to press: at the store's shelf 12 of 18
+  ways home came after a pull, and straight is what saves that robot. A change
+  the other way, from straight to the side, holds whatever the hand met.
+- **As it was, to the bit:** with nothing of the posture off the stand, another
+  hand out, an arm going to its carry pose, or none of the arm ahead as it
+  stands (the stand waits for the arm then, #693). So is the answer to a plan's
+  question, whether an arm could come home from a reach it has not made
+  (`_returns`): the plan's posture is not the present one.
+- **What it changes:** beside the judge of the waist alone, the store's 17, all
+  straight now, and 5 of the 108 other ways on record: 4 straight, one by the
+  side (its straight way dips 47 cm on the body coming up, where the crouch it
+  stood in hid it).
+- **What it costs:** 0.22 s of computing as the arm sets off (median; 0.29 at
+  most), where the waist alone took 0.07 and the body held 0.02. With another
+  robot by, 0.24 to 0.27 s, and 0.11 to 0.13 each second a hand waits for its
+  way to clear, its two statues kept.
+
+**With another robot by**, the way judged on the body held still is worked out
+first, the other robot's body kept off (`_kept_off`). The pick made on the body
+going home takes its place only where it is itself clear of that robot: as the
+body stands, stood up, and all the way home (`_swept_clear`). Otherwise the
+first answer and its words stand. First built (the waist alone), that pick
+replaced the first answer: the side way beside a turning waist dips nothing, no
+way that dips deeper than the pick may be taken, and so where the side way met
+the other robot nothing was left. In 120 made-up cases, a robot 0.5 to 1.2 m
+off, an arm had a clear way home in 79 without the rule and in 44 with it. Those
+count that it happens, not how often. A pick both judges make is asked of the
+other robot once. Of two hands out together, the second home is judged again as
+it sets off, for the posture now goes with it: only the pick made on the body
+going home then takes the place of the way found clear before.
+
+**Flown.** The waist's part: three camera flights that had lost the plate so
+(kitchen 6, store 9, lobby 2, at the datasheet's depth error reading short) pass
+with it, with the depth floor's cure merged in, each the same flight up to that
+one judgment. The trunk's, as it stands here: copies of five shelf flights, each
+copy with the hand's sensor read a little differently, flown with this judge and
+with the waist's alone. At the store's shelf 0 of 9 copies fell, and 8 of 9 with
+the waist's alone. ⚠ The frame was lost before in every one: it is a fall the
+rule saves, not the job. In 3 of the 9 the jaw brushed the cart's top on its
+straight way home (36 to 60 N, 0.3 s at most), and in one of them it then pushed
+the lost frame off the cart; that copy's twin, out to its side, met neither. At
+the other four none of 54 fell with either, and the same 29 passed. In 33 of
+those 54 the arm went straight home, 1.4 to 6.3 cm down by the model, where the
+waist's judge sent it out to its side: on its way it touched nothing, and in the
+whole flight nothing its twin had not. The touch's: the five doors lost to it
+open again, each the same flight, to the last figure, as with the way judged on
+the body held still. So does set-out 53's on both robots, which the first form
+lost at its lever: pressed 30 to 34 degrees in every flight there, where the
+latch lets go at 32.
 
 A row says what it did (`homesTurned`, `Body.homes_turned`): how many ways home
-an arm went were read on a turning waist, how many went another way for it, and
-each that the turning waist picked otherwise, with whose way was gone (`by`:
-`turning`, or `held` where another robot stood in the pick). A question is never
-counted. A row with none has no such key.
+an arm went were read on the body going home, how many went another way for it,
+and each that it picked otherwise, with whose way was gone (`by`: `turning`,
+`held` where another robot stood in the pick, or `touched` where a touch had
+ended the hand's last move, or something had held its way home). A question is
+never counted. A row with none has no such key.
 
-**Its limits.** ⚠ A bowed or crouched trunk is still judged as it stands, though
-it rises beside the arm: not measured. The waist's command is not the waist:
-held back by something, the arm would come down over the work, and the way
+**Its limits.** ⚠ What stands at the robot's side is judged by neither way: at
+the store straight is taken because it dips little, never because the cart was
+seen. A hand that a touch stopped goes home no better than it did: at the
+store's shelf, the body bowed low, it would still go out to its side. In the
+flights read each hand there had arrived, or pulled, last. With another robot
+by, the stand it is asked of too is still posed as the body holds it once that
+is asked (`_kept_off`): an older fault, left as it is. The commands are not the
+body: held back by something, the arm would come down over the work, and the way
 home's guards (its stall, its shove, its hold) are what is left. Two arms go
-home beside a turning waist and are judged on it held: one on its way to its
-carry pose, and the first home of two hands out together. What stands at the
-robot's side is judged by neither way. The sweep against another robot
-(`_swept_clear`) takes the arm to be on its command, where a reach's swing
-allows it 0.2 s of lag: of 482 made-up places of a robot, one fell short of its
-bar so, by under 0.5 mm. A way judged with the waist going home too is kept
-where the other hand is sent out before the arm sets off, so an arm can go home
-by the turning waist's pick beside a waist that holds still: read in the code,
+home beside a body going to the stand and are judged on it held: one on its way
+to its carry pose, and the first home of two hands out together. The sweep
+against another robot (`_swept_clear`) takes the arm to be on its command, where
+a reach's swing allows it 0.2 s of lag: of 482 made-up places of a robot, one
+fell short of its bar so, by under 0.5 mm. A way judged with the posture going
+home too is kept where the other hand is sent out before the arm sets off, so an
+arm can go home by that pick beside a body that holds still: read in the code,
 not seen to happen.
 
 ## The floor read as a thing in the way (issue #837, lane C, C118-C122)
@@ -19788,3 +19943,104 @@ as before.
 of a full hand, the most one the rule did not stop read, N m, and each stop's
 time, hand, reading and room. The marks read what the loop has read that tick,
 and draw no noise.
+
+## A joint on its stop, left out of the arm's solve (issue #837, lane A, A127 and A129)
+
+**What went wrong.** A hundred times a second the arms' loop asks
+`SelfModel.solve` for the six joints that put a hand at its next command. The
+solver works out one step for all six together (damped least squares), then
+clips each at its stop, `RANGE_MARGIN` inside its range. A joint already on its
+stop adds nothing, the other five still take their share of a step worked out
+for six, and the hand goes the wrong way: the answer can leave it further off
+than the arm it began from. Found on a `pass` job: the robot slid the cup it
+held 2 cm to its right with that shoulder's roll on its stop. The hand went 8
+cm and tipped the cup, the move ended "out of reach", and the stop's own solve
+turned a joint 0.56 rad in one tick as the jaws opened, which threw the cup.
+The place it was asked was in the arm's reach, 0.4 cm and 2 degrees off, from
+the same posture. The same answer turned a candle over in a hand that waited at
+the shelf for its body. In 1,080 hand jobs flown by camera 98 pulls and 39
+`move_hand`s ended "out of reach", in 108 of the jobs; by LIDAR 123 and 40, in
+141. How many of those ends were this fault is not known.
+
+*It is the fault of #820*, first met at the shop's shelf (a set-down's reach and
+a withdraw that threw the shoulder 80 degrees in one tick, and the frame out of
+the hand). That issue's own line, a hand drawn straight back 8 cm with its elbow
+on its stop, is a test here: the solver turns the shoulder 77 degrees in one
+tick and its miss goes from 22 to 41 cm; solved again, as it is on every tick
+there, no joint turns more than 1.6 degrees and the hand is never more than 6.8
+cm off. A wider mend was built for it (`loop-820b` 3d1c85b8, not merged): it
+left the stopped joint out of every solve, a plan's too, and on 256 runs of the
+robots' own door and chest programs it passed 243 where the code before it
+passed 255, and fell 13 times for 1. This one acts in the loop's solves alone,
+tick by tick: no plan takes another posture for it, and it turns no joint far in
+a tick (0.05 rad a solve; below). It has not been flown on those 256 runs.
+
+**The rule** (`SelfModel.follow`, `Reach._follow`: every solve the loop makes in
+a tick). Where the solver's answer has a joint on its stop, misses (2 mm, 0.02
+rad) and is no nearer than the arm as it is, the arm is solved once more from
+where it is, the stopped joints left out of the step and none turned more than
+0.05 rad: from where it began, or from its range's margin where it began past
+that. That is sent if it is nearer; if not, the arm stays. Nearer weighs place
+and turn as the solver does (`IK_ROT_WEIGHT`). Every other answer sent is the
+solver's own, to the bit.
+- *Left out, not clipped after.* Of 300 random arms where the solver's answer
+  came no nearer (3 mm asked, one joint on its stop), the second answer came
+  nearer in all 300 with the joint left out and in 1 with it clipped.
+- *0.05 rad a tick* is `RAISE_RATE`, a raise's bound already. With none, as a
+  joint came off its stop the second answer turned a joint 0.36 rad in one tick
+  and the hand fell 6 cm. A joint brought back to its margin as well turned up
+  to 0.086 rad (12 of 1,949 random starts). A stop solves twice in its tick:
+  0.10 there.
+- *Only keeping the arm* saves the cup too and is shorter, but 6 of the 16
+  slides below then ended "held back", 2 cm short of a place in reach.
+
+**What it did**, each flight begun again from the same second, both ways with
+the same small disturbance:
+
+| | flights each way | before | with the rule |
+|---|---|---|---|
+| the slide, `pass` from the garden, draw 50215 | 8 | out of reach and the cup thrown, 8 | arrived, the cup stands, 8 |
+| the slide, `pass` from the garden, draw 50415 | 8 | out of reach and thrown 4, arrived 4 | arrived, the cup stands, 8 |
+| five more such slides, `kitchen` | 1 | out of reach and the cup knocked over, 5 | arrived, the cup stands, 5 |
+| a candle held while the body takes a posture, `far` from the cart, draw 50300 | 6 | leans 56-58 deg in 7 of 8 | 16-17 deg |
+| the same, `shelf` from the lobby, draw 50010 | 8 | 56-137 deg | 12-17 deg |
+
+(The last two rows' "before" is an earlier worker's eight flights each.)
+**On the robots' own programs** (the loop of 12-28, D43; the deployed robots'
+tree with this rule alone): 21 of their runs at the chest in which a pull had
+thrown the lid, flown again. The lid was thrown in all 21 before and in 3 with
+it. The pulls down, 863 with 743 of them ended "out of reach", became 175 with
+12. A run took 276 s at the median where it had taken 470, and 9 passed where
+none had. What fails there now is the way home once the lid is down: the hand
+goes through its knob or its bracket.
+
+**What else reads a truer miss.** No bound and no word moved, but the loop's
+misses are now the nearest this arm found, no longer the solver's wild answer.
+A move is told "out of reach" only where the arm cannot; one that a false miss
+ended after 0.15 s now arrives, or ends "held back" after 1 s. An arm that is
+kept hangs nothing up: the command walks on whatever its arm does, and each
+move ends on the clocks it had. A push is read off the drivers and is as it was.
+- *A hand that a push stopped* is eased only where its solve hits (#750), so
+  more of them are. Of 6,000 random arms with a joint on its stop, held where
+  they stood at a turn up to 0.3 rad off, the rule alone eased 416 and the old
+  solve alone 2. The arm is then sent within 0.05 rad a joint of where it
+  stands, so it presses on nothing, and what the hand drags on in its next move
+  is still watched for (#821).
+
+**What it costs.** Where the solver hits, 20 us a solve (142 -> 162 us here), a
+hundred solves a second for each arm that is out. Where the rule acts the
+solver has already run its 40 steps (3.6 ms), and the second answer takes 0.4
+ms at the median and 5.8 at most; it acted in 128 of one job's 4,874 solves.
+
+**What it leaves.** A PLAN's solves (`posture_for`, `path_for`, `solve_seeded`)
+make the same fault and are not touched: another answer there is another
+posture. `_swing`'s forecast of a waiting arm still asks the old solve. A tick
+the rule leaves alone sends the solver's answer as it comes, as before, and
+nothing bounds that one: an arm held on its stop can be sent across to another
+posture in one tick, once the solver finds it. Of 300 random slides and pulls
+15 told a joint to turn more than 0.3 rad in a tick (14 before), and 4 more than
+1 rad (1 before). The pace of the served pair with it is not timed.
+
+A row says where it acted: `solvesAgain`, a run of ticks an entry (when it
+began and ended, the hand, its phase, how many solves, in how many the arm was
+kept). No such key: the loop did what it did before the rule.

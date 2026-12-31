@@ -1123,12 +1123,14 @@ class Body(abc.ABC):
   #: N m; `stops`, each it did: {t, hand, tipNm, roomM -- how far inside its
   #: soles the body stood, as it reads itself}. No robot is told it.
   full_outs: dict
-  #: The ways home its arms went that were judged with the waist turning home
+  #: The ways home its arms went that were judged on the posture going home
   #: beside them (#837, `humanoid.reach.Reach.homes_turned`), {} where none was,
-  #: a question never counted: `read`, how many; `changed`, how many went another
-  #: way than judged on the waist held still; and `ways`, each the turning waist
-  #: picked otherwise, `by` saying whose way it went: "turning", or "held" where
-  #: another robot stood in that pick. A record, for rows (`homesTurned`).
+  #: a question never counted: `read`, how many; `changed`, how many went
+  #: another way than judged on the body held still; and `ways`, each the body
+  #: going home picked otherwise, `by` saying whose way it went: "turning", or
+  #: the held body's, "held" where another robot stood in that pick, "touched"
+  #: where that pick was straight and a touch had ended the hand's last move, or
+  #: something had held its way home. A record, for rows (`homesTurned`).
   homes_turned: dict
   #: What its drives' second plans did, as a flight's row carries it (#837,
   #: `Navigator._second_way`), {} where nothing: `secondWays`, a [sim s, act]
@@ -1157,6 +1159,18 @@ class Body(abc.ABC):
   #: was out past, m, out: how far out the hand was, m}. Evidence for the
   #: instruments' rows alone (`attempts.toes_stopped`).
   toe_stops: list
+  #: Every rise its body gave up under a move of an empty hand, its room to its
+  #: toes run short (`humanoid.reach.RISE_ROOM_M`), in the order they came: each
+  #: {t, side, move: "carry" or "pull", inward: whether the hand was on its way
+  #: back in, room: read as it was given up, m, at: the posture held there}.
+  #: Evidence for the instruments' rows alone (`attempts.rises_stopped`).
+  rise_stops: list
+  #: Every run of ticks the solve of an arm that is out was made again in, the
+  #: joints on their stops left out (`humanoid.reach.Reach._follow`), in the
+  #: order they came: each {t, to: when it began and its last, s, side, phase:
+  #: the hand's, n: how many solves, kept: in how many the arm was left as it
+  #: was}. Evidence for the instruments' rows alone (`attempts.solved_again`).
+  solves_again: list
   #: How long a fall may last before it is the `stuck` death, s: a body that
   #: rights itself, its get-up's MEASURED budget, timed from the get-up's
   #: start; one that cannot, `TOPPLE_HOLD_S` past `TOPPLE_TILT_RAD`.
@@ -1287,6 +1301,10 @@ class StubBody(Body):
   trunk_waits = ()
   #: (nor a hand to stop)
   toe_stops = ()
+  #: (nor a rise)
+  rise_stops = ()
+  #: (nor an arm to solve again)
+  solves_again = ()
   stuck_after_s = 2.0
   held_pitch = 0.0
   head_camera = None
