@@ -1722,56 +1722,47 @@ def test_the_walk_to_the_shelf_squares_itself_off_the_frame_to_candle_line():
 
 
 @pytest.mark.parametrize("seen, goes, steps", [
-  (math.inf, True, ["turn"]),            # read at once: the shop's own verbs, no look more
+  (math.inf, True, ["turn"]),            # read at once: squared off it, no look more
   (-0.05, True, ["back", "turn"]),       # read from further back alone: 8 cm back, and squared off the second look
   (-0.001, False, ["back", "turn"]),     # ...the step back refused, its body 2 mm off: the look after it counts
   (-math.inf, True, ["back"])])          # never read: left as it stands, never a third look
-def test_a_squaring_at_the_far_cart_that_misses_the_frames_code_steps_back_and_looks_again(seen, goes, steps):
-  """⚠ THE FAR CART'S SQUARING LOOKS AGAIN FROM 8 CM FURTHER BACK WHERE IT MISSED THE FRAME'S CODE (#837;
-  `solutions.FAR_SQUARE`; SimNotes, "The shelf's slanted frame"): a robot turned right of the cart has the code past
-  its picture's edge with the frame 0.35 m ahead, and the squaring it needed did nothing, in 3 of 45 flights: the frame
-  taken 7 to 12 deg off square, and dropped by 2 of the 3. Only after a miss: read at once, the far walk's squaring
-  does what the shop's does, which looks once and lets a miss be. (The code read where the robot stands no further
-  ahead than `seen`, m, from where it began; `goes`: whether its step back does.)"""
+@pytest.mark.parametrize("job", ["shop", "far"])
+def test_a_squaring_at_a_cart_that_misses_the_frames_code_steps_back_and_looks_again(job, seen, goes, steps):
+  """⚠ A CART'S SQUARING LOOKS AGAIN FROM 8 CM FURTHER BACK WHERE IT MISSED THE FRAME'S CODE (#837; `square` in
+  `solutions.STOCK_APPROACH`; SimNotes, "The shelf's slanted frame"): a robot turned right of the cart has the code past
+  its picture's edge with the frame 0.35 m ahead, and the squaring it needed did nothing, at the far cart in 3 of 45
+  flights: the frame taken 7 to 12 deg off square, and dropped by 2 of the 3. Only after a miss. (The code read where
+  the robot stands no further ahead than `seen`, m, from where it began; `goes`: whether its step back does.)"""
   from pluggybot.body import StubBody
   from pluggybot.challenge import solutions as so
   from test_hands import _bare, _Life
   _, tags = _shelf_tags(0)
   line, askew = math.atan2(tags[76][0] - tags[77][0], tags[77][1] - tags[76][1]) - 0.085, math.radians(-11)
 
-  def squared(source):
-    looked = []
+  class Seeing(StubBody):
+    def spot(self, tag, at_height=None):
+      if int(tag) == 77 and self.x > seen:
+        return None
+      x, y, z, n = tags[int(tag)]
+      return {"x": x, "y": y, "z": z, "normal": list(n), "edge": [0.0, 1.0, 0.0], "range": 0.5}
 
-    class Seeing(StubBody):
-      def spot(self, tag, at_height=None):
-        looked.append(int(tag))
-        if int(tag) == 77 and self.x > seen:
-          return None
-        x, y, z, n = tags[int(tag)]
-        return {"x": x, "y": y, "z": z, "normal": list(n), "edge": [0.0, 1.0, 0.0], "range": 0.5}
-
-      def step_routine(self, ahead, left=0.0, turn=0.0, **kw):
-        if ahead < 0 and not goes:
-          self.stepped.append((ahead, left, turn))
-          self.x -= 0.002
-          return {"why": "blocked", "seconds": 0.0, "dx": -0.002, "dy": 0.0, "turn": 0.0}
-        return (yield from super().step_routine(ahead, left, turn, **kw))
-    body, facts = Seeing(*_bare()), st.hand_facts()
-    body.x, body.theta = 0.0, askew
-    ran = body.run(lang.run_procedure_routine(_Life(body), lang.compile_procedure(
-      "def go():\n  square()\n\n\n" + source[source.index("def square():"):], facts), facts))
-    assert ran["ok"], ran
-    return looked, body.stepped, body.theta
-  looked, stepped, theta = squared(so.FAR[0])
-  shop, shops, stood = squared(so.STOCK[0])
-  assert ["back" if ahead else "turn" for ahead, *_ in stepped] == steps, stepped
-  assert all(s == pytest.approx((-so.FAR_UNREAD_BACK, 0.0, 0.0)) for s in stepped if s[0])
-  assert theta == pytest.approx(line if "turn" in steps else askew, abs=1e-6)
-  if "back" not in steps:
-    assert (looked, stepped, theta) == (shop, shops, stood) and shop == [77, 76]
-  else:  # the shop's lets its miss be; here one look more (each as many of the camera's as the verb takes)
-    assert (shops, stood) == ([], askew) and set(shop) == {77}
-    assert looked == shop + ([77, 76] if "turn" in steps else shop)
+    def step_routine(self, ahead, left=0.0, turn=0.0, **kw):
+      if ahead < 0 and not goes:
+        self.stepped.append((ahead, left, turn))
+        self.x -= 0.002
+        return {"why": "blocked", "seconds": 0.0, "dx": -0.002, "dy": 0.0, "turn": 0.0}
+      return (yield from super().step_routine(ahead, left, turn, **kw))
+  source = {"shop": so.STOCK, "far": so.FAR}[job][0]
+  body, facts = Seeing(*_bare()), st.hand_facts()
+  body.x, body.theta = 0.0, askew
+  ran = body.run(lang.run_procedure_routine(_Life(body), lang.compile_procedure(
+    "def go():\n  square()\n\n\n" + source[source.index("def square():"):], facts), facts))
+  assert ran["ok"], ran
+  assert ["back" if ahead else "turn" for ahead, *_ in body.stepped] == steps, body.stepped
+  assert all(s == pytest.approx((-0.08, 0.0, 0.0)) for s in body.stepped if s[0])
+  assert body.theta == pytest.approx(line if "turn" in steps else askew, abs=1e-6)
+  assert [s["verb"] for s in ran["steps"]] == (
+    ["spot", "step"] * ("back" in steps) + ["spot"] + ["spot", "step"] * ("turn" in steps))
 
 
 @pytest.mark.parametrize("frame, asked", [
@@ -1859,11 +1850,10 @@ def test_a_sidestep_to_the_cart_that_never_started_is_followed_by_a_step_back(wa
 
 
 def test_the_far_shelfs_walk_is_made_from_the_approach_as_it_was():
-  """⚠ THE SECOND ASK IS THE SHOP'S SHELF'S ALONE, AND THE SQUARING'S SECOND LOOK AND THE SHORTENED STEP IN THE FAR
-  SHELF'S (#837): the two walks are cut from one text, and each was flown without the other's."""
+  """⚠ THE SECOND ASK IS THE SHOP'S SHELF'S ALONE, AND THE SHORTENED STEP IN THE FAR SHELF'S (#837): the two walks are
+  cut from one text, and each was flown without the other's."""
   from pluggybot.challenge import solutions as so
-  for (before, after), has, not_ in ((so.STOCK_AGAIN, so.STOCK[0], so.FAR[0]), (so.FAR_SQUARE, so.FAR[0], so.STOCK[0]),
-                                     (so.FAR_STEP_IN, so.FAR[0], so.STOCK[0])):
+  for (before, after), has, not_ in ((so.STOCK_AGAIN, so.STOCK[0], so.FAR[0]), (so.FAR_STEP_IN, so.FAR[0], so.STOCK[0])):
     assert before in so.STOCK_APPROACH and before in not_ and after not in not_
     assert before not in has and after in has
 
@@ -2045,7 +2035,7 @@ def test_a_check_that_walks_in_is_never_cut_inside_its_programs_own_budget(monke
 def test_the_walk_to_the_shelf_never_ends_at_a_look_that_misses():
   """⚠ THE WALK'S LOOKS AT THE CART ARE TESTED (#736 stage 2 round 2; `solutions.STOCK_APPROACH`): a walk whose
   look missed failed, and the job's runner stopped there, the check never begun (2 of the tour's 32 draws). With
-  the frame unseen, `square` turns nothing and the walk ends ok."""
+  the frame unseen, `square` steps back once for a second look, turns nothing, and the walk ends ok."""
   from pluggybot.body import StubBody
   from pluggybot.challenge import solutions as so
   from test_hands import _bare, _Life
@@ -2057,7 +2047,7 @@ def test_the_walk_to_the_shelf_never_ends_at_a_look_that_misses():
   ran = body.run(lang.run_procedure_routine(
     _Life(body), lang.compile_procedure("def go():\n  square()\n\n\n" + square, facts), facts))
   assert ran["ok"], ran
-  assert body.stepped == [], body.stepped
+  assert body.stepped == [(-0.08, 0.0, 0.0)], body.stepped
 
 
 def _read(tags, tag, pose, dx=0.0, dy=0.0):

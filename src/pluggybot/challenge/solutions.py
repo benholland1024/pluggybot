@@ -1283,7 +1283,15 @@ SHELF_LIBRARY, SHELF = _shelf_job()
 #: labels' view; squared once, the oblique step in turned it 2-4 deg again
 #: (SimNotes, "Stocking the shop's shelf"). ⚠ `square`'S LOOKS ARE TESTED: a
 #: walk whose look missed failed, and the job's runner stopped there, the
-#: check never begun.
+#: check never begun. ⚠ ITS LOOK AT THE FRAME'S CODE MISSED, IT STEPS 8 CM BACK,
+#: LOOKS ONCE MORE AND SQUARES OFF THAT (#837; SimNotes, "The shelf's slanted
+#: frame"): with the frame 0.35 m ahead of a robot standing turned right its code
+#: lies past the picture's left edge, and the squaring that robot needed did
+#: nothing (at the far cart 3 of 45 flights, the frame taken 7-12 deg off square
+#: and dropped by 2 of the 3; the 42 others 2 in the middle, 9 at most; the
+#: second squaring's look missed in 6 of 294 development flights of this job's, 6
+#: of 298 of the far's). ⚠ Again only after a miss: a walk whose looks read keeps
+#: its verbs.
 STOCK_APPROACH = '''def to_shelf():
   budget(steps=30, seconds=900)
   find(70, %(ax)g, %(ay)g, 600)
@@ -1299,9 +1307,11 @@ STOCK_APPROACH = '''def to_shelf():
 
 def square():
   a = 0
-  if spot(77):
-    fx = read("spot.x"); fy = read("spot.y")
-    if spot(76): a = atan2(read("spot.x") - fx, fy - read("spot.y")) - 0.085
+  if not spot(77):
+    if not step(-0.08, 0): pass
+    if not spot(77): return
+  fx = read("spot.x"); fy = read("spot.y")
+  if spot(76): a = atan2(read("spot.x") - fx, fy - read("spot.y")) - 0.085
   if a * a > 0.0027:
     if not step(0, 0, a): pass
 '''
@@ -1405,25 +1415,7 @@ FAR_FRAME_UP = 0.025
 #: stepped back and lost it again, and its closing `spot` ended the run (R5, and
 #: R1's frames).
 FAR_UNREAD_BACK = 0.08
-#: ...and a squaring at the cart whose look at the frame's code misses steps
-#: that far back, looks once more and squares off that (#837; the text before,
-#: after): with the frame 0.35 m ahead of a robot standing turned right its code
-#: lies past the picture's left edge, and the squaring that robot needed did
-#: nothing (3 of 45 flights, the frame taken 7-12 deg off square and dropped by 2
-#: of the 3; the 42 others 2 in the middle, 9 at most). ⚠ Again only after a
-#: miss: a walk whose looks read keeps its verbs. ⚠ The far walk's alone: the
-#: shop's was not flown with it, though its second squaring misses as often (6 of
-#: 294 development flights, the far's 6 of 298).
-FAR_SQUARE = ("""  if spot(77):
-    fx = read("spot.x"); fy = read("spot.y")
-    if spot(76): a = atan2(read("spot.x") - fx, fy - read("spot.y")) - 0.085
-""", f"""  if not spot(77):
-    if not step(-{FAR_UNREAD_BACK:g}, 0): pass
-    if not spot(77): return
-  fx = read("spot.x"); fy = read("spot.y")
-  if spot(76): a = atan2(read("spot.x") - fx, fy - read("spot.y")) - 0.085
-""")
-#: ...and its SECOND step in is asked no longer than a step goes, 0.5 m (#837;
+#: The far walk's SECOND step in is asked no longer than a step goes, 0.5 m (#837;
 #: the text before, after): where its look at the floor refused the first, the
 #: robot still stood 0.85-0.87 m from the frame, and asked for all of the way to
 #: 0.35 m the second was refused unread; `near` steps never ahead to a frame, and
@@ -1579,9 +1571,7 @@ def _far_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
               '  find(85, %(ax)g, %(ay)g, 300)\n'
               '  drive_to(read("find.x") + %(dx)g, read("find.y") + %(dy)g, 180)\n'
               '  face(%(facing)g)\n')
-  # ...a squaring whose look misses the frame's code steps back and looks again
-  walk = _rep(walk, *FAR_SQUARE)
-  # ...and its second step in is asked no longer than a step goes
+  # ...its second step in is asked no longer than a step goes
   walk = _rep(walk, *FAR_STEP_IN)
   return (near, side, one % terms), (walk % terms, FAR_RUN % terms)
 

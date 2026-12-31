@@ -10394,7 +10394,7 @@ shelf's piece past its side (`face` had left the feet off the shelf, and the
 step ahead moved the piece further out). So no one rule serves them: each text
 moves the way its own place needs and looks once more, only after the miss
 (`PASS_CUP_UNREAD`, `STOCK_UNREAD`, `TABLE_APPROACH`, `SHELF_NEAR`; since then
-the far cart's squaring, `FAR_SQUARE`: "The shelf's slanted frame"). The
+the carts' squaring, `STOCK_APPROACH`: "The shelf's slanted frame"). The
 kitchen shelf's text does one thing more, after a false step and not a miss:
 the feet a stopped last step left turned are squared to the heading the robot
 stood at for the look that read.
@@ -14425,7 +14425,7 @@ OUTWARD, the fingers would have to point to the robot's left to meet its face sq
   label. Taken 15 deg or more askew 6 of 7 were lost, at 13 to 15 one of 3, under 13 none of 35. One held by its corners
   creeps to the pads' tips at 0.18 to 0.32 mm/s, one held square at 0.02 to 0.13. The angle is a sum: the frame's slant,
   how far the robot stands turned right of square, the hand's 5.7 deg inward. The rule saved 4 of the 5 it flew.
-- **The squaring that saw nothing** (`solutions.FAR_SQUARE`, the far walk's alone). In 3 of the 45 the second squaring at
+- **The squaring that saw nothing** (`square` in `solutions.STOCK_APPROACH`, both walks'). In 3 of the 45 the second squaring at
   the cart, the frame 0.35 m ahead, found its code past the picture's left edge and did nothing; the robot stood 12, 11 and
   7 deg off square at the take, where the 42 others stood 2 in the middle and 9 at most, and 2 of the 3 lost the frame. It
   now steps 8 cm back, looks once more and squares off that. Flown alone, a text that looked twice at every squaring
