@@ -18443,9 +18443,22 @@ alone, and a pull, a reach and a hand's move book none. At the chest each of
 wall behind the counter), at the drawer 77 % of 417 (the counter's front).
 Read twice, a face lies along its normal to within 1-4 mm (sd) at any of the
 camera's errors, for the range's bias cancels, and a bow of 30 deg moves the
-reading 1-2 mm; but only to 1 m along the face. Past 1.5 m, where a line
-fitted a degree off is 3 cm off, it was 17 mm at the datasheet's error, and
-both walls of the lobby walked a stand 2.4 cm off the truth.
+reading 1-2 mm; but only beside the robot. A line fitted a degree off is 1.7
+cm off a metre along it.
+
+**A face is read by its near end** (`END_M`, 0.6 m): how far along the face
+the end nearest the robot lies from the point nearest the robot. Where that
+is within 0.6 m a face read 0.7-1.7 mm off (sd), at the part's error and at
+the datasheet's, and 0.7-1.6 where its middle lay past a metre. Refused are both
+walls of the lobby, their ends over 1 m away: 10-11 mm off at the datasheet's
+error, and they had walked a stand 2.4 cm off the truth. The end is that of
+what one frame saw (`walls.runs`), never of a face put together over looks: a
+long wall whose near part an arm hides is judged by what is left of it. ⚠ The
+gate was first the face's MIDDLE, within 1 m. In one drawer flight (lobby,
+draw 50004) the one face in view for 48 s of a pull was the counter's front,
+2.15 m long, its end 0.2-0.5 m off and its middle past a metre. Refused, it
+held nothing while the feet slid 4 cm, and the belief stood 1.7 cm further
+off the truth than without the hold.
 
 **The rule** (`mapping/facehold.py`, `HumanoidMission._hold_step`). A stand
 begins 0.5 s after the last step asked. Once a second the newest frame's
