@@ -30,10 +30,10 @@ learned before is not carried over.
 **How it is read**: `find.facing` in a run's values against the sign's true
 face, first for the place card and the shelf's labels, and whether a program that
 walks round to a sign by it ends in front of it. ⚠ A find of a lone sign found
-before now always walks back to the side it was last seen from; a turn it trusted
-used to send it round to the front, right or wrong. ⚠ `spot.n*`
-and `watch.n*` are as they were, a reversed one now and then among them. The
-geometry, the maps and the pace do not move.
+before now walks back to the side it was last seen from, at most 50 deg round
+from its face; a turn it trusted used to send it round to the front, right or
+wrong. ⚠ `spot.n*` and `watch.n*` are as they were, a reversed one now and then
+among them. The geometry, the maps and the pace do not move.
 
 ### A turn on the spot that is carried away ends (`loop-1228-turn-carried`) — opens when this PR is deployed
 

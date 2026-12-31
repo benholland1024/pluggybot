@@ -201,4 +201,6 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   was seen from. ⚠ A save's `tagFacing`, from before that solve, is never read
   back: it could be mirrored, and a blend of looks keeps it. ⚠ A find's walk back
   to a sign read alone goes to the side it was last seen from, never to the front
-  that turn gives (`expected`: no floor it has stood on, maybe).
+  that turn gives (`expected`: no floor it has stood on, maybe), and no further
+  round than 50 deg off its face (`WALK_OFF_RAD`: from 1.8 m a 40 mm tag is read
+  to 60-65 deg, never past 65).

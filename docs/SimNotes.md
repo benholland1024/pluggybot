@@ -17380,6 +17380,15 @@ flown in pairs): that front may be no floor it has stood on, and a label's is
 inside the next shelves. Sent to the side it was last seen from: 2.0 and 17.5 s.
 What a program reads is the sign's own turn all the same.
 
+⚠ **...no further round than 50 deg off its face** (`places.WALK_OFF_RAD`). How
+far round a small tag is read ends sharply: bare 40 mm tags 1.7-2.0 m off were
+read in 81 of 81 looks from 45-60 deg off their face, in 23 of 25 from 60-65 and
+in 0 of 65 from past 65. A robot had read a shelf label in passing from 63 deg.
+Sent back to there, it stopped 8 cm short and looked from 68: the label stood in
+its picture with nothing before it, 11 px wide, and was not read. The rest of the
+search missed it too, and the find ran out of its 300 s, where the walk to the
+front had taken 33. Held to 50 deg, the same flight found it in 12.
+
 Read off the 36 flights' looks, by the level each robot believed: of 423
 decodes the old gate took 146 turns, 21 of them over 60 deg off, and the solve
 takes 303, the worst 2.1 deg off. At first sight 42 of 60 shelf labels were over

@@ -36,6 +36,13 @@ import numpy as np
 RECENCY = 0.25
 #: A fixture's facing needs its known tags this far apart, m.
 MIN_BASELINE_M = 0.5
+#: ⚠ A walk back to a sign read alone goes no further round it than this off
+#: the face its own turn gives, rad: past 65 deg a small tag is not read.
+#: COUNTED on bare 40 mm tags 1.7-2.0 m off: read in 81 of 81 looks from 45-60
+#: deg off their face, in 23 of 25 from 60-65, in 0 of 65 from past 65. The rest
+#: is the walk's own error: sent back to the 63 deg it had read a shelf label
+#: from, a robot looked from 68 and lost it (SimNotes, "An upright tag's turn").
+WALK_OFF_RAD = math.radians(50.0)
 
 
 def _wrap(a: float) -> float:
@@ -44,6 +51,13 @@ def _wrap(a: float) -> float:
 
 def _blend_angle(old: float, new: float, w: float) -> float:
   return _wrap(old + w * _wrap(new - old))
+
+
+def _within(a: float, about: float, most: float) -> float:
+  """The angle `a`, or the one `most` off `about` on its side where it lies
+  further off."""
+  off = _wrap(a - about)
+  return a if abs(off) <= most else _wrap(about + math.copysign(most, off))
 
 
 @dataclass
@@ -158,8 +172,9 @@ class Places:
 
   def expected(self, tag: int) -> tuple[float, float, float] | None:
     """Where the tag is and the side of it to walk to, (x, y, that way out of
-    it): where it was found, on the side it was last seen from (its row's
-    face, once two of the row are known), or -- not found yet -- where its
+    it): where it was found, on the side it was last seen from, no further
+    round than `WALK_OFF_RAD` off its own face where that is known (its row's
+    face, once two of the row are), or -- not found yet -- where its
     fixture's drawing puts it off the fixture's tags that were (one, turned
     by its facing; two or more, fitted). None with nothing to go on. How a
     robot that has read one sign of the row walks to the next without
@@ -170,7 +185,7 @@ class Places:
       # ⚠ never to the front its own turn gives: that spot may be no floor the
       # robot has stood on (a shelf label's is inside the next shelves)
       facing, how = self.facing(tag)
-      return p.x, p.y, p.view if how == "tag" else facing
+      return p.x, p.y, _within(p.view, facing, WALK_OFF_RAD) if how == "tag" else facing
     for fx in self.fixtures:
       if tag not in fx.layout:
         continue
