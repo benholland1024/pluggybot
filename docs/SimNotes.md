@@ -18065,8 +18065,10 @@ a guess's patience set, does not know the toll either: a walk reads 2 m shorter
 there than its own plan counts it, for each unseen end it passes. The way past a
 robot at rest and a step aside are plans, and pay it.
 
-**What it costs.** 6.5 ms a plan beside 20 for the plan's own costs, one plan
-each 2 s of a walk. ⚠ `route` stops its first search at the straight line at the
+**What it costs.** 4.7 ms of a plan's 60 on the maps of a long day, one plan each
+2 s of a walk. ⚠ The ends are found off the walls' runs (`_past_ends`): a scan
+of every cell of the lattice, the same answer to the byte, took 4.3 ms more. ⚠
+`route` stops its first search at the straight line at the
 dearest metre on the lattice; read off a tolled lattice that bound nothing, and
 a plan 3 m long took 65 ms for 25, so the bound is read before the tolls are
 laid. A way that pays one is past the bound a little oftener: 31 % of 1068 flown
