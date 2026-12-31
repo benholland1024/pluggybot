@@ -13991,8 +13991,9 @@ product's true place and the true stance after each verb. What flying took:
   tried again 8 cm further back and 3 cm higher.
 - **Where each board's placements land.** Aimed at the label read, the upper
   board's landed 2.7 cm right on average and the lower board's about 1 cm
-  left: the hand is aimed 2.5 cm left of its label on the upper board and 1 cm
-  right on the lower. Measured, not understood.
+  left. That was the robot's own turn on its feet, made up for by centimeters
+  beside the label until #837 ("Two programs' aims, once a hand's place is
+  carried").
 - **The walk there squares itself.** Walked from across the house and faced
   by its belief, the robot stood a median 9.3 deg off square (12 of 15 tour
   flights past 4); the frame and the candle stand on the cart along a line
@@ -14408,7 +14409,7 @@ OUTWARD, the fingers would have to point to the robot's left to meet its face sq
   flights, for 23 (12 spared, 2 new); a fall in 2 on both. It acted in 52, and the 348 others were the old program's to the
   bit. The two lost: `shelf.garden.50207` by camera (below) and `far.lab.50503` by LIDAR. ⚠ The set-ups are the ones it was
   built on.
-- **Its room**: 2,999 characters. Three terms are spelt shorter, and `near`'s own test before its step is gone: it was
+- **Its room**: three terms are spelt shorter, and `near`'s own test before its step is gone: it was
   true wherever it was reached, as long as every search asks more than the 3.5 cm `near` accepts
   (`tests/test_hands_check.py` reads every call of the three programs).
 - **What it cannot say.** `shelf.garden.50207` by camera, the one lost in the first row, met its frame at 7.4 deg, under
@@ -21578,10 +21579,11 @@ body as THAT verb begins, and now keeps to the place they were then.
   goes on turning the same way, better where it turns back. In 15 such moves
   flown at home it truly went on in 10, hardly turned in 2 and turned back in 3.
   In one of those it turned 1.83 deg out and 1.83 back: the candle ended 4.02 cm
-  from its label (4 is the limit), 1.8 cm of that the reach's turn. Five of our
+  from its label (4 is the limit), 1.8 cm of that the reach's turn. Four of our
   eleven jobs' programs do this: `lay_cup` (from the pass and from the kitchen's
-  shelf), the two shelves' `one`, and the cleared table's `trash`. A program
-  turns its numbers by `reach.turn`, as the cleared table's `take` does, or
+  shelf), the far shelf's `one` (its hand goes on to the label after,
+  `FAR_TURNED`), and the cleared table's `trash`. A program turns its numbers by
+  `reach.turn`, as the cleared table's `take` and the shop's shelf's `one` do, or
   takes them off its hand after the reach (not flown).
 - ⚠ A piece's place in the jaws, booked as its place read before the last
   `move_hand` less the hand's read after it, now holds what the body turned in
@@ -21598,9 +21600,10 @@ body as THAT verb begins, and now keeps to the place they were then.
   flight each). Our programs only `pull` on what is fixed, and no pull is
   carried.
 - The aims fitted while a hand turned with its body are not fitted again: the
-  shelves' 1 and 2.5 cm (`w` in `one`), `PASS_CUP_AT`, `PASS_FORK_AT`, the
-  cube's. Only the cleared table's cup's is: 0.6 cm where it was 1.2 ("The cup
-  whose look read nothing").
+  far shelf's 1 and 2.5 cm (`w` in `one`), `PASS_CUP_AT`, `PASS_FORK_AT`, the
+  cube's. The cleared table's cup's is: 0.6 cm where it was 1.2 ("The cup whose
+  look read nothing"). The shop's shelf's are left out ("Two programs' aims, once
+  a hand's place is carried").
 
 **What was measured.** The reach's rule alone, as an instrument on 6e84cb6d, 168
 cube draws on each robot, both arms on one pod: the camera robot set down 159
@@ -21654,3 +21657,30 @@ its fork):
 | followed, 1 cm to go or less | 15 | 20.4 mm | 5 |
 | followed, further | 9 | 10.2 mm | 0 |
 | not followed | 33 | 8.5 mm | 0 |
+
+**The shop's shelf: its things set down beside their labels.** The program aimed
+the candle 2.5 cm to the robot's left of its label on the upper board, the frame
+1.5, and both 2 cm to the right on the lower: fitted to where things landed while
+a hand turned with its body. The body now keeps a hand's place through its own
+turn, so those centimeters push the thing off its label. What the body cannot
+take out is the turn of the reach before the move in, for the program read its
+numbers before that reach.
+
+What is true now: each thing is aimed at its label, and the move in takes its
+numbers turned by what the reach says it turned the robot (`reach.turn`;
+`hands_check.SET_DOWN_AIM`). No number is fitted. The far shelf's program is made
+from the same text and keeps its aims, for its hand goes on to the label after
+(`FAR_TURNED`). The camera robot's 57 shelves on 3aca3daa, before the change,
+along the board as the robot faces it:
+
+| | set down | mean | past the 4 cm allowed |
+|---|---|---|---|
+| candle, upper board | 33 | 21.5 mm left | 4 |
+| frame, upper board | 24 | 15.8 mm left | 0 |
+| candle, lower board | 18 | 10.5 mm right | 0 |
+| frame, lower board | 28 | 14.6 mm right | 0 |
+
+⚠ The text stands at exactly 3,000 of the language's 3,000 characters: the new
+line's room is spelling alone (no blank line between its functions, its run on
+one line). ⚠ A set-down whose first reach stopped short and was tried again from
+further back is turned by the second reach's turn alone (2 of 105).

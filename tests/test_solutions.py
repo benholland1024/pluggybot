@@ -2703,7 +2703,7 @@ def test_the_shop_s_shelf_steps_back_for_its_candle_and_left_for_a_label(monkeyp
     moves ending false."""
     reads = {"stance.heading": 0.0, "spot.x": 0.0, "spot.y": 0.0, "spot.z": 1.0, "spot.nx": 1.0,
              "spot.ny": 0.0, "left.x": 0.0, "left.y": 0.0, "left.z": 0.0, "step.dx": 0.0,
-             "step.dy": 0.0, "pull.force": 6.0}
+             "step.dy": 0.0, "reach.turn": 0.0, "pull.force": 6.0}
     seen, asked, moved = {}, [], []
 
     def verb(name, args):

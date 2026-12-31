@@ -407,9 +407,13 @@ def test_the_far_reference_is_a_library_the_served_language_takes(monkeypatch):
     "#736's, a pick's unread tag stepping back and a label's ahead until it is read"
   from pluggybot.humanoid import body as hb
   assert solutions.FAR_UNREAD_BACK >= hb.STEP_SHORT_M, "a step back the walker takes, never one it may not"
+  for beside, at in hands_check.SET_DOWN_AIM:
+    assert shelf.count(at) == 1 and beside not in shelf.replace(at, ""), beside
+    shelf = shelf.replace(at, beside)  # ...the far shelf's set-down aimed beside its label, as it was flown (#837)
   before, now = hands_check.SIDE_BACK
   assert now in shelf and before not in shelf and "step(-0.08,0)" not in side
-  assert side.replace(before, now) in shelf, "#736's own side, without the step back it was never flown with (#837)"
+  assert side.endswith("\n\n") and side[:-1].replace(before, now) in shelf, \
+    "#736's own side but for its blank line, without the step back it was never flown with (#837)"
   ours = shelf[shelf.index("def one(lab,i):"):shelf.index("  side(my-0.87")]
   grip = 'gz=read("spot.z")-0.035*i;'
   assert ours.count(grip) == 1 and solutions.FAR_FRAME_UP > 0
@@ -421,7 +425,7 @@ def test_the_far_reference_is_a_library_the_served_language_takes(monkeypatch):
   assert one.startswith(ours.replace("def one(lab,i):", "def one(lab,i,bx,by):").replace(
     grip, f'gz=read("spot.z")-0.035*i+{solutions.FAR_FRAME_UP:g}*(1-i);').replace(
     carry, f"  if i>0:\n    if not step(-{solutions.FAR_OFF_CART:g},0):pass\n{carry}"))
-  rest = shelf[shelf.index("  near(tl,0.5,0.23-tz,0.08)\n"):shelf.index("  if i==0:\n    a=0")]
+  rest = shelf[shelf.index("  near(tl,0.5,0.23-tz,0.08)\n"):shelf.index("  if i<1:\n    a=0")]
   aim = "+tz;w=w+(0.19-w)"
   assert rest.count(aim) == 1 and solutions.FAR_ALONG[0] > solutions.FAR_ALONG[1] > 0
   for old, new in (('  if not reach("left",x-0.17-', '  hd=read("stance.heading")\n  if not reach("left",x-0.17-'),
