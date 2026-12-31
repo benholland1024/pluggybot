@@ -1784,12 +1784,15 @@ def _no_stack_env(monkeypatch):
 
 def test_the_stack_named_is_the_stack_built_and_unnamed_is_the_lidars(_no_stack_env):
   """`stack_for` (#837): none named is the LIDAR's stack on the LIDAR's
-  head; a head with no LIDAR named alone flies on its cameras, as
-  `build_pair` flies it; the cameras' senses alone keep the LIDAR's head."""
+  head; either one naming the cameras alone is the whole camera stack -- a
+  head with no LIDAR flies on its cameras, as `build_pair` flies it, and the
+  cameras' senses wear their own head; their mix with the LIDAR's head, an
+  instrument's, is had only by naming both."""
   serve = _load_serve()
   assert serve.stack_for(None, None) == ("lidar", "lidar")
   assert serve.stack_for(None, "cameras") == ("cameras", "cameras")
-  assert serve.stack_for("cameras", None) == ("cameras", "lidar")
+  assert serve.stack_for("cameras", None) == ("cameras", "cameras")
+  assert serve.stack_for("cameras", "lidar") == ("cameras", "lidar")
   assert serve.stack_for("cameras", "cameras") == ("cameras", "cameras")
   assert serve.stack_for("lidar", "lidar") == ("lidar", "lidar")
 
@@ -1839,16 +1842,17 @@ def test_the_served_stack_is_said_where_it_is_not_the_lidars_and_nowhere_else(
   assert pub.init_kwargs["model_name"] == "home_humanoid"
   line = next(s for s in capsys.readouterr().out.splitlines() if s.startswith("build:"))
   assert "senses" not in line and "head" not in line
-  # ...the cameras' senses on the LIDAR's head: its world and its scene today's
+  # ...the cameras' senses on the LIDAR's head, both said: its world and its scene today's
   life, pub, model = _serve_wiring(monkeypatch, ["--world", "home", "--free-run",
-                                                 "--sensors", "cameras"])
+                                                 "--sensors", "cameras", "--head", "lidar"])
   assert life.init_kwargs["body_kw"] == {"sensors": "cameras"} and head_of(model) == "lidar"
   assert pub.init_kwargs["build"]["sensors"] == "cameras" and "head" not in pub.init_kwargs["build"]
   assert pub.init_kwargs["model_name"] == "home_humanoid"
   line = next(s for s in capsys.readouterr().out.splitlines() if s.startswith("build:"))
   assert line.endswith(" / senses cameras")
-  # ...and the camera head, named by its variable alone
-  monkeypatch.setenv("PLUGGY_HEAD", "cameras")
+  # ...and the camera stack, of which a compose file names the senses alone
+  # (the head's line forgotten): the head comes with them
+  monkeypatch.setenv("PLUGGY_SENSORS", "cameras")
   life, pub, model = _serve_wiring(monkeypatch, ["--world", "home", "--free-run"])
   assert life.init_kwargs["body_kw"] == {"sensors": "cameras"} and head_of(model) == "cameras"
   assert {k: pub.init_kwargs["build"].get(k) for k in ("sensors", "head")} == \

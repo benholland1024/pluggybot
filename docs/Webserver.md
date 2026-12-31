@@ -227,9 +227,10 @@ arm the served world flies is `$PLUGGY_ARM` / `$PLUGGY_ORIGIN`:
 Evaluation.md §2). Which senses feed the robots and which head they wear is
 `$PLUGGY_SENSORS` / `$PLUGGY_HEAD` (`--sensors` / `--head`, #837), read by
 `serve.py` itself as `$PLUGGY_BODY` is: unset, the LIDAR's stack on the
-LIDAR's head, as served; a camera head named alone flies on its cameras,
-the cameras' senses alone keep the LIDAR's head, and a camera head fed by
-the LIDAR or a name nobody built is refused at start. The header's `build`
+LIDAR's head, as served; either one naming the cameras alone is the whole
+camera stack (the cameras' senses on the LIDAR's head are an instrument's mix,
+had only by naming both), and a camera head fed by the LIDAR or a name nobody
+built is refused at start. The header's `build`
 says `sensors` and `head` only off the LIDAR's, and under the camera head
 the stream names that head's scene (`home_humanoid_cameras_pair`, a fixture
 in `protocol/`), which the site draws only from a copy of its own. A save of the other stack restores as a

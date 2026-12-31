@@ -17796,8 +17796,9 @@ and, after a fall, by the placing window ("Placed again after a fall"); as
 it walks its place is the legs', so a long walk lays walls where a drifted
 belief saw them, and a plan those walls shut off doubts the old ones once
 (above). The camera head (`HumanoidSpec.head`) flies on "cameras" alone, and
-`serve.py --sensors/--head` builds either stack; with neither named it
-builds "lidar" on the LIDAR's head.
+`serve.py --sensors/--head` builds either stack: with neither named it
+builds "lidar" on the LIDAR's head, and either naming the cameras alone is the
+whole camera stack.
 
 ## The door its own map shuts (issue #837, lane C, C130-C137)
 

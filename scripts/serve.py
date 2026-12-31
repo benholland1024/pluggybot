@@ -110,14 +110,18 @@ SERVED_D435 = ("part", "datasheet", "datasheet-")
 def stack_for(sensors: str | None, head: str | None) -> tuple[str, str]:
   """The (senses, head) a served world builds, off what was named
   (`navigator.SENSORS`, `humanoid.model.HEADS`): none is the LIDAR's stack
-  on the LIDAR's head, and a head with no LIDAR named alone flies on its
-  cameras (`pair.build_pair`'s rule). ⚠ Refused, never resolved (ValueError):
-  a name nobody built -- a variable reaches here past argparse's choices --
-  and a camera head fed by the LIDAR."""
+  on the LIDAR's head, and EITHER NAME ALONE IS ITS WHOLE STACK: a head with
+  no LIDAR flies on its cameras (`pair.build_pair`'s rule), and the cameras'
+  senses wear their own head. ⚠ The cameras' senses on the LIDAR's head are an
+  instrument's mix, and take `--head lidar` said: were it what the senses alone
+  build, a deploy that left `$PLUGGY_HEAD` out would serve robots nobody
+  judged, and only the end of the `build:` line would tell. ⚠ Refused, never
+  resolved (ValueError): a name nobody built -- a variable reaches here past
+  argparse's choices -- and a camera head fed by the LIDAR."""
   for kind, name, names in (("--sensors", sensors, SENSORS), ("--head", head, HEADS)):
     if name is not None and name not in names:
       raise ValueError(f"{kind} {name!r} is not built: one of {', '.join(names)}")
-  head = head or "lidar"
+  head = head or ("cameras" if sensors == "cameras" else "lidar")
   sensors = sensors or ("lidar" if head == "lidar" else "cameras")
   if head != "lidar" and sensors == "lidar":
     raise ValueError(f"--sensors lidar contradicts --head {head}: that head has no "
@@ -209,7 +213,8 @@ def serve(watchdog: "vitals.Watchdog") -> str | None:
                       help="which head the robots wear (#837): the LIDAR's, or "
                            "two colour cameras in its place (which flies on "
                            "the cameras' senses; --sensors lidar beside it is "
-                           "refused). Default $PLUGGY_HEAD, then lidar")
+                           "refused). Default $PLUGGY_HEAD, then the "
+                           "cameras' under --sensors cameras, else lidar")
   parser.add_argument("--d435", choices=SERVED_D435,
                       default=os.environ.get(D435_ENV) or None,
                       help="the error the robots' depth cameras are simulated "
