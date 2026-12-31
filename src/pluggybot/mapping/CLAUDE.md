@@ -214,6 +214,18 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   `_layer_step` ahead of `_fold_low` and `_fold_map`): it turns the belief's
   heading and never its place (`facehold.py`'s, below). Under the LIDAR
   `HumanoidMission.walls` is None and nothing of it runs.
+- ⚠ **And once a second as it stands, a hand at work or not** (D50, lane D;
+  `_hold_step`, `stands=True`; SimNotes, "The heading held while it stands"),
+  on the frame the place hold reads, never one a booked look took: without it
+  the gyro's offset ran a working stand 12 deg off. ⚠ A turn the offset
+  explains (`_ran_on`: `imu.BIAS_MAX` times the time since the heading was put
+  right, `WallHeading.right_t`, or a step was asked, `RAN_ON_MAX_RAD` 1 deg at
+  most) is a DRIFT TAKEN BACK (`odo.take_back`, into `odo.offset`), never a
+  correction: ⚠ what is counted in `odo.corrected` is summed by every near
+  memory, which empties at 3 deg of it in small turns as in one. A larger one
+  is a correction, counted. ⚠ Such a look opens no doubt (`see(doubting=)`: a
+  door's leaf stood before for three seconds would turn the belief), and with
+  no wall in view nothing moves: no drift is guessed.
 - ⚠ **It rests on an ASSUMPTION: a building's walls are square to each
   other** (every wall of the served house is, `home/world.py` `_wall_run`, so
   this world cannot refute it). A face off the axes is refused (`off_axis`,
@@ -283,7 +295,7 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   belief. ⚠ Never by its middle: a counter's front beside the robot was
   refused for 48 s of a pull, and nothing held the belief. ⚠ A
   face is known by the hold's own heading (`FaceHold.yaw`), never the
-  belief's, which nothing turns while a hand works (12 deg off in four
+  belief's, which runs on wherever no wall is taken (12 deg off in four
   minutes). ⚠ A step asked, a fall, a place put right by anything else and a
   plug in its port drop the faces: plugged in, its dock and its unplug read
   the creep by the station. ⚠ What reads a move of the belief as a step of

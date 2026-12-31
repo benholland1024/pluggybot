@@ -1,0 +1,208 @@
+"""With no LIDAR the walls hold a robot's HEADING while it stands, as they do
+where a step is booked (#837, lane D; `HumanoidMission._walls_turn` at
+`_hold_step`'s look): its gyro's offset ran on for as long as a hand worked,
+12 deg off in four minutes, and the first look booked after it turned the
+belief back in one jump, which emptied its floor's memory. One body on a bare
+floor, a made-up frame put where the near field leaves one, its gyro's run-on
+put into its heading by hand. docs/SimNotes.md, "The heading held while it
+stands", has the story."""
+
+import json
+import math
+from types import SimpleNamespace as NS
+
+import numpy as np
+import pytest
+
+from pluggybot.humanoid import mission as ms
+from pluggybot.mapping import walls as W
+from pluggybot.perception import imu
+from pluggybot.perception.depth import DepthFrame
+from test_wall_heading import _body, _frame
+
+#: A wall a metre ahead, square to the room; one 3 deg off it; and no wall.
+WALL = _frame(segments=(((1.0, -1.2), (1.0, 1.2)),), noise=0.0)
+ASKEW = _frame(segments=(((1.0 - 1.2 * math.sin(math.radians(3.0)), -1.2), (1.0 + 1.2 * math.sin(math.radians(3.0)), 1.2)),), noise=0.0)
+NONE = _frame(segments=(), noise=0.0)
+
+
+@pytest.fixture(scope="module")
+def cams():
+  return _body("cameras")
+
+
+@pytest.fixture
+def stood(cams):
+  """`cams` at (0, 0) facing 0 along the room's axes, which its walls have
+  taught, its last step asked and its heading last known at 9 s; and `look(t,
+  points, ran)`: a frame of these taken at `t`, its gyro having turned the
+  belief `ran` deg since the last, and the body's next step: how far off its
+  heading is after it, deg."""
+  mi = cams.mission
+  was = float(mi.data.time)
+  cams.start_at(0.0, 0.0, 0.0)
+  mi.odo.corrected[:] = 0.0
+  mi.last_motion_t, mi.placing = 9.0, None
+  mi.face_hold.restore_kept(None)
+  mi.taken_back = dict(ms.NOTHING_TAKEN)
+  mi.walls.restore_kept(W.WallHeading().kept_state())
+  mi.walls.known(9.0, 0.0)
+  mi.walls.P[0, 0], mi.walls.taught = 1e-8, True
+
+  def look(t, points=WALL, ran=0.0):
+    mi.odo.offset += math.radians(ran)
+    mi._frame = DepthFrame(z=np.zeros((1, 1)), points=points, self_fraction=0.0)
+    mi._frame_t = float(t)
+    mi.data.time = t + 0.002
+    mi._hold_step()
+    return math.degrees(mi.pose[2])
+  yield NS(body=cams, mi=mi, walls=mi.walls, look=look,
+           corrected=lambda: math.degrees(float(mi.odo.corrected[2])))
+  mi.data.time, mi._frame, mi._frame_t, mi._frame_used_t = was, None, -math.inf, -math.inf
+
+
+def test_its_walls_hold_its_heading_as_it_stands_and_its_near_memories_stay(stood):
+  """50 s of a hand's work, no step booked, the gyro running on by 0.08 deg/s,
+  4 deg in all. ⚠ The memories forget on the SUM of what corrections moved
+  the belief by since they last folded: taken back a little every second and
+  summed, the drift emptied them as the one jump did."""
+  mi = stood.mi
+  low = np.array([[0.5, 0.0, 0.2]] * 40)
+  mi.knee.forget()
+  mi.knee.fold(low, 9.0, mi.pose, mi.odo.corrected)
+  assert len(mi.knee.near(mi.pose, mi.odo.corrected))
+  off = [stood.look(10.0 + k, ran=0.08) for k in range(50)]
+  assert max(map(abs, off)) < 0.2
+  assert stood.corrected() == pytest.approx(0.0, abs=0.1)
+  assert len(mi.knee.near(mi.pose, mi.odo.corrected)), "what it knew of its knees' room is kept"
+  told = stood.body.face_held
+  assert told["turns"] >= 45 and told["deg"] == pytest.approx(-4.0, abs=0.2) and told["mostDeg"] <= 0.1
+
+
+def test_with_no_wall_in_view_nothing_turns_it(stood):
+  """...whatever its walls' filter believes of its gyro: sure of an offset
+  0.015 deg/s wrong, a rule that took the filter's word turned a true belief
+  3.8 deg in 250 s."""
+  stood.walls.x[2], stood.walls.P[2, 2] = math.radians(0.015), math.radians(0.001) ** 2
+  for k in range(250):
+    assert stood.look(10.0 + k, NONE) == 0.0
+  assert stood.walls.counts == {"no_face": 250} and stood.body.face_held == {}
+
+
+def test_a_frame_a_booked_look_has_read_is_not_read_again(stood):
+  stood.mi._frame_used_t = 10.0
+  assert stood.look(10.0, ran=0.05) == pytest.approx(0.05) and stood.walls.counts == {}
+  assert abs(stood.look(11.0)) < 0.05 and stood.walls.counts == {"turned": 1}
+
+
+@pytest.mark.parametrize("no_stand", [
+  lambda s, mp: setattr(s.mi, "last_motion_t", 9.8), lambda s, mp: mp.setattr(s.mi, "maps", lambda: False),
+  lambda s, mp: mp.setattr(s.mi, "placing", object()), lambda s, mp: mp.setattr(s.mi, "plugged_in", lambda: True)],
+  ids=["a step asked", "off its feet", "being placed", "plugged in"])
+def test_only_as_it_stands(stood, monkeypatch, no_stand):
+  no_stand(stood, monkeypatch)
+  assert stood.look(10.0, ran=0.05) == pytest.approx(0.05) and stood.walls.counts == {}
+
+
+@pytest.mark.parametrize("right, stepped, want", [
+  (18.0, 9.0, 0.2), (9.0, 18.0, 0.2), (18.0, 17.0, 0.2), (-math.inf, 17.0, 0.3), (12.0, 9.0, 0.8), (9.0, 5.0, 1.0),
+  (-500.0, -500.0, 1.0)])
+def test_how_far_its_gyro_can_have_run_on(stood, right, stepped, want):
+  """...since a wall or a word from outside put its heading right, or it was
+  asked a step: twice the offset the sheet leaves, never more than a degree --
+  what its memories laid over a longer gap may lie further round than that."""
+  assert math.degrees(imu.BIAS_MAX) == pytest.approx(0.1)
+  stood.walls.right_t, stood.mi.last_motion_t, stood.mi._frame_t = right, stepped, 20.0
+  assert math.degrees(stood.mi._ran_on()) == pytest.approx(want)
+
+
+@pytest.mark.parametrize("ran, gap, counted", [(0.6, 1.0, True), (0.6, 8.0, False), (1.4, 30.0, True)],
+                         ids=["more than a second's", "eight seconds'", "over a degree"])
+def test_a_turn_its_gyro_cannot_have_run_on_by_is_a_correction(stood, ran, gap, counted):
+  """...summed, and its memories hear of it, as a booked look's always is."""
+  stood.look(10.0)
+  before = stood.corrected()
+  left = stood.look(10.0 + gap, ran=ran)
+  assert 0.1 < ran - left <= ran + 0.01
+  told = stood.body.face_held
+  if counted:
+    assert stood.corrected() - before == pytest.approx(left - ran, abs=1e-6)
+    assert told["corrected"] == 1 and told["mostDeg"] < 0.01
+  else:
+    assert stood.corrected() == before
+    assert told["corrected"] == 0 and told["mostDeg"] == pytest.approx(ran - left, abs=0.01)
+
+
+def test_a_booked_looks_turn_is_a_correction_however_small(stood):
+  stood.mi.odo.offset += math.radians(0.05)
+  stood.mi._frame_t = 10.0
+  seen = stood.mi._walls_turn(WALL)
+  assert seen.why == "turned" and stood.corrected() == pytest.approx(math.degrees(seen.turn)) != 0.0
+  assert stood.body.face_held == {}, "and none of a stand's own"
+
+
+def test_a_look_at_a_hands_work_opens_no_doubt(stood):
+  """One face 3 deg askew all there is to see for half a minute: a booked
+  look's walls doubt their axes after three seconds of it, and take it."""
+  for k in range(30):
+    assert stood.look(10.0 + k, ASKEW) == 0.0
+  assert stood.walls.counts == {"off_axis": 30} and stood.walls.doubts == []
+  for k in range(30):
+    stood.mi._frame_t = 41.0 + 0.2 * k
+    stood.mi._walls_turn(ASKEW)
+  assert abs(math.degrees(stood.mi.pose[2])) > 1.0
+
+
+def test_the_pelvis_the_drift_swung_round_its_planted_corner_swings_back(stood):
+  """Its legs' reckoning lays its planted corner through the heading as
+  believed: 5 deg of drift moved the pelvis a centimetre round it."""
+  mi = stood.mi
+  q, _, tau = mi.stand.joints.read(mi.data)
+
+  def tick():
+    mi.odo.step(q, mi.stand.trunk.gravity(), tau)
+    return np.array(mi.pose[:2])
+  tick()
+  at = tick()
+  mi.odo.offset += math.radians(5.0)
+  assert np.hypot(*(tick() - at)) > 0.005
+  mi.odo.take_back(math.radians(-5.0))
+  assert np.hypot(*(tick() - at)) < 1e-6 and stood.corrected() == 0.0
+
+
+@pytest.mark.parametrize("word, t", [
+  (lambda wh: wh.known(30.0, 0.1), 30.0), (lambda wh: wh.fixed(31.0, 0.1, 0.11), 31.0),
+  (lambda wh: wh.fixed(31.0, 0.1, 0.9), 31.0), (lambda wh: wh.see(W.faces(WALL), 0.001, 32.0), 32.0),
+  (lambda wh: wh.see(W.faces(ASKEW), 0.0, 32.0), 9.0), (lambda wh: wh.see(W.faces(NONE), 0.0, 32.0), 9.0)],
+  ids=["known", "a fix", "a fix that forgets the axes", "a wall taken", "a wall refused", "no wall"])
+def test_when_a_heading_was_last_put_right(word, t):
+  wh = W.WallHeading()
+  wh.known(9.0, 0.0)
+  wh.P[0, 0], wh.taught = 1e-8, True
+  word(wh)
+  assert wh.right_t == t
+
+
+def test_it_rides_a_save_and_the_look_after_it_is_the_same(stood):
+  """...a wall taken a second ago saved with it, or half a degree would be
+  read as the gyro's since the last step."""
+  for k in range(4):
+    stood.look(10.0 + k, ran=0.05)
+  state, arrays = stood.mi.kept_state()
+  state = json.loads(json.dumps(state))
+
+  def on():
+    off = [stood.look(14.0, ran=0.5), stood.look(15.0, ran=0.05)]
+    return off, stood.corrected(), stood.body.face_held, stood.walls.right_t
+  want = on()
+  assert want[2]["corrected"] and want[2]["turns"] == 6 - want[2]["corrected"]
+  stood.mi.restore_kept(state, arrays)
+  assert on() == want
+  # ...a save from before it: nothing taken back yet
+  del state["takenBack"], state["wallHeading"]["rightT"]
+  stood.mi.restore_kept(state, arrays)
+  assert stood.mi.taken_back == ms.NOTHING_TAKEN and stood.walls.right_t == -math.inf
+
+
+def test_the_lidars_save_says_nothing_of_it():
+  assert "takenBack" not in _body("lidar").mission.kept_state()[0]

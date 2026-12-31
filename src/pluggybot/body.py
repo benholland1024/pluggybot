@@ -1193,8 +1193,12 @@ class Body(abc.ABC):
   trunk_waits: list
   #: What the faces that hold its place while it stands moved its belief by,
   #: with no LIDAR (`mapping.facehold`): {times, cm: in all, mostCm: the most
-  #: a face said it was off by}, {} where they never moved it. A record, for
-  #: rows (`faceHeld`): no robot is told it.
+  #: a face said it was off by}, and what the walls among them turned its
+  #: heading by as it stood (`HumanoidMission._walls_turn`): {turns: how often
+  #: they took back what its gyro ran on by, deg: how much in all, mostDeg: the
+  #: most at once, corrected: how often they turned it further than that}; {}
+  #: where neither did anything. A record, for rows (`faceHeld`): no robot is
+  #: told it.
   face_held: dict
   #: Every move of an empty hand ended because the body stood on its toes
   #: (`humanoid.reach.TOES_ROOM_M`), in the order they came: each {t, side,

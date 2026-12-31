@@ -68,8 +68,8 @@ class FaceHold:
     #: The heading that has them stand as they were first seen: the belief's
     #: as the first was, run on by the gyro alone (`gyro`, as last read) and
     #: turned a `SHARE` a look to the face held longest. ⚠ Never the
-    #: belief's: nothing turns that while a hand works, and it ran 11.7 deg
-    #: off in a pull of four minutes, to be turned back at once after it.
+    #: belief's: where no wall is taken nothing turns that, and it ran 11.7
+    #: deg off in a pull of four minutes.
     self.yaw = self.gyro = 0.0
     #: The stand they are of: what must not change while it lasts (`of`).
     self.stand: tuple[float, ...] | None = None
