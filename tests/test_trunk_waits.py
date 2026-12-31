@@ -379,7 +379,7 @@ def test_the_waits_are_in_the_rows_both_flyers_write(monkeypatch, tmp_path):
                       eased_arrivals=[],
                       rise_stops=[], solves_again=[],
                       half_turns={"kept": 1}, full_outs={"ways": 2},
-                      places_carried={}, moves_carried={})):
+                      places_carried={}, moves_carried={}, face_held={})):
       pass
     return {}
   monkeypatch.setattr(hc, "skill", lambda job, out, k: lambda body: iter(()))
