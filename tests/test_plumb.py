@@ -2,8 +2,9 @@
 upright tag's turn"): the corners of a tag hung plumb, projected here through
 the served lens, and the level a robot reads wrong as it walks. Each limit is
 pinned by the looks that come out wrong without it; nothing is rendered or
-flown. (That a look uses it, and by whose level, is `test_humanoid_places.py`'s;
-that every place's tag hangs plumb is `test_places.py`'s.)"""
+flown. (That a look uses it, by whose level, and hands it the detector's corners
+and lens as it wants them, is `test_humanoid_places.py`'s; that every place's tag
+hangs plumb is `test_places.py`'s.)"""
 
 import itertools
 import math
@@ -17,8 +18,10 @@ from pluggybot.perception import plumb
 LENS = (962.86, 962.86, 640.0, 360.0)
 EYE = np.array([0.0, 0.0, 1.3])
 SIDE = 0.08
-#: What a walk reads its level wrong by, at its worse end, rad.
+#: What a walk reads its level wrong by, at its worse end, rad, and what the
+#: detector reads each corner wrong by, px.
 WALK = math.radians(1.5)
+READ = 0.25
 
 
 def _about(axis, a) -> np.ndarray:
@@ -87,15 +90,22 @@ def test_a_look_the_detector_turned_wrong_gives_the_true_turn(name, corners, cam
 
 
 def test_a_level_read_wrong_on_a_walk_never_gives_a_wrong_turn():
-  """A walking robot's level is a degree or two off, and a tag near the eye's
-  height, seen nearly square-on, shows its turn only by that level: such a look
-  gives no turn, and never a confident wrong one. With the level taken as exact
-  the worst of these is 9 deg off, and 39 with no limit on the misfit."""
-  taken = [(px, below, off, tipped, _off(got, turn))
+  """A walking robot's level is a degree or two off, and each corner it reads a
+  quarter of a pixel (one draw, kept). A tag near the eye's height seen nearly
+  square-on shows its turn by little more than that: most such looks give no
+  turn, and none here gives one 7 deg off. Each limit keeps one out: with the
+  level taken as exact a turn comes out 90 deg off; with another turn let come
+  within 2 of the best, 130; with a doubt of 8 deg let through, 29; with the
+  corners trusted to 0.15 px, 130; with the range taken off the first turn
+  tried, 18."""
+  rng = np.random.default_rng(1)
+  taken = [(px, below, off, tipped, got, _off(got, turn))
            for px, below, off in LOOKS for tipped in LEVELS
            for corners, turn in [_look(px, below, off)]
-           for got in [plumb.plumb_turn(corners, LENS, _believed(tipped))] if got is not None]
+           for got in [plumb.plumb_turn(corners + rng.normal(0, READ, (4, 2)), LENS,
+                                        _believed(tipped))] if got is not None]
   assert max(t[-1] for t in taken) < 7.0, max(taken, key=lambda t: t[-1])
+  assert all(abs(t[-2]) <= math.pi for t in taken), "a turn is told from -pi to pi"
   assert len(taken) > 0.5 * len(LOOKS) * len(LEVELS), "it settles most looks, or it is no use"
 
 
@@ -117,6 +127,13 @@ def test_a_look_two_turns_fit_settles_nothing():
   for off in np.radians((-35, -25, 25, 35)):
     corners, _ = _look(12, 0.05, off)
     assert plumb.plumb_turn(corners, LENS, _camera()) is None, off
+
+
+def test_a_tag_seen_all_but_edge_on_settles_nothing():
+  """89.5 deg off its face the misfit still falls at the last turn tried: it
+  has no dip, so the look gives no turn, and raises nothing in the step."""
+  corners, _ = _look(60, 0.3, math.radians(89.5))
+  assert plumb.plumb_turn(corners, LENS, _camera()) is None
 
 
 def test_a_turn_it_could_not_tell_to_a_few_degrees_is_not_taken():

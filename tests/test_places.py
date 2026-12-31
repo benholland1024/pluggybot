@@ -18,6 +18,7 @@ A search across the house is flown by `scripts/solve.py --feature drawer`;
 no flight of one is in the suite.
 """
 
+import copy
 import json
 import math
 import re
@@ -29,6 +30,8 @@ import pytest
 from pluggybot import tick
 from pluggybot.activity import cage
 from pluggybot.economy.ledger import Ledger
+from pluggybot.economy.tasks import KINDS
+from pluggybot.home import jobs
 from pluggybot.home import places as addresses
 from pluggybot.home import world as home
 from pluggybot.humanoid import places as lp
@@ -41,7 +44,8 @@ from pluggybot.mapping.places import Fixture, Places
 from pluggybot.mind import overseer as ov
 from pluggybot.procedure import steps as st
 from pluggybot.home.areas import area_ids
-from pluggybot.perception.tags import BLOCK_TAG_IDS, BOARD_TAG_IDS, MASS_TAG_IDS, PLATE_TAG_IDS
+from pluggybot.perception.tags import (BLOCK_TAG_IDS, BOARD_TAG_IDS, LABEL_TAG_IDS,
+                                       MASS_TAG_IDS, PLACE_TAG_IDS, PLATE_TAG_IDS)
 from test_body import stub_life  # noqa: I001 -- tests/ is on sys.path
 
 SHOCK, FEED, TOY = (cage.PLATE_TAGS[n] for n in ("shock", "feed", "toy"))
@@ -162,7 +166,8 @@ def test_a_true_death_forgets_the_places_and_a_restart_keeps_them():
   state = json.loads(json.dumps(p.kept_state()))           # rides a JSON file
   q = _row()
   q.restore_kept(state + [{"tag": 99, "x": 0, "y": 0, "seenT": 0, "firstT": 0}])
-  assert [(r.tag, r.x, r.y, r.tag_facing) for r in q] == [(FEED, sx, sy, SOUTH)]
+  # ...and how many looks settled its turn: at none, the next would count whole
+  assert [(r.tag, r.x, r.y, r.tag_facing, r.facings) for r in q] == [(FEED, sx, sy, SOUTH, 1)]
   p.forget()
   assert len(p) == 0 and p.expected(FEED) is None
 
@@ -193,19 +198,35 @@ def world():
 def test_every_places_tag_hangs_plumb_and_on_nothing_that_can_tip(world):
   """A look solves a place's tag UPRIGHT (`perception.plumb`), so each of them
   is: the signs, the counter's row, the card, the shelf's labels, the rack's
-  and the checkout's. One put up leaning, or on a thing with a joint, would get
-  a confident wrong turn off some looks."""
-  m, d = world, mujoco.MjData(world)
-  mujoco.mj_kinematics(m, d)
+  and the checkout's, as the house stands and as each job sets its things out.
+  One put up leaning, or on a thing with a joint, would get a confident wrong
+  turn off some looks."""
+  m = copy.deepcopy(world)                                 # a set-out writes into its model
+  d = mujoco.MjData(m)
   ids, _ = lp.place_tags(m)
-  for tag in ids:
-    plates = np.flatnonzero(m.geom_matid == m.material(f"tagmat{tag}").id)
-    assert len(plates), tag
-    for g in plates:
-      ups = np.abs(d.geom_xmat[g].reshape(3, 3)[2])        # how upright each of its axes is
-      thin = int(np.argmin(m.geom_size[g]))
-      assert ups[thin] < 1e-6 and max(np.delete(ups, thin)) > 1 - 1e-6, (tag, ups)
-      assert m.body_weldid[m.geom_bodyid[g]] == 0, tag
+
+  def out() -> set:
+    """Every one of them read upright and on no joint; those over the floor."""
+    mujoco.mj_kinematics(m, d)
+    over = set()
+    for tag in ids:
+      plates = np.flatnonzero(m.geom_matid == m.material(f"tagmat{tag}").id)
+      assert len(plates), tag
+      for g in plates:
+        ups = np.abs(d.geom_xmat[g].reshape(3, 3)[2])      # how upright each of its axes is
+        thin = int(np.argmin(m.geom_size[g]))
+        assert ups[thin] < 1e-6 and max(np.delete(ups, thin)) > 1 - 1e-6, (tag, ups)
+        assert m.body_weldid[m.geom_bodyid[g]] == 0, tag
+        if d.geom_xpos[g][2] > 0:
+          over.add(tag)
+    return over
+  stand = out()
+  assert set(ids) - stand == {*PLACE_TAG_IDS, *LABEL_TAG_IDS}, "those put away between their jobs"
+  for target, of in jobs.targets().items():
+    for kind in (k for k, spec in KINDS.items() if spec.target_kind == of):
+      jobs.area_of(target).set_out(m, d, target, 3, kind=kind)
+      stand |= out()
+  assert stand == set(ids), "every one read where a robot sees it"
 
 
 def test_the_signs_stand_where_the_rows_drawing_says_and_only_with_its_robots(world):
