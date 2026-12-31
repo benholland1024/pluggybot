@@ -294,6 +294,14 @@ class StanceOdometry:
       # as a move
       self._laid += turn
 
+  def take_back(self, turn: float) -> None:
+    """Its heading turned back, `turn` rad, by what its gyro ran on by while
+    it stood (`HumanoidMission._walls_turn`): as the heading hold's share, no
+    correction from outside (`corrected`), and the held corner's frame not
+    told (`_laid`) -- the pelvis the drift swung round that corner swings
+    back with it."""
+    self.offset += turn
+
   def _soles(self, q: np.ndarray, gravity_b: np.ndarray) -> np.ndarray:
     """Each sole's bottom middle relative to the pelvis, in the pelvis's
     level frame (x along its heading, z up), m; and, kept for `step`, its

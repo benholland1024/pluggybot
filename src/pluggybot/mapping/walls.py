@@ -409,6 +409,9 @@ class WallHeading:
     #: The heading after the last frame's turn, and when, (rad, s): the
     #: gyro's turn and time since are what the model carries.
     self.last: tuple[float, float] | None = None
+    #: When the heading was last put right, by a wall taken or a word from
+    #: outside, s: what the belief is off by since is what the gyro ran on.
+    self.right_t = -math.inf
     #: Whether a wall has taught the axes yet.
     self.taught = False
     #: Every verdict, counted.
@@ -439,7 +442,7 @@ class WallHeading:
     self.P[1, :] = 0.0
     self.P[:, 1] = 0.0
     self.P[1, 1] = sd * sd
-    self.known_t = float(t)
+    self.known_t = self.right_t = float(t)
     self.last = (float(heading), float(t))
     self.doubts = []                      # ...doubted against what it no longer predicts
 
@@ -477,7 +480,7 @@ class WallHeading:
     # ...and the belief moved to `after`: its error moves with it
     self.x[1] -= z
     self.x[0] = wrap_quarter(self.x[0])
-    self.known_t = float(t)
+    self.known_t = self.right_t = float(t)
     self.last = (float(after), float(t))
     self.doubts = []
     return True
@@ -541,11 +544,14 @@ class WallHeading:
     sd = math.sqrt(max(var, 0.0))
     return min(max(3.0 * sd, GATE_MIN_RAD), GATE_MAX_RAD)
 
-  def see(self, f: Faces, heading: float, t: float, at: tuple[float, float] | None = None) -> Seen:
+  def see(self, f: Faces, heading: float, t: float, at: tuple[float, float] | None = None,
+          doubting: bool = True) -> Seen:
     """One levelled frame's faces (`faces`), the believed heading and the
     time: the turn to believe and why. `at`: where the robot believes it
     stands, m, for what it learns of its camera (None: a new place each
-    frame)."""
+    frame). `doubting`: whether its refusals may open the doubt (`_doubt`);
+    a look at a hand's work may not (`HumanoidMission._hold_step`), where
+    one slanted face can be all there is to see for minutes."""
     found = runs(f)
     unit = len(self.x) > 4
     share = RUN_FRAMES if unit else 1.0
@@ -624,7 +630,7 @@ class WallHeading:
     verdicts = tuple(verdicts)
     if not took:
       why = next((w for w in REFUSALS if w in verdicts), "no_face")
-      if why == "off_axis" and not cand:
+      if why == "off_axis" and not cand and doubting:
         self._doubt(t, wide)
       elif why == "disagree":
         self.doubts = []
@@ -636,6 +642,7 @@ class WallHeading:
     # ...the error turned out of the belief, and out of the model with it
     self.x[1] = 0.0
     self.last = (heading - err, t)
+    self.right_t = float(t)
     return self._said(Seen("turned", -err, err, gate, verdicts, took))
 
   def _doubt(self, t: float, ys: list[float]) -> None:
@@ -686,6 +693,7 @@ class WallHeading:
   def kept_state(self) -> dict:
     return {"x": self.x.tolist(), "P": self.P.tolist(), "knownT": self.known_t,
             "last": None if self.last is None else list(self.last), "taught": self.taught,
+            "rightT": self.right_t,
             "counts": dict(self.counts), "doubts": [list(d) for d in self.doubts],
             "holdBias": self.hold_bias,
             **({} if len(self.x) < 5 else {"unitAt": None if self.unit_at is None else list(self.unit_at)})}
@@ -701,6 +709,7 @@ class WallHeading:
     self.known_t = state.get("knownT")
     last = state.get("last")
     self.last = None if last is None else (float(last[0]), float(last[1]))
+    self.right_t = float(state.get("rightT", fresh.right_t))
     self.taught = bool(state.get("taught", False))
     self.counts = dict(state.get("counts", {}))
     self.doubts = [(float(d[0]), float(d[1])) for d in state.get("doubts", [])]

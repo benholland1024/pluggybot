@@ -63,7 +63,7 @@ from pluggybot.mapping import facehold, occupancy_grid, optimistic, placing, wal
 from pluggybot.mapping.frontier import FREE_THRESH, OCC_THRESH
 from pluggybot.mapping.occupancy_grid import GRAZE_M
 from pluggybot.navigator import Navigator
-from pluggybot.perception import depth, eye_frames
+from pluggybot.perception import depth, eye_frames, imu
 from pluggybot.perception.depth import UNCULLED, DepthCamera, DepthFrame, DepthPicture
 from pluggybot.perception.lidar import LIDAR_PERIOD, OVER_Z, Lidar, Scan
 from pluggybot.perception.mount import site_mount
@@ -443,6 +443,13 @@ JUDGE_KEPT = 36_000
 #: belief event (#837, cameras only): every frame's would be five rows a
 #: second, and the gyro's offset alone turns it a degree in 20-60 s.
 WALLS_TOLD_RAD = math.radians(1.0)
+#: What its gyro ran on by, taken back by a look as it stands
+#: (`HumanoidMission._ran_on`), is no correction up to this at once, rad: past
+#: it, 10 s and more with no wall in view, what its near memories laid
+#: meanwhile may lie too far round to be kept.
+RAN_ON_MAX_RAD = math.radians(1.0)
+#: What a flight's row says of it (`HumanoidMission.taken_back`), at first.
+NOTHING_TAKEN = {"turns": 0, "rad": 0.0, "mostRad": 0.0, "corrected": 0}
 
 
 #: What each policy's driver carries between its policy steps, beside its
@@ -1479,6 +1486,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: ...and the faces that hold its PLACE while it stands
     #: (`facehold.FaceHold`, `_hold_step`)
     self.face_hold = facehold.FaceHold() if sensors != "lidar" else None
+    #: ...and what those looks' walls turned its HEADING by (`_walls_turn`),
+    #: for a flight's row (`face_held`): how many took back what its gyro ran
+    #: on by, how much in all and the most at once, rad; how many corrected it
+    self.taken_back = dict(NOTHING_TAKEN)
     #: ...and up from a fall, its D435's frames fitted to the map the fall
     #: left before any is laid in (`mapping.placing`, `_open_placing`): the
     #: window, while one is open; what its IMU read as the fall was counted
@@ -2723,6 +2734,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       kept["wallHeading"] = self.walls.kept_state()
       # ...and the faces its place is held by as it stands
       kept["faceHold"] = self.face_hold.kept_state()
+      kept["takenBack"] = dict(self.taken_back)
       # ...and the share its camera reads long or short by its floor
       if self.floor_share is not None:
         kept["floorShare"] = self.floor_share.kept_state()
@@ -2848,6 +2860,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       self.walls.restore_kept(state.get("wallHeading", walls.WallHeading().kept_state()))
       # ...a save from before its place was held: no face held yet
       self.face_hold.restore_kept(state.get("faceHold"))
+      self.taken_back = {**NOTHING_TAKEN, **state.get("takenBack", {})}
       # ...one from before its floor's share: learnt afresh
       if self.floor_share is not None:
         self.floor_share.restore_kept(state.get("floorShare"))
@@ -3403,7 +3416,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     faces its D435 sees (`mapping.facehold`): planted feet creep under a
     hand's pull, and no leg counts it. Through a pull, a reach and a hand's
     move too, bowed or upright, where no step is booked and no other look
-    reads a frame; a robot at rest stands, and is held as one.
+    reads a frame; a robot at rest stands, and is held as one. And its
+    heading, by the walls in the same frame (`_walls_turn`), where no booked
+    look has read it: the gyro's offset ran a belief 12 deg off in a chest's
+    four minutes, to be turned back at once after them.
 
     ⚠ It takes no frame and draws no noise: it reads the one the near field
     or a booked look took in the step before this one, or none -- so a flight
@@ -3430,8 +3446,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     if self._frame is None or t - self._frame_t > facehold.FRAME_S or self._frame_t < hold.next_t:
       return
     hold.next_t = float(self._frame_t) + facehold.LOOK_S
-    drop = self._held_drop(HELD_LOW_M)
-    found = walls.runs(self._faces(_held_out(self._frame.points, drop)))
+    points = _held_out(self._frame.points, self._held_drop(HELD_LOW_M))
+    if self._frame_t != self._frame_used_t:
+      self._walls_turn(points, stands=True)
+    found = walls.runs(self._faces(points))
     x, y, th = self.pose
     dx, dy = hold.see([r for r in found if walls.judge(r, None) == "wall"], (x, y, th),
                       th - float(self.odo.corrected[2]))
@@ -3446,22 +3464,48 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
 
   @property
   def face_held(self) -> dict:
-    return {} if self.face_hold is None else self.face_hold.told()
+    if self.face_hold is None:
+      return {}
+    r = self.taken_back
+    return {**self.face_hold.told(), **({} if not r["turns"] + r["corrected"] else {
+      "turns": r["turns"], "deg": round(math.degrees(r["rad"]), 2),
+      "mostDeg": round(math.degrees(r["mostRad"]), 2), "corrected": r["corrected"]})}
 
-  def _walls_turn(self, points: np.ndarray) -> walls.Seen:
+  def _ran_on(self) -> float:
+    """The most its gyro can have turned the belief by since a wall, a word
+    from outside or a step asked last put its heading right or moved it, rad:
+    twice the offset its sheet leaves (`imu.BIAS_MAX`), and never more than
+    `RAN_ON_MAX_RAD`."""
+    since = float(self._frame_t) - max(self.walls.right_t, float(self.last_motion_t))
+    return min(imu.BIAS_MAX * since, RAN_ON_MAX_RAD)
+
+  def _walls_turn(self, points: np.ndarray, stands: bool = False) -> walls.Seen:
     """With no LIDAR (#837), a level frame's walls turn the belief's
     heading (`walls.WallHeading`) BEFORE its points are laid: the heading
     only, the place left where the legs put it. Judged against its
     camera's own noise, seen from its eye over the floor (its pelvis's
     height off its legs, as `_levelled`); a turn of `WALLS_TOLD_RAD` or
     more is a belief event (a `drift` row), its verdicts the samples'
-    `matched` (`HumanoidBody.match_counts`)."""
+    `matched` (`HumanoidBody.match_counts`).
+
+    `stands`: a look as it stands (`_hold_step`), whose turn is no correction
+    where its gyro alone can have run on so far (`_ran_on`): it is taken back
+    (`StanceOdometry.take_back`), ⚠ never summed into `odo.corrected`, by
+    whose SUM since their last fold the near memories forget -- a tenth of a
+    degree a second, right every time, emptied them at a stand's end as the
+    one jump it saved them from. Nor does it open the walls' doubt."""
     x, y, th = self.pose
     self.walls.held(self.odo.hold.bias)
     axis = None if self.walls.unit_bias is None else self._eye_axis()[1]
-    seen = self.walls.see(self._faces(points, axis), th, float(self._frame_t), (x, y))
-    if seen.turn:
+    ran_on = self._ran_on() if stands else 0.0
+    seen = self.walls.see(self._faces(points, axis), th, float(self._frame_t), (x, y), doubting=not stands)
+    if seen.turn and abs(seen.turn) <= ran_on:
+      self.odo.take_back(seen.turn)
+      r = self.taken_back
+      r.update(turns=r["turns"] + 1, rad=r["rad"] + seen.turn, mostRad=max(r["mostRad"], abs(seen.turn)))
+    elif seen.turn:
       self.odo.correct(x, y, th + seen.turn)
+      self.taken_back["corrected"] += stands
       if self.placing is not None:
         self.placing.turned(seen.turn, (x, y))
       if abs(seen.turn) >= WALLS_TOLD_RAD:
