@@ -557,6 +557,6 @@ def test_our_reference_is_told_each_set_outs_labels_as_an_offer_would():
     src = hc.source("shelf", k)
     # ...its spacing the source's own (written with the fewest spaces its words need)
     flat = src.replace(" ", "")
-    assert f"one({so.slots['frame']},0)\n" in flat and f"one({so.slots['candle']},1)\n" in flat
+    assert f";one({so.slots['frame']},0);one({so.slots['candle']},1)\n" in flat
     assert len(src) <= lang.MAX_SOURCE_CHARS
     assert hc.compiled("shelf", k).name == "stock_shelf"

@@ -1246,7 +1246,8 @@ def _shelf_tags(k: int = 0):
 
 
 def _shelf_flown(k=0, hide=None, drift=0.0, held_back=0, press_n=0.0, short=0, undercount=0.0,
-                 label_far=0.0, cart_far=0.0, frame=None, label_left=0.0, blocked=None):
+                 label_far=0.0, cart_far=0.0, frame=None, label_left=0.0, blocked=None, reach_turn=0.0,
+                 askew=0.0):
   """Our shelf procedure on a stub that does every move at once, as asked, and sees each tag where
   set-out k puts it (the start's stance frame) but where `hide(tag, body, looks)` says; each step
   turning `drift` rad more than it asked and counting `undercount` short of where it went (a
@@ -1256,7 +1257,9 @@ def _shelf_flown(k=0, hide=None, drift=0.0, held_back=0, press_n=0.0, short=0, u
   short; its presses landing at `press_n` N. The stub, the run and each verb as it began (with the
   stub's pose then); and the products `cart_far` m further out than they stand; `frame` (dy, turn): the
   frame's tag `dy` m further left than it stands and facing `turn` rad; each label `label_left` m further
-  left than it stands; a step going the share `blocked(ahead, left)` of its ask (0 a refused one's)."""
+  left than it stands; a step going the share `blocked(ahead, left)` of its ask (0 a refused one's); each
+  set-down's reach turning the robot `reach_turn` rad on its feet, its hand where it was sent; each product
+  gripped `askew` m to the left of the hand's middle."""
   from pluggybot.body import StubBody
   from test_hands import _bare, _Life
   so, tags = _shelf_tags(k)
@@ -1291,6 +1294,7 @@ def _shelf_flown(k=0, hide=None, drift=0.0, held_back=0, press_n=0.0, short=0, u
         self.shorts += 1
         self._why[side] = "stopped short"
         return False
+      self.theta += reach_turn * bool(self.grips.get(side))
       return (yield from super().reach_routine(side, pos, rot, **kw))
 
     def move_hand_routine(self, side, pos, *a, **kw):
@@ -1300,6 +1304,7 @@ def _shelf_flown(k=0, hide=None, drift=0.0, held_back=0, press_n=0.0, short=0, u
         if self.descents <= held_back:
           return {"why": "held back", "seconds": 0.0, "moved": 0.04, "dx": 0.0, "dy": 0.0,
                   "dz": -0.04}
+        pos = (pos[0] + askew * math.sin(self.theta), pos[1] - askew * math.cos(self.theta), pos[2])
       return (yield from super().move_hand_routine(side, pos, *a, **kw))
 
     def pull_routine(self, side, direction, limit_n, distance_m, *a, **kw):
@@ -1476,17 +1481,13 @@ def test_the_upper_boards_set_down_stands_further_left_of_its_label():
   about 0.26 m to the robot's left at the upper board's height, the set-down's square grip planned only half a turn
   round (`Reach._planned`), which turned the held product over, no slip in the jaws -- 7 of the census's 24 dev
   misses, the frame pressed on its panel's top and fallen at the let-go, the candle stood on its top. The robot
-  stands 3.5 cm further left of an upper label, the hand's aim off the label unchanged: set-out 0's frame (label 84)
-  is gripped 0.21 m left at its set-down on the stub (0.255 by round 5's reference, 0.22 before round 20 aimed the
-  frame 1 cm right). ⚠ THE LOWER CANDLE IS AIMED 1 CM
-  FURTHER RIGHT (round 13): the set-down's postures swivel the feet (a mean 2 deg on the lower board, and a target in
-  the stance frame moves 1 cm a degree), and its placements landed a mean 1.0 cm left, 5 of 107 past the 4 cm:
-  set-out 0's candle (label 80) at 0.21 m, not 0.22."""
+  stands 3.5 cm further left of an upper label: on the stub set-out 0's frame (label 84) is gripped 0.195 m left at its
+  set-down, its candle (label 80, on the lower board) 0.23."""
   body, ran, log, so, tags = _shelf_flown()
   assert ran["ok"], ran
   assert so.slots == {"candle": 80, "frame": 84}, so.slots
   downs = [a for v, a, pose in log if v == "reach" and pose[3]]
-  assert [d["y"] for d in downs] == pytest.approx([0.21, 0.21], abs=1e-9), downs
+  assert [d["y"] for d in downs] == pytest.approx([0.195, 0.23], abs=1e-9), downs
 
 
 def test_a_lower_label_is_read_off_its_twin_above():
@@ -1577,17 +1578,32 @@ def test_an_upper_candle_read_too_near_the_shelf_steps_back_before_its_set_down(
   assert len(backs) == (1 if back else 0), steps
 
 
-def test_the_frame_is_aimed_right_of_its_label():
-  """⚠ THE FRAME IS AIMED 1 CM FURTHER RIGHT (#736, round 20): its placements landed a mean 0.8-0.9 cm left of
-  their labels, and every one off its label landed left of it. On the stub at set-out 4 (candle 83, frame 84) the
-  frame's set-down carry goes to y 0.21, where it went to 0.22, and the upper candle's stays at 0.22; at set-outs 0
-  and 5 the lower candle's (80, and 81, its board's last) stays at 0.21."""
-  for k, frame_y, candle_y in ((4, 0.21, 0.22), (0, 0.21, 0.21), (5, 0.21, 0.21)):
-    body, ran, log, so, tags = _shelf_flown(k=k)
-    assert ran["ok"], ran
-    downs = [j for j, (v, a, pose) in enumerate(log) if v == "reach" and pose[3]]
-    ys = [next(a for v, a, pose in log[d + 1:] if v == "move_hand")["y"] for d in downs]
-    assert ys == pytest.approx([frame_y, candle_y], abs=1e-9), (k, ys)
+@pytest.mark.parametrize("k, turn", [(0, 0.0), (4, 0.0), (3, 0.0), (0, 0.04), (4, 0.04), (3, 0.04), (4, -0.04)])
+def test_a_thing_is_set_down_at_its_label_whatever_its_reach_turned_the_robot(k, turn):
+  """⚠ EACH THING IS AIMED AT ITS LABEL ITSELF, ITS NUMBERS TURNED BY ITS REACH'S OWN TURN (#837; `hands_check.
+  SET_DOWN_AIM`; SimNotes, "Two programs' aims, once a hand's place is carried"). Aimed 1.5 to 2.5 cm beside it, which had
+  made up for the robot's turn on its feet, it was pushed off it once a hand's place was carried through that turn: the
+  upper candles of 57 shelves stood 2.1 cm left of their labels on average, 4 of the 33 past the 4 cm. What is left to
+  the program is the turn of the reach before the move in, whose numbers it read before it: the reach reports it
+  (`reach.turn`). On the stub each set-down's reach turns the robot `turn` rad: the move in goes to in front of the label
+  and 8 cm behind the edge as the robot stood before the reach (the thing's own offset ahead in the jaws taken off), on
+  either board (set-out 0: frame 84, candle 80; 4: 84 and 83; 3: 81 and 84)."""
+  body, ran, log, so, tags = _shelf_flown(k=k, reach_turn=turn, label_far=-0.01)
+  assert ran["ok"], ran
+  downs = [j for j, (v, a, pose) in enumerate(log) if v == "reach" and pose[3]]
+  assert len(downs) == 2, log
+
+  def seen_from(pose, x, y):
+    dx, dy, c, s = x - pose[0], y - pose[1], math.cos(pose[2]), math.sin(pose[2])
+    return c * dx + s * dy, c * dy - s * dx
+  for d, (thing, ahead) in zip(downs, (("frame", 0.03), ("candle", 0.02))):
+    stood = log[d][2]
+    to, (x, y, h, _) = next((a, pose) for v, a, pose in log[d + 1:] if v == "move_hand")
+    assert h - stood[2] == pytest.approx(turn, abs=1e-9)
+    went = seen_from(stood, x + math.cos(h) * to["x"] - math.sin(h) * to["y"],
+                     y + math.sin(h) * to["x"] + math.cos(h) * to["y"])
+    label = seen_from(stood, tags[so.slots[thing]][0] - 0.01, tags[so.slots[thing]][1])
+    assert went == pytest.approx((label[0] + 0.08 - ahead, label[1]), abs=1.5e-3), (thing, went, label)
 
 
 @pytest.mark.parametrize("k, far", [(4, 0.03), (4, 0.0), (4, -0.05), (0, 0.03)])
@@ -1613,23 +1629,23 @@ def test_an_upper_set_down_reach_is_planned_near_enough_to_go_deep(k, far):
 
 
 @pytest.mark.parametrize("k, left, product, want", [(0, 0.14, "candle", 0.19), (3, 0.15, "frame", 0.19),
-                                                    (0, 0.0, "candle", 0.21), (0, 0.14, "frame", 0.186)])
+                                                    (0, 0.0, "candle", 0.215), (0, 0.14, "frame", 0.156)])
 def test_a_lower_set_down_is_aimed_no_nearer_the_middle_than_019(k, left, product, want):
   """⚠ ON THE LOWER BOARD A SET-DOWN IS AIMED NO NEARER THE ROBOT'S MIDDLE THAN 0.19 M LEFT (#736, round 23): planned
   under it, the first set-down reach was refused, "no posture you hold puts your left hand there turned as asked"
   (the rows since round 9: 36 of 98 such checks' candles and 12 of 96 tours', and a frame at one check's draw on every
   arm; never one of 3,578 planned at 0.19 or more), and in a tour its fallback was refused too, 10 times of 12, the
-  product still in the hand. On a stub
-  whose labels stand `left` m further left, set-out 0's lower candle (label 80, 0.183 m unclamped) and set-out 3's
-  lower frame (label 81, 0.180) are set down at 0.19, reach and carry alike; a lower candle at 0.21, and an upper
-  frame at 0.186, as they were."""
-  body, ran, log, so, tags = _shelf_flown(k=k, label_left=left)
+  product still in the hand. On a stub whose labels stand `left` m further left, each product gripped 1.5 cm to the
+  left of the hand's middle, set-out 0's lower candle (label 80, 0.188 m unclamped) and set-out 3's lower frame (label
+  81, 0.185) are set down at 0.19, reach and carry alike; a lower candle at 0.215, and an upper frame at 0.156, as
+  they are."""
+  body, ran, log, so, tags = _shelf_flown(k=k, label_left=left, askew=0.015)
   assert ran["ok"], ran
   held = [(j, a) for j, (v, a, pose) in enumerate(log) if v == "reach" and pose[3]]
   assert len(held) == 2, held
   j, first = held[("frame", "candle").index(product)]
   carry = next(a for v, a, _ in log[j + 1:] if v == "move_hand")
-  assert (so.slots[product] <= 81) == (want != 0.186), so.slots
+  assert (so.slots[product] <= 81) == (want != 0.156), so.slots
   assert first["y"] == pytest.approx(want, abs=1e-4), (k, left, product, first)
   assert carry["y"] == pytest.approx(first["y"], abs=1e-12), (first, carry)
 

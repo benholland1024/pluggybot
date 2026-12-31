@@ -1343,8 +1343,8 @@ STOCK_AGAIN = ("""  if not step(read("spot.x") - 0.62, read("spot.y") - 0.21): p
 #: BACK, never 8 cm to the left (#837): the robot stands too near the cart and
 #: the code lies under the picture (the far shelf's `FAR_UNREAD_BACK` is the
 #: same step). The trade: one standing far to the left is found by neither
-#: search. ⚠ The check's text stands a character under the language's cap:
-#: the last three spell the same tests a character shorter to make room.
+#: search. ⚠ The check's text stands at the language's cap: the last three spell
+#: the same tests a character shorter to make room.
 STOCK_UNREAD = (("d=o;b=0;q=1", "d=o;b=-w*(w<0.4)/4;q=1"),
                 ("0.21+0.015*i,0.05*(1-i)+0.08*i)", "0.21+0.015*i,0.05-i/20)"),
                 ("    if g==0:\n", "    if g<1:\n"),
@@ -1474,11 +1474,11 @@ FAR_OFF_CART = 0.15
 #: cart's leg 3 (3 of 40 flights). ⚠ Under `near`'s 0.4, or it is looked at as a
 #: label is.
 FAR_CANDLE_AHEAD = 0.36
-#: How far left of #736's aim each product is first carried in, m (the frame,
-#: the candle; `FAR_TURNED` then takes its hand to the label itself, so these
-#: stand only where that move does not go): the drift along the board measured
-#: over R2-R5's set-downs, its right positive as one faces the shelf -- the
-#: frame +1.13 cm (sd 1.77, 184), the candle +0.60 (sd 1.50, 200) -- every
+#: How far left of `SET_DOWN_AIM`'s first each product is first carried in, m
+#: (the frame, the candle; `FAR_TURNED` then takes its hand to the label itself,
+#: so these stand only where that move does not go): the drift along the board
+#: measured over R2-R5's set-downs, its right positive as one faces the shelf --
+#: the frame +1.13 cm (sd 1.77, 184), the candle +0.60 (sd 1.50, 200) -- every
 #: set-down that missed its label's 4 cm but one missed to the right.
 FAR_ALONG = (0.011, 0.006)
 #: Where the carried walk goes first, m west of the staff door's middle: past
@@ -1536,7 +1536,10 @@ def _far_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
   from pluggybot.evaluation import hands_check
   terms = _far_terms()
   shelf = hands_check.SHELF
-  one = shelf[shelf.index("def one(lab,i):"):shelf.index("\n\ndef side(d):")] + "\n"
+  one = shelf[shelf.index("def one(lab,i):"):shelf.index("def side(d):")]
+  # ...aimed beside the label as it was flown, the hand sent on to it after (`FAR_TURNED`)
+  for was, now in hands_check.SET_DOWN_AIM:
+    one = _rep(one, now, was)
   one = _rep(one, "def one(lab,i):", "def one(lab,i,bx,by):")
   one = _rep(one, 'gz=read("spot.z")-0.035*i;', f'gz=read("spot.z")-0.035*i+{FAR_FRAME_UP:g}*(1-i);')
   one = _rep(one, "+tz;w=w+(0.19-w)",
@@ -1556,13 +1559,13 @@ def _far_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
   # ...the hand's place on the board made good for the feet's turn (`FAR_TURNED`)
   one = _rep(one, '  if not reach("left",x-0.17-', '  hd=read("stance.heading")\n  if not reach("left",x-0.17-')
   one = _rep(one, '  pull("left",0,0,-1,6,0.1,give=0)\n', FAR_TURNED + '  pull("left",0,0,-1,6,0.1,give=0)\n')
-  one = one[:one.index("  if i==0:\n    a=0\n")]
+  one = one[:one.index("  if i<1:\n    a=0\n")]
   near = shelf[shelf.index("def near(t,w,yt,o):"):]
   # ...a pick's tag unread steps back, never across; a label's ahead until it is read
   near = _rep(near, "d=o;b=0;q=1", f"d=o*(w>0.4);b={FAR_LABEL_AHEAD:g}*(w>0.4)*(o<0.01)"
               f"-{FAR_UNREAD_BACK:g}*(w<0.4);q=1")
   near = _rep(near, ";q=0\n", ";q=0;o=0.08\n")
-  side = shelf[shelf.index("def side(d):"):shelf.index("\n\ndef near(t,w,yt,o):")] + "\n"
+  side = shelf[shelf.index("def side(d):"):shelf.index("def near(t,w,yt,o):")] + "\n"
   side = _rep(side, *reversed(hands_check.SIDE_BACK))  # ...flown without the step back
   walk = _rep(STOCK_APPROACH, "def to_shelf():", "def to_cart():")
   # ...its budget #736's and the second find's patience
