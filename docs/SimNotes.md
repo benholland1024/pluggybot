@@ -14989,7 +14989,8 @@ bin on the floor beyond the table's south-east corner, by our reference
   for the second plate's, read with the trash gone), and a 0.5 rad turn there
   reads the bin's tag (4.5 cm). The pieces 0.46-0.47 m ahead -- the fork,
   the cup, the can -- read from the stance itself, and each is taken off its
-  own tag; the plates and the napkin are taken off the card.
+  own tag (the fork 2.5 cm behind it: "The clear's fork, taken behind its
+  middle"); the plates and the napkin are taken off the card.
 - **An offset measured at a look is turned by the stance's turn since**
   (A14's rounds 1-2, the loop of 11-30): the run measures each dish's, the
   tray's and the bin's place against the card from 0.3 m back and adds it to
@@ -15103,7 +15104,9 @@ bin on the floor beyond the table's south-east corner, by our reference
   plate's way to the stack swept the gripper into the cup at 63 N and laid
   it on its side, so the cup goes in last; and a fork set down 2 cm further
   in than aimed rested its head on the far rim of a tray 0.30 m deep and fell
-  2.3 cm as it was let go (a drop), so the tray is 0.34 m deep.
+  2.3 cm as it was let go (a drop), so the tray is 0.34 m deep. The clear's
+  fork needs that room since: it lies 2.5 cm further in ("The clear's fork,
+  taken behind its middle").
 - **The withdraw after plate 94's put lifts it off the stack** (A14, the
   reference kept over its bar and round 4, 96 flights, off the 0.25 s
   trace): with plate 94 let go on plate 90, the withdraw that follows lifted
@@ -20094,6 +20097,54 @@ Also flown, not taken: the hand brought in level from 9 cm short of the cup. It
 met every line set for it before the flights (16 jobs won, 1 lost, no fall), but
 it passed 78 jobs where the aim passed 81, left three cups at fault where the
 aim left one, and is the longer text.
+
+## The clear's fork, taken behind its middle (issue #837, lane A, A136)
+
+**What happened.** Our program that clears a table left the fork behind in 5 of
+200 development clears (100 set-outs, each flown by the camera robot and by the
+LIDAR robot: 4 and 1), and the LIDAR robot fell once as it reached for it. The
+hand comes down over the fork with its jaws open and its fingers tilted ahead,
+and beside the fork stands the place card. The open left finger came down on the
+card's end. The hand stopped 5 to 6 cm too high ("held fast"), and both closes
+met nothing: the second came down where the first had. By the geometry alone that
+finger overlaps the card at 529 of 600 set-outs; mostly it slides off.
+
+**Shown in held flights.** Three of the lost flights were flown again as they went
+and held before the reach. With the card made untouchable and nothing else
+changed the fork was gripped (start 50304, garden 50515). With the reach moved by
+2 to 3 mm each time, 8 of 11 lost it or fell as the program was, and 12 of 12
+gripped it with the fork taken 2 or 2.5 cm behind its middle.
+
+**What is true now**: the fork is taken 2.5 cm behind its middle, along its handle
+(`solutions.CLEAR_TAKE`, `s`). Both open fingers then keep 0.7 cm off the card at
+the worst set-out; 2.0 cm would leave 0.2 (`test_solutions.py`).
+
+**The hand lays it where it did, so the fork lies 2.5 cm deeper in the tray.** It
+was flown first the other way, the hand 2.5 cm nearer and the fork where it had
+lain: of 100 pairs the camera robot won 6 and lost 20. As the hand let go there
+the trunk stood upright, its frames met the bin at its foot alone, and 80 s later
+the floor's memory refused the step toward it. With the hand where it was, 19 of
+those 20 were won. 140 fresh pairs (100 by the camera robot, 40 by the LIDAR
+robot) then won 4 and lost 4, with no fall. The hand was held back over the fork
+in none, where 2 had been, and no fork ended out of the tray, where 2 had.
+
+⚠ **The fork's head now comes near the tray's far wall**: 1.6 cm short of it at the
+median (4.2 before), and against it, within 0.3 cm, in 25 of 175 clears (4 of
+283). None rode up on the rim and none fell faster than 0.30 m/s, but in a tray
+0.30 m deep, as it once was ("Clearing a table"), most would. A shallower tray, a
+longer fork or a lay further in needs the hand drawn back.
+
+**What the four lost pairs were**, none of it the change's: a plate hung under a
+hand whose reach over the tray went down 8.7 cm in its first 0.4 s and met the
+table's top (store 51045), and three cups. ⚠ A cup is at risk where the second
+look over it moves the hand far: 2 cm or more in 14 takes of 714, and 8 of those
+14 cups were lost; under 2 cm, none of 700. In the one flown again (pass 51099)
+the first look had been right to 3 mm, and the second, from under the open hand's
+reach, put the cup 3.6 cm too far along its own line of sight. Nothing is built
+for it.
+
+⚠ **Counts of this job from before it do not compare with counts after**: the
+program got better, not the robot.
 
 ## A lift that finds no way up (issue #837, lane C, C113-C117)
 
