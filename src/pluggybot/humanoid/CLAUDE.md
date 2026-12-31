@@ -850,6 +850,20 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   Something tall put there unseen is taken for the low thing till the flag ends,
   and the arm presses it (176 N): nothing in this house moves so. A row says where
   it had a part (`lowKept`, `Body.low_kept`).
+- ⚠ A THING MET AT ITS FOOT ALONE IS AS LOW AS THE CELL BESIDE IT (#837;
+  `FloorMemory._by_a_low_one`; SimNotes, "A low thing met at its foot alone"): a
+  picture's edge runs through a low thing, and one cell met with its head height
+  outside it, 2.5 cm from one the same frame knew low, counted a minute and
+  refused the clear's step toward its bin. Past its `KNEE_S` a met cell counts
+  while one within `STEP_SEEN_TOL_M` holds a flag that counts, met or free, and no
+  longer than that flag. ⚠ ASKED, NEVER WRITTEN: written, the next cell would ask
+  it in turn, and a wall beside a bin be low from end to end. ⚠ None borrows that a
+  point at `OVER_Z` and up was met by, its own foot met yet or not, until a frame
+  sees past its head's height (`_tall`, `floorTall` in the save): that point takes
+  the flags within 5 cm of itself, and the cells beyond keep theirs. ⚠ Something
+  tall no frame saw at that height, within 5 cm of a thing known low, is taken for
+  it: the pelvis kept 0.20 m off, not 0.30. A row's `beside` and `withoutBeside`
+  (`lowKept`) say where it let a step go.
 
 ## A hand's force
 
