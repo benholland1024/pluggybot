@@ -26,9 +26,11 @@ NEAR, LATER, LAST = (-0.20, 0.55, 0.0), (-0.16, 0.0, 0.0), (-0.25, 1.1, 0.0)
 # --- which posture ----------------------------------------------------------
 
 def _asked(follows, steps: int = 1, held=HELD):
-  """A bare reach in `held`, its arm able to follow the body into `follows` alone, each
-  try `steps` of its count: who was tried, and whether its trunk was judged, in
-  `r.tried`; what is told in `r.told`."""
+  """A bare reach in `held`, its arm able to follow the body into `follows` alone (each
+  to its line's end, or so far off it, m, as a dict says), each try `steps` of its
+  count: who was tried, and whether its trunk was judged, in `r.tried`; what is told
+  in `r.told`."""
+  off = follows if isinstance(follows, dict) else dict.fromkeys(follows, 0.0)
   r = _bare_reach()
   r.posture, r.posture_now = np.array(held), lambda: np.array(held)
   r.d, r.tried, r.told = NS(time=7.0), [], []
@@ -37,7 +39,7 @@ def _asked(follows, steps: int = 1, held=HELD):
   def arm(side, posture, h, rot, end, lean, left, judge=False):
     r.tried.append((posture, judge))
     left[0] -= steps
-    return posture in follows
+    return off.get(posture)
   r._follows = arm
   return r
 
@@ -67,6 +69,18 @@ def test_else_the_soonest_got_to_its_trunk_judged_and_it_is_told():
   assert _took(r) == NEAR and r.tried[2:] == [(NEAR, True)]
   assert r.told == [{"t": 7.0, "side": "left", "held": False, "found": list(FOUND),
                      "took": list(NEAR)}]
+
+
+@pytest.mark.parametrize("follows, took, tried", [
+  ({HELD: 0.007, NEAR: 0.004, LATER: 0.0}, NEAR, 3),     # the first as near as that, at once
+  ({HELD: 0.009, NEAR: 0.006, LATER: 0.007}, NEAR, rc.LED_TRIES),  # none: the nearest it found
+  ({FOUND: 0.006, NEAR: 0.007}, FOUND, rc.LED_TRIES),
+  ({HELD: 0.011, NEAR: 0.010}, FOUND, rc.LED_TRIES)])    # ...no further off than a plan reaches
+def test_the_first_that_ends_by_its_lines_end_else_the_nearest_a_plan_would_take(follows, took, tried):
+  assert rc.LED_END_M == 0.005 and rc.REACH_POS_TOL == 0.01
+  r = _asked(follows)
+  assert _took(r) == took and len(r.tried) == tried
+  assert [t["took"] for t in r.told] == ([] if took == FOUND else [list(took)])
 
 
 def test_none_of_the_few_it_tries_and_it_is_the_one_found_as_ever():
@@ -112,7 +126,8 @@ def test_a_plain_move_back_in_out_of_a_bow_is_asked():
   dict(grips=True),                                      # it holds something
   dict(path=[H + IN / 2]),                               # one posture for a whole path
   dict(turns=[None]),                                    # ...or for a turn
-  dict(reads=1.1 * rc.PRESSED_ASK_N),                    # a load: no other posture at all
+  # a load: it takes no other posture at all, its body held where it has got to
+  dict(reads=1.1 * rc.PRESSED_ASK_N), dict(reads=1.1 * rc.PRESSED_ASK_N, got_to=(-0.09, 0.15, 0.0)),
   dict(found=HELD), dict(found=(-0.20, 0.55, 0.0)),      # the one held; one lower
   dict(found=(0.0, 0.55, 0.0)),                          # higher and more bowed
   # the other hand holds, the body on its way down: kept where it has got to
@@ -144,42 +159,60 @@ def _standing():
 
 def _steps(r, posture, asked, most: int = 400, **judge):
   left = [most]
-  return r._follows("left", posture, *asked, None, left, **judge), most - left[0]
+  ends = r._follows("left", posture, *asked, None, left, **judge)
+  return ends, most - left[0]
 
 
-def test_the_arm_is_followed_up_with_the_body_then_along_its_line_to_its_end(monkeypatch):
+def test_the_arm_is_followed_up_with_the_body_then_along_its_line_to_its_end():
   r, asked = _standing()
   rise = {p: int(np.ceil((np.abs(np.subtract(p, HELD)) / rc.RAMPS).max() / rc.LED_S - 1e-9))
           for p in (ON_ITS_WAY, ON_THE_LINE, AT_ITS_END, FOLLOWED, HELD)}
   line = 12                                              # ...a step a centimetre
-  assert _steps(r, HELD, asked) == (True, line) and rise[HELD] == 0
-  assert _steps(r, FOLLOWED, asked) == (True, rise[FOLLOWED] + line)
-  ok, n = _steps(r, ON_ITS_WAY, asked)
-  assert not ok and n <= rise[ON_ITS_WAY]
-  ok, n = _steps(r, ON_THE_LINE, asked)
-  assert not ok and rise[ON_THE_LINE] < n < rise[ON_THE_LINE] + line
-  # ...within a look's bar to its end, and further off it than a move may arrive
-  whole = rise[AT_ITS_END] + line
-  assert _steps(r, AT_ITS_END, asked) == (False, whole)
-  monkeypatch.setattr(rc, "LED_END_M", rc.REPLAN_M)
-  assert _steps(r, AT_ITS_END, asked) == (True, whole)
+  ends, n = _steps(r, HELD, asked)
+  assert ends < 0.001 and n == line and rise[HELD] == 0
+  ends, n = _steps(r, FOLLOWED, asked)
+  assert ends < 0.001 and n == rise[FOLLOWED] + line
+  ends, n = _steps(r, ON_ITS_WAY, asked)
+  assert ends is None and n <= rise[ON_ITS_WAY]
+  ends, n = _steps(r, ON_THE_LINE, asked)
+  assert ends is None and rise[ON_THE_LINE] < n < rise[ON_THE_LINE] + line
+  # ...within a look's bar to its end, and so far off it
+  ends, n = _steps(r, AT_ITS_END, asked)
+  assert rc.LED_END_M < ends < rc.REACH_POS_TOL and n == rise[AT_ITS_END] + line
   # ...and no step past those it is given
-  assert _steps(r, HELD, asked, line) == (True, line)
-  assert _steps(r, HELD, asked, line - 1) == (False, line - 1)
+  assert _steps(r, HELD, asked, line)[0] is not None
+  assert _steps(r, HELD, asked, line - 1) == (None, line - 1)
+
+
+@pytest.mark.parametrize("step, off_m, off_rad, ends", [
+  (3, 0.99 * rc.REPLAN_M, 0.99 * rc.REPLAN_ROT, 0.0),    # a look's bars on its way
+  (3, 1.01 * rc.REPLAN_M, 0.0, None), (3, 0.0, 1.01 * rc.REPLAN_ROT, None),
+  (12, 0.99 * rc.REPLAN_M, 0.99 * rc.REACH_ROT_TOL, 0.99 * rc.REPLAN_M),  # at its end: so far off
+  (12, 0.0, 1.01 * rc.REACH_ROT_TOL, None)])             # ...its turn a plan's
+def test_how_far_off_it_may_be_and_how_far_turned(monkeypatch, step, off_m, off_rad, ends):
+  r, asked = _standing()
+  done = []
+
+  def follow(side, pos, rot, turn):
+    done.append(turn)
+    return ARM, *((off_m, off_rad) if len(done) == step else (0.0, 0.0)), None
+  monkeypatch.setattr(r._led_model(), "follow", follow)
+  assert _steps(r, HELD, asked)[0] == ends
+  assert set(done) == {rc.RAISE_RATE * rc.LED_S}, "...as fast as its loop may turn a joint"
 
 
 def test_another_than_the_one_held_or_found_keeps_its_trunk_off_what_was_seen():
   r, asked = _standing()
   r._trunk_view, met = lambda: ("tree", "points"), []
   r._trunk = lambda posture, arms, lean, view: met.append((posture, view)) or {"part": "torso"}
-  assert _steps(r, FOLLOWED, asked)[0] and not met
-  assert not _steps(r, FOLLOWED, asked, judge=True)[0]
+  assert _steps(r, FOLLOWED, asked)[0] is not None and not met
+  assert _steps(r, FOLLOWED, asked, judge=True)[0] is None
   assert met == [(FOLLOWED, ("tree", "points"))]
   r._trunk = lambda *a: None
-  assert _steps(r, FOLLOWED, asked, judge=True)[0]
+  assert _steps(r, FOLLOWED, asked, judge=True)[0] is not None
 
 
-def test_an_ask_leaves_the_planners_model_and_its_statues_as_they_were():
+def test_an_ask_leaves_the_planners_model_and_its_statues_as_they_were(monkeypatch):
   """An ask that falls back is the flight it was, to the digit: a plan after it reads
   its own model as it left it."""
   r, asked = _standing()
@@ -192,6 +225,39 @@ def test_an_ask_leaves_the_planners_model_and_its_statues_as_they_were():
   assert np.array_equal(r.self_model.d.qpos, mine) and np.array_equal(plan.d.qpos, pose)
   assert np.array_equal(r.q_cmd["left"], cmd)
   assert plan.statues.keys() == kept.keys() and r._trunk_statues, "...it kept its own"
+  # ...but one the planner has worked out is read, never worked out again
+  monkeypatch.setitem(plan.statues, "a posture", "its legs")
+  assert r._led_model().statues["a posture"] == "its legs"
+  r.sensed = np.full(3, np.nan)
+  assert r._led_lean() is None, "...and before its model is first posed, no lean is read"
+
+
+#: The let-go of a frame on a shelf (`shelf.checkout`, draw 50500) as its robot read it:
+#: its joints and which way is down, its left arm's command, its hand's place and turn,
+#: and where the move back in ends.
+LET_GO = [np.array(v) for v in (
+  [-1.173, -0.008, -0.005, 1.422, -0.555, -0.010, -1.204, 0.045, 0.016, 1.412, -0.509, -0.019,
+   -0.002, -1.930, 0.080, 0.773, 0.125, -0.210, 0.804, -0.002, -0.099, -0.001, 0.298, 0.0, 0.002],
+  [0.298, -0.010, -0.954], [-1.931, 0.082, 0.769, 0.126, -0.206, 0.808],
+  [0.571, 0.210, 1.018], [[-0.008, 0.0, -1.0], [1.0, 0.0, -0.008], [0.0, -1.0, 0.0]],
+  [0.420, 0.209, 1.027])]
+
+
+def test_the_one_posture_a_real_let_go_had_is_taken_though_it_ends_half_a_centimetre_off():
+  """Of the 18 tried there the arm can follow the body into one, and it ends 5.4 mm off
+  the line's end: passed over, the job was flown as before and the frame pushed off its
+  label, every pin green."""
+  joints, down, arm, *asked = LET_GO
+  r, _ = _standing()
+  r.self_model.pose(joints, down)
+  r.sensed, r.q_cmd["left"] = np.zeros(3), arm
+  r.q_cmd["right"] = np.array([0.0, -0.1, 0.0, 0.3, 0.0, 0.0])
+  r.d, r.told = NS(time=80.29), []
+  r.on_posture_led = r.told.append
+  took = r._led("left", FOUND, *asked)
+  assert took == pytest.approx((-0.16, 0.30, -0.262), abs=1e-3) and not r.told[0]["held"]
+  ends = r._follows("left", took, *asked, r._led_lean(), [rc.LED_STEPS], judge=True)
+  assert rc.LED_END_M < ends < 0.007, "the premise: past what is taken at once"
 
 
 # --- what is written --------------------------------------------------------
@@ -206,7 +272,7 @@ def test_each_reaches_the_rows_both_flyers_write_and_only_where_it_acted(monkeyp
   HumanoidMission._wire_draw(m)
   assert postures_led(m.postures_led) == {}
   _took(m.reach)
-  m.reach._follows = lambda side, posture, *a, **k: posture == HELD
+  m.reach._follows = lambda side, posture, *a, **k: 0.0 if posture == HELD else None
   _took(m.reach)
   want = [[7.0, "left", "other", list(FOUND), list(NEAR)],
           [7.0, "left", "held", list(FOUND), list(HELD)]]
