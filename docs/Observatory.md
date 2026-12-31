@@ -10,6 +10,28 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### A hand left out holds the world's saves off two minutes at most (`loop-1228-handsave`) — opens when this PR is deployed
+
+**What the robots read** does not move: no prompt, hello or verdict changes (the
+prompt stays `58cb0ab4…`).
+
+**The change** (`continuation.HAND_OUT_S`, `Keeper._left_out`; Webserver.md, "A
+restart is a continuation"). The world is saved every minute, and a save waits
+while a hand is out. A program that ends at a failed step leaves its hand where it
+was, and no save came until that robot next walked: in four two-hour test runs of
+this pair 14 of 182 programs did so, for 35 s to 17 minutes, 16 % of the time. A
+crash in it, or a deploy's stop in a pause, would have brought both robots back
+from before the hand went out. Now it holds a save off 120 s at most, once its
+program is over. A program at work, the other robot getting up or stepping aside,
+and a station's plug in a hand hold it off as they did.
+
+**How it is read**: only at a restart no run's end saved for (a crash, a stop in a
+pause). The `carrying on from t=` line of the log should then lie at most about
+three minutes behind the last row before it, unless a robot was getting up, dead
+on the floor or at work. A robot restored so is standing with its hand out, and
+its first walk brings the hand home. The geometry, the maps and the pace do not
+move.
+
 ### A turn on the spot that is carried away ends (`loop-1228-turn-carried`) — opens when this PR is deployed
 
 **What the robots read** keeps its words: no prompt or hello changes (the prompt
