@@ -202,5 +202,5 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   back: it could be mirrored, and a blend of looks keeps it. ⚠ A find's walk back
   to a sign read alone goes to the side it was last seen from, never to the front
   that turn gives (`expected`: no floor it has stood on, maybe), and no further
-  round than 50 deg off its face (`WALK_OFF_RAD`: from 1.8 m a 40 mm tag is read
-  to 60-65 deg, never past 65).
+  round than 50 deg off its face (`WALK_OFF_RAD`: from 1.8 m the shelf's lower
+  labels are read to 55 deg, its upper ones to 60; not to be loosened).
