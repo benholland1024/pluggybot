@@ -51,9 +51,10 @@ import numpy as np
 from pluggybot.activity import cage
 from pluggybot.body import SEAT_HELD_M
 from pluggybot.control import wrap_angle
-from pluggybot.mapping.places import CLOSE_M, OBLIQUE_RAD, Places
+from pluggybot.mapping.places import Places
 from pluggybot.navigator import DRIVE_STOPPED
 from pluggybot.perception.lidar import MAX_RANGE
+from pluggybot.perception.plumb import plumb_turn
 from pluggybot.perception.tags import STATION_TAG_IDS
 from pluggybot.tick import Routine
 
@@ -524,23 +525,33 @@ class HumanoidPlaces:
       out[i] = (p, math.atan2(-n[1], -n[0]))               # ...and out of it
     return rz @ origin + [sx, sy, 0.0], out
 
+  def _eye_turned(self) -> np.ndarray:
+    """Its head's camera's attitude (MuJoCo's axes) in the map frame, as
+    `_placed` places it: its own belief, by its IMU and its joints."""
+    sm = self.odo.sm
+    mujoco.mj_camlight(sm.m, sm.d)
+    yaw = self._stance_frame()[2]
+    c, s = math.cos(yaw), math.sin(yaw)
+    return (np.array([[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]])
+            @ sm.d.cam_xmat[sm.m.camera(NAV_CAMERA).id].reshape(3, 3))
+
   def see_places(self, dets: dict) -> list[int]:
     """Every place tag in one decode into the memory, in the map frame
     (`_placed`): where the tag is, where it was seen from and, off a look
-    close and oblique enough (`places.OBLIQUE_RAD`), which way its face
-    points."""
+    that settles it, which way its face points -- solved upright
+    (`perception.plumb`: `places.ids` hang plumb, every one), by the level
+    the robot itself believes."""
     ids = [i for i in dets if i in self.places.ids]
     if not ids:
       return []
     eye, placed = self._placed(dets, ids)
+    cam = self._eye_turned()
     t = float(self.data.time)
     for i in ids:
-      p, out = placed[i]
-      facing = None
-      if abs(dets[i]["yaw"]) >= OBLIQUE_RAD and math.hypot(p[0] - eye[0], p[1] - eye[1]) <= CLOSE_M:
-        facing = out
+      p, _ = placed[i]
       self.places.see(i, float(p[0]), float(p[1]), t,
-                      math.atan2(eye[1] - p[1], eye[0] - p[0]), facing)
+                      math.atan2(eye[1] - p[1], eye[0] - p[0]),
+                      plumb_turn(dets[i]["corners"], dets[i]["lens"], cam))
     return ids
 
   def see_station(self, dets: dict) -> None:

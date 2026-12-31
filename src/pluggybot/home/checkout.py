@@ -79,8 +79,8 @@ TAG_OF = {name: ITEM_TAG_IDS[st.PRODUCTS.index(kind)] for name, kind in PRODUCTS
 SCANNER = "checkout_scanner"
 #: The tags it puts up that a `find` may name where a house has it: the
 #: counter's pair and the scanner's. Never the mat's: it lies face-up and is
-#: put away between jobs, and the facing a look records off a face-up tag is
-#: noise (`see_places`); `spot` reads it where it lies.
+#: put away between jobs, and no look settles which way a face-up tag faces
+#: (`perception.plumb`); `spot` reads it where it lies.
 TAGS = (*CHECKOUT_TAG_IDS, *SCANNER_TAG_IDS)
 
 

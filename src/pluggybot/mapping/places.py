@@ -19,8 +19,8 @@ is known three ways, best first (`facing`):
   the FIXTURE  the tags of one fixture -- the lab's row of plate signs --
                fitted to its drawing together: the facing off their
                baseline (#88's rule);
-  the TAG      one tag's own rotation, from looks close and oblique enough
-               that its pose is not a coin flip (`OBLIQUE_RAD`, `CLOSE_M`);
+  the TAG      one tag's own turn, off the looks that settle it
+               (`perception.plumb`: it hangs plumb);
   the VIEW     where it was last seen from: a sign is read only from in
                front of it, so its face points somewhere this side.
 """
@@ -34,16 +34,15 @@ import numpy as np
 
 #: A new look's weight never falls below this (the rover's rack finder's).
 RECENCY = 0.25
-#: One tag's own rotation is believed only off a look at least this far
-#: off its face and no further than `CLOSE_M` away. MEASURED on the lab's
-#: 120 mm signs from the nose camera: square-on the solver's pick swings
-#: +-10 deg; 20 deg off it came out mirrored in 2 of 12; 40 deg and more
-#: off, within 0.5 deg at every range to 5 m; and one look 27 deg off at
-#: 4.1 m read 38.
-OBLIQUE_RAD = math.radians(35.0)
-CLOSE_M = 3.0
 #: A fixture's facing needs its known tags this far apart, m.
 MIN_BASELINE_M = 0.5
+#: ⚠ A walk back to a sign read alone goes no further round it than this off
+#: the face its own turn gives, rad: past 65 deg a small tag is not read.
+#: COUNTED on bare 40 mm tags 1.7-2.0 m off: read in 81 of 81 looks from 45-60
+#: deg off their face, in 23 of 25 from 60-65, in 0 of 65 from past 65. The rest
+#: is the walk's own error: sent back to the 63 deg it had read a shelf label
+#: from, a robot looked from 68 and lost it (SimNotes, "An upright tag's turn").
+WALK_OFF_RAD = math.radians(50.0)
 
 
 def _wrap(a: float) -> float:
@@ -52,6 +51,13 @@ def _wrap(a: float) -> float:
 
 def _blend_angle(old: float, new: float, w: float) -> float:
   return _wrap(old + w * _wrap(new - old))
+
+
+def _within(a: float, about: float, most: float) -> float:
+  """The angle `a`, or the one `most` off `about` on its side where it lies
+  further off."""
+  off = _wrap(a - about)
+  return a if abs(off) <= most else _wrap(about + math.copysign(most, off))
 
 
 @dataclass
@@ -67,24 +73,26 @@ class Place:
   n: int = 1
   #: The direction it was last seen FROM (tag -> camera), rad.
   view: float = 0.0
-  #: Its face's direction off its own trusted looks (`OBLIQUE_RAD`), and
-  #: how many there were.
+  #: Its face's direction off the looks that settled it (`perception.plumb`),
+  #: and how many there were.
   tag_facing: float | None = None
   facings: int = 0
 
   def as_state(self) -> dict:
     return {"tag": self.tag, "x": self.x, "y": self.y, "seenT": self.seen_t,
             "firstT": self.first_t, "n": self.n, "view": self.view,
-            "tagFacing": self.tag_facing, "facings": self.facings}
+            "plumbFacing": self.tag_facing, "plumbFacings": self.facings}
 
   @classmethod
   def from_state(cls, s: dict) -> "Place":
+    # ⚠ An older save's `tagFacing` and `facings` are never read: that turn
+    # could be mirrored or reversed, and was blended in at a quarter a look
     return cls(tag=int(s["tag"]), x=float(s["x"]), y=float(s["y"]),
                seen_t=float(s["seenT"]), first_t=float(s["firstT"]),
                n=int(s.get("n", 1)), view=float(s.get("view", 0.0)),
-               tag_facing=(None if s.get("tagFacing") is None
-                           else float(s["tagFacing"])),
-               facings=int(s.get("facings", 0)))
+               tag_facing=(None if s.get("plumbFacing") is None
+                           else float(s["plumbFacing"])),
+               facings=int(s.get("plumbFacings", 0)))
 
 
 @dataclass(frozen=True)
@@ -122,9 +130,9 @@ class Places:
   def see(self, tag: int, x: float, y: float, t: float, view: float,
           tag_facing: float | None = None) -> Place | None:
     """One sighting, in the robot's map frame: the tag at (x, y), seen from
-    the direction `view` (tag -> camera), and its face's direction off this
-    look where the look was one to trust it from (the caller's to say, on
-    `OBLIQUE_RAD` and `CLOSE_M`). None for a tag that is not a place."""
+    the direction `view` (tag -> camera), and its face's direction where this
+    look settled it (`perception.plumb`). None for a tag that is not a
+    place."""
     tag = int(tag)
     if tag not in self.ids:
       return None
@@ -163,15 +171,21 @@ class Places:
     return p.view, "view"
 
   def expected(self, tag: int) -> tuple[float, float, float] | None:
-    """Where the tag is and which way it faces, (x, y, facing): where it was
-    found, or -- not found yet -- where its fixture's drawing puts it off
-    the fixture's tags that were (one, turned by its facing; two or more,
-    fitted). None with nothing to go on. How a robot that has read one sign
-    of the row walks to the next without searching the room for it."""
+    """Where the tag is and the side of it to walk to, (x, y, that way out of
+    it): where it was found, on the side it was last seen from, no further
+    round than `WALK_OFF_RAD` off its own face where that is known (its row's
+    face, once two of the row are), or -- not found yet -- where its
+    fixture's drawing puts it off the fixture's tags that were (one, turned
+    by its facing; two or more, fitted). None with nothing to go on. How a
+    robot that has read one sign of the row walks to the next without
+    searching the room for it."""
     tag = int(tag)
     p = self._places.get(tag)
     if p is not None:
-      return p.x, p.y, self.facing(tag)[0]
+      # ⚠ never to the front its own turn gives: that spot may be no floor the
+      # robot has stood on (a shelf label's is inside the next shelves)
+      facing, how = self.facing(tag)
+      return p.x, p.y, _within(p.view, facing, WALK_OFF_RAD) if how == "tag" else facing
     for fx in self.fixtures:
       if tag not in fx.layout:
         continue
