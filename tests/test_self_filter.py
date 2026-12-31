@@ -112,6 +112,8 @@ CARRIED = (
   ("the pass's and the kitchen shelf's fork", "fork", "left",
    (0.0, 0.0, 2 * dw.HANDLE[2] + _TAG + 0.0264), *_DOWN60,
    ((sol.PASS, 'gz = read("spot.z") + 0.0264'), (sol.SHELF, 'gz = read("spot.z") + 0.0264'))),
+  ("the clear's fork", "fork", "left", (-0.025, 0.0, 2 * dw.HANDLE[2] + _TAG + 0.0264), *_DOWN60,
+   ((sol.CLEAR_TAKE, "s = 0.025 * (g == 1)"), (sol.CLEAR_TAKE, 'gz = read("spot.z") + 0.0264'))),
   ("the table check's cup", "cup", "right", (0.0, 0.0, dw.CUP_H + _TAG - 0.03), *_CUP_TURN,
    ((hc.TABLE, 'cz = read("spot.z") - 0.03'),)),
   ("the table check's plate", "plate", "left", (0.0, 0.066, 0.7734 - ct.TABLE_H), *_DOWN60,
@@ -389,9 +391,10 @@ def test_the_depth_cameras_radius_covers_a_cup_or_a_candle_whole_and_no_more(car
   hand -- a counter's face beside a handle -- those judgments never see.
   #682's 0.12 covers what stands up in the hand whole, its farthest point,
   the 3 cm and two sigmas (a candle 0.117, a cup 0.115), to the cm; a
-  carried plate's rim (0.20) and a fork's head (0.17) stay in the memories'
-  frame, as they did -- at 0.20 the pass laid no better (#762: 46 of 64
-  against 50). The planner's layer leaves them out at its own radius (6)."""
+  carried plate's rim (0.20) and a fork's head (0.17; 0.19 where the clear
+  holds it behind its middle) stay in the memories' frame, as they did -- at
+  0.20 the pass laid no better (#762: 46 of 64 against 50). The planner's
+  layer leaves them out at its own radius (6)."""
   needs = [_needs(carry, c[0])[0] for c in (*CARRIED, CANDLE) if c[1] in WHOLE]
   assert max(needs) <= hmis.HELD_DEPTH_M
   assert hmis.HELD_DEPTH_M == math.ceil(max(needs) * 100 - 1e-6) / 100, (
