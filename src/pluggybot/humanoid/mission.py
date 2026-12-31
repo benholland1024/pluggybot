@@ -1970,7 +1970,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     """Stood again: the legs back to the standing policy at the stand, the
     arms to a fresh reach from where they hang, the grippers as they were
     asked (no policy drives them; built afresh, a shut gripper read as
-    never shut, #520) -- and, as at boot, its height the stand's over the
+    never shut, #520), what one still holds held as it was taken (`half`,
+    `shut_at`, `raised`) -- and, as at boot, its height the stand's over the
     ground it stands on, its planted foot read afresh (its odometry held
     through the get-up, `_after_physics`), the ground's map laid anew. ⚠
     Kept through a fall down the flight, the height was 0.41 m off at the
@@ -1981,7 +1982,17 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     self.stand.ask(0.0, 0.0)
     grippers, halves, outs = self.reach.grippers, self.reach.halves, self.reach.full_outs
     turned = self.reach.homes_turned
+    # ...and a thing the jaws are still shut on is held as it was taken: half
+    # a turn round (forgotten, the next reach turned it over), come away, shut
+    # at that height. ⚠ `held` reads here as the fall began (no gripper is
+    # sampled through a get-up): of a thing that fell out, the first tick ends
+    # the height and `raised` (`Reach._grips_held`), and `half` is read only
+    # beside `held`
+    kept = {s: (self.reach.half[s], self.reach.shut_at[s], self.reach.raised[s])
+            for s, g in grippers.items() if g.held()}
     self.reach = Reach(self.model, self.data, self.stand, prefix=self.handle.prefix, key=key)
+    for s, (half, shut_at, raised) in kept.items():
+      self.reach.half[s], self.reach.shut_at[s], self.reach.raised[s] = half, shut_at, raised
     self.reach.halves, self.reach.full_outs = halves, outs
     self.reach.homes_turned = turned
     self.reach.trunk_view = self.trunk_seen

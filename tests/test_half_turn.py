@@ -603,7 +603,8 @@ def test_it_rides_a_restart_and_a_save_from_before_it_reads_clear(hand):
 
 
 def test_a_get_up_and_a_stand_up_forget_it_and_keep_the_count():
-  """...and the record of a full hand's ways out (`Reach.full_outs`), whose
+  """An empty hand's (one still shut on a thing keeps it: the next test);
+  and the record of a full hand's ways out (`Reach.full_outs`), whose
   last may be the one it fell in."""
   from pluggybot.body import body_for
   model = mujoco.MjModel.from_xml_string(hm.body_xml())
@@ -620,5 +621,47 @@ def test_a_get_up_and_a_stand_up_forget_it_and_keep_the_count():
       afresh()
       assert not mi.reach.half["left"] and body.half_turns["picked"] == 2
       assert body.full_outs == {"ways": 3, "mostNm": 21.0, "stops": []}
+  finally:
+    body.close()
+
+
+def test_a_get_up_keeps_how_a_hand_holds_what_it_still_holds():
+  """13 of 16 falls left the thing in the jaws, and the arms' fresh reach had
+  forgotten it was held half a turn round, had come away and at what height
+  the jaws shut: the next reach went as asked and turned it over. The other
+  hand, empty, keeps nothing; nor does either through a stand-up, which
+  warps the robot and opens its jaws."""
+  from pluggybot.body import body_for
+  model = mujoco.MjModel.from_xml_string(hm.body_xml())
+  data = mujoco.MjData(model)
+  mujoco.mj_resetDataKeyframe(model, data, 0)
+  mujoco.mj_forward(model, data)
+  body = body_for(model, data)
+  try:
+    mi = body.mission
+    grip = mi.reach.grippers["left"]
+    grip.shut_asked, grip.gap, grip.gap_mean, grip.squeeze = True, 0.04, 0.04, 1000.0
+    grip.sense.read = lambda data: (0.04, 1000.0)
+    for s in hm.SIDES:
+      mi.reach.half[s], mi.reach.shut_at[s], mi.reach.raised[s] = True, 0.93, True
+    was = mi.reach
+    mi._stood_up()
+    now = mi.reach
+    assert now is not was and now.grippers["left"] is grip and grip.held()
+    assert (now.half, now.shut_at, now.raised) == (
+      {"left": True, "right": False}, {"left": 0.93, "right": None}, {"left": True, "right": False})
+    assert now._keeps_half("left", HandGoal(AT.copy(), ASKED, 1.0))
+    now.step()                                  # ...its first tick reads the grip, never begins one
+    assert grip.held() and (now.shut_at["left"], now.raised["left"]) == (0.93, True)
+    grip.sense.read = lambda data: (0.0, 0.0)   # ...and one that fell out reads empty at its first tick
+    mi._stood_up()
+    assert mi.reach.raised["left"], "the premise: as last sampled, before the fall"
+    mi.reach.step()
+    assert (mi.reach.shut_at["left"], mi.reach.raised["left"]) == (None, False)
+    assert not mi.reach._keeps_half("left", HandGoal(AT.copy(), ASKED, 1.0))
+    grip.gap = grip.gap_mean = 0.04
+    mi.reach.half["left"] = mi.reach.raised["left"] = True
+    body.start_at(0.0, 0.0, 0.0)
+    assert not any(mi.reach.half.values()) and not any(mi.reach.raised.values())
   finally:
     body.close()

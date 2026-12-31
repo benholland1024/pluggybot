@@ -10432,13 +10432,29 @@ not go, is refused: as asked it would turn the thing over. The two flights pass,
 lift to its let-go. ⚠ The bit is true only while the hand's turn is still the
 one that reach left: a later reach or turned `move_hand` that does not keep the
 turn, a joint moved by hand, a way home to its rest, a withdraw, a let-go, a
-get-up, a stand-up and a charge's own reach end it; a piece carried at the side,
-and jaws opened and shut again where they are, keep it. An empty hand's reach
+stand-up, a charge's own reach and a get-up with the hand empty end it; a piece
+carried at the side, jaws opened and shut again where they are, and a get-up
+with the jaws still shut on the thing keep it. An empty hand's reach
 stopped on its way out (a stop condition, or the arm caught) keeps it only where
 the hand, by its drivers, had come nearer the reach's turn than half a turn
 round from it; a hand that holds keeps it wherever it is stopped. ⚠
 `move_hand`'s half stands on the code and a test: no flight has shown one turn a
 thing over.
+
+**And through a fall, while the jaws stay shut on it (lane C, C148).** No policy
+drives a gripper, and a fall need not empty it: of 16 falls with a can or a flat
+frame in the left jaws (the robot pushed over four ways, at two strengths), 13
+ended with the thing still there and still read held once the robot stood. The
+get-up builds the arms' reach afresh, and with it went how the hand held the
+thing: half a turn round, that it had come away (`raised`) and the height the
+jaws shut at (`shut_at`). So the next reach went as asked and turned the thing
+over: 106 to 177 deg off the way up it was held, in all 12 that kept it to the
+reach's end. All three are kept now for a hand whose gripper still reads held
+(`HumanoidMission._stood_up`), and the same 12 end 3 to 79 deg off, 10 of them
+within 32: what is left is how far the fall turned the thing in the jaws, and no
+part of the hand reads that. One whose thing fell out reads empty at its first
+tick. ⚠ The arm hangs at its rest after a get-up, so a walk carries what it holds
+there, never at the carry pose (`carries`).
 
 **And a hand that holds never takes the other grip.** The two grips are one for
 an empty hand alone: a held thing ends turned over, and a frame has a picture
