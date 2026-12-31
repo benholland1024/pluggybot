@@ -128,6 +128,14 @@ def test_a_face_is_known_by_the_heading_it_was_first_seen_at_never_the_beliefs()
   assert len(hold.faces) == 2
 
 
+def test_a_stand_begins_by_the_beliefs_heading_never_the_last_stands():
+  hold, th = _held(_run(1.0)), math.radians(10.0)
+  hold.drop()                                # ...and the walls turned the belief as it walked on
+  for far in (1.0, 1.0, 1.0):
+    assert hold.see([_run(far)], (0.0, 0.0, th), 0.0) == (0.0, 0.0)
+  assert hold.see([_run(0.97)], (0.0, 0.0, th), 0.0) == (pytest.approx(0.01 * math.cos(th)), pytest.approx(0.01 * math.sin(th)))
+
+
 def test_a_face_is_said_by_one_run_a_look():
   """A front in two pieces, a hand between them: the longer, which
   `walls.runs` gives first, is the face; the other is not it again."""
