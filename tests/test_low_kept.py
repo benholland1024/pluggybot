@@ -8,6 +8,8 @@ memory, or a direct call. docs/SimNotes.md, "A low thing read free beside
 itself" and "A low thing met at its foot alone", has the stories. `beside=False`
 asks without the second rule: a cell by its own word and flag."""
 
+import io
+import json
 import math
 
 import numpy as np
@@ -15,9 +17,9 @@ import pytest
 
 from pluggybot.humanoid import body as B
 from pluggybot.humanoid.body import STEP_LOW_M, seen_before
-from pluggybot.humanoid.mission import (_RING, FLOOR_FREE_S, KNEE_S, KNEE_Z, LOW_MIN_Z, STEP_SEEN_CELL_M,
-                                        STEP_SEEN_TOL_M, FloorMemory, _cell_centres, _cell_keys,
-                                        _ring_at, _seen_past)
+from pluggybot.humanoid.mission import (_RING, FLOOR_FREE_S, KNEE_S, KNEE_Z, LOW_MIN_Z, OVER_Z,
+                                        STEP_SEEN_CELL_M, STEP_SEEN_TOL_M, FloorMemory, _cell_centres,
+                                        _cell_keys, _ring_at, _seen_past)
 from test_step_floor import BIN, POSE, _bin, _counter_picture, _floor_body, _mem, _points
 from test_step_look import _picture
 
@@ -311,8 +313,10 @@ def test_a_flag_is_lent_5_cm_and_no_longer_than_it_lasts_itself(off, lends, word
   """A CELL MET AT ITS FOOT ALONE COUNTS BY A FLAG WITHIN `STEP_SEEN_TOL_M` OF
   IT, middle to middle, met or read free since, and not past that flag's own
   seven minutes, however late the foot was met: 80 s after its foot at 4 cm,
-  not at 6. Floor seen free too long ago borrows none: a flag says how high a
-  thing stands, never that none does."""
+  not at 6 -- and as of the step's judgement, whenever its walk begins
+  (`now`: the turn before it takes seconds), as the flag itself. Floor seen free
+  too long ago borrows none: a flag says how high a thing stands, never that
+  none does."""
   cell = (FOOT[0] + off[0] * STEP_SEEN_CELL_M, FOOT[1] + off[1] * STEP_SEEN_CELL_M)
   for foot_t in (10.0, 350.0):
     mem = _mem(([cell], True, 0.0), ([FOOT], True, foot_t, False))
@@ -320,11 +324,28 @@ def test_a_flag_is_lent_5_cm_and_no_longer_than_it_lasts_itself(off, lends, word
     assert _says(mem, FOOT, foot_t + KNEE_S - 1.0), "its own minute"
     for t, still in ((foot_t + KNEE_S + 5.0, True), (foot_t + 80.0, foot_t < 300.0), (FLOOR_FREE_S - 1.0, True),
                      (FLOOR_FREE_S + 1.0, False)):
-      own = t - foot_t <= KNEE_S
-      assert _says(mem, FOOT, t) is (own or (lends and still)), (foot_t, t)
-      assert _says(mem, FOOT, t, beside=False) is _says(mem, FOOT, t, plain=True) is own, (foot_t, t)
+      for now in (t, t + 5.0):
+        own = now - foot_t <= KNEE_S
+        assert _says(mem, FOOT, t, now=now) is (own or (lends and still)), (foot_t, t, now)
+        assert (_says(mem, FOOT, t, now=now, beside=False) is _says(mem, FOOT, t, now=now, plain=True)
+                is own), (foot_t, t, now)
   mem._met[_of(mem, FOOT)], mem._t[_of(mem, FOOT)] = False, -100.0
   assert not _says(mem, FOOT, FLOOR_FREE_S - 1.0)
+
+
+def test_a_word_lent_lasts_no_longer_than_seven_minutes_from_its_own_cells_newest_look():
+  """A FLAG THAT OTHER LOOKS RENEW LENDS NOTHING TO A CELL NO FRAME HELD SINCE:
+  the foot met at 10 s, its neighbour's flag renewed at 400 s and 800 s,
+  counts seven minutes from 10 s, as a cell's own flag can last no longer
+  without a frame that met it (it counted at 1,619 s, 27 minutes on)."""
+  mem = _mem(([LENDS], True, 0.0), ([FOOT], True, 10.0, False))
+  at = _of(mem, LENDS)
+  for renewed in (400.0, 800.0):
+    mem._t[at] = mem._low_t[at] = renewed
+    assert _says(mem, LENDS, renewed + FLOOR_FREE_S - 1.0)
+    for t in (10.0 + FLOOR_FREE_S - 1.0, 10.0 + FLOOR_FREE_S + 1.0, renewed + 20.0, renewed + FLOOR_FREE_S - 1.0):
+      for now in (t, t + 5.0):
+        assert _says(mem, FOOT, t, now=now) is (t < 10.0 + FLOOR_FREE_S), (renewed, t, now)
 
 
 def test_the_record_names_a_cell_by_the_rule_that_counts_it():
@@ -360,34 +381,139 @@ def test_a_cell_a_tall_point_was_met_by_counts_by_no_neighbours_flag(when):
   assert _says(other, FOOT, 90.0), "premise: with no tall point it borrows"
 
 
+def _foot_met(mem, cell, t) -> None:
+  """...and a thing at `cell` met at its foot alone, 0.4 m ahead: nearer than
+  where a pixel that holds no reading says that nothing stands there."""
+  mem.fold(_points([(0.4, 0.0, 0.3)]), t, (cell[0] - 0.4, cell[1], 0.0), POSE)
+  assert _held(mem, [cell]) == ["met"] and not mem._low[_of(mem, cell)], "premise: met at its foot alone"
+
+
+@pytest.mark.parametrize("cells, barred", ((3, True), (6, True), (7, False)), ids=("7.5cm", "15cm", "17.5cm"))
+def test_a_tall_points_bar_reaches_as_far_as_the_belief_may_slide(cells, barred):
+  """THE BAR IS WIDER THAN THE LENDING: a post before a bin seen tall, and its
+  foot met alone once the belief has slid along the bin's face, by what one
+  slide may be and the memory be kept (`KNEE_JUMP_M`): the bin's cells there
+  hold their flags, 5 cm from the foot, and lend it none."""
+  face = [(LENDS[0], i * STEP_SEEN_CELL_M) for i in range(-10, 11)]
+  foot = (FOOT[0], cells * STEP_SEEN_CELL_M)
+  mem = _mem((face, True, 0.0))
+  mem.fold(_points([(*FOOT, 1.2)]), 5.0, POSE, POSE)
+  _foot_met(mem, foot, 10.0)
+  assert _says(mem, (LENDS[0], foot[1]), 90.0, beside=False), "premise: the bin there known low still"
+  assert _says(mem, foot, 90.0) is not barred
+
+
+def test_a_wall_whose_picture_ends_just_under_the_heads_height_bars_as_well():
+  """THE RAY ASKED AT `OVER_Z` READS WHAT THE PIXEL IT FALLS ON HOLDS, up to
+  half a pixel under it: a wall 1.04 m ahead of its eye is read there, no
+  point of it at that height, and its foot, met alone after, is not low by
+  the low thing behind it."""
+  wall, lends = (1.125, 0.0), (1.175, 0.0)
+  mem = _mem(([lends], True, 0.0))
+  pic = _picture(wall_x=wall[0])
+  top = pic.points[np.abs(pic.points[:, 0] - wall[0]) < 0.01, 2].max()
+  assert OVER_Z - 0.01 < top < OVER_Z, "premise: it ends just under that height"
+  mem.fold(pic, 5.0, POSE, POSE)
+  _foot_met(mem, wall, 10.0)
+  assert _says(mem, lends, 90.0), "premise: the other's flag"
+  assert not _says(mem, wall, 90.0)
+
+
+@pytest.mark.parametrize("seen", ("nothing", "past"))
+def test_a_bar_is_lifted_by_a_reading_further_on_and_by_no_empty_pixel(seen):
+  """ITS OWN RAISED ARM'S PIXELS HOLD NO READING, whatever stands behind it:
+  from 0.5 m ahead on, where a ray that meets nothing would hold none
+  either, one such look took the bar off a post that stood there still. The
+  room's wall read behind it does take it."""
+  foot, lends = (0.9, 0.0), (0.95, 0.0)
+  mem = _mem(([lends], True, 0.0))
+  mem.fold(_points([(0.84, 0.0, 1.2)]), 5.0, POSE, POSE)
+  over = _points([]) if seen == "nothing" else _counter_picture(lends[0], top=0.45, deep=0.4)
+  assert _seen_past(over, np.array([foot]), OVER_Z).all(), "premise: as if past it"
+  mem.fold(over, 10.0, POSE, POSE)
+  _foot_met(mem, foot, 20.0)
+  assert _says(mem, lends, 100.0), "premise: the other's flag"
+  assert _says(mem, foot, 100.0) is (seen == "past")
+
+
+def _on_disk(mem) -> tuple[dict, dict]:
+  """What a restart reads of the memory: its state and arrays as a world's
+  save holds them, written and read back."""
+  state, arrays = mem.kept_state()
+  file = io.BytesIO()
+  np.savez(file, **arrays)
+  return json.loads(json.dumps(state)), dict(np.load(io.BytesIO(file.getvalue())))
+
+
 def _carried_on(mem) -> FloorMemory:
   """The memory a restart begins with."""
   other = FloorMemory()
-  other.restore_kept(*mem.kept_state())
+  other.restore_kept(*_on_disk(mem))
   return other
 
 
+@pytest.mark.parametrize("yaw", (0.0, math.pi / 2), ids=("ahead", "turned"))
 @pytest.mark.parametrize("restart", ("none", "before", "after"))
-def test_a_tall_thing_gone_from_beside_a_low_one_bars_no_longer(restart):
+def test_a_tall_thing_gone_from_beside_a_low_one_bars_no_longer(restart, yaw):
   """THE TALL THING GOES AWAY: the foot's cell borrows again once a frame saw
   past its own head's height, nothing met at its foot in it -- the low thing
   standing 5 cm beyond, known low as of that frame -- and not before; a
-  restart ahead of that frame or behind it changes no answer."""
-  foot = _points([(*FOOT, 0.3)])
-  mem = _mem(([LENDS], True, 0.0))
-  mem.fold(_points([TALL]), 5.0, POSE, POSE)
-  mem.fold(foot, 10.0, POSE, POSE)
+  restart ahead of that frame or behind it changes no answer, nor does which
+  way of the floor plan the robot faces."""
+  foot, at = _points([(*FOOT, 0.3)]), (0.0, 0.0, yaw)
+  c, s = round(math.cos(yaw)), round(math.sin(yaw))
+  there, lends = ((c * x - s * y, s * x + c * y) for x, y in (FOOT, LENDS))
+  mem = _mem(([lends], True, 0.0))
+  mem.fold(_points([TALL]), 5.0, at, POSE)
+  mem.fold(foot, 10.0, at, POSE)
   if restart == "before":
     mem = _carried_on(mem)
-  assert not _says(mem, FOOT, 90.0), "barred"
-  mem.fold(_counter_picture(LENDS[0], top=0.45, deep=0.4), 100.0, POSE, POSE)
-  assert mem._low_t[_of(mem, LENDS)] == 100.0 and not mem._low[_of(mem, FOOT)], "premise"
+  assert not _says(mem, there, 90.0), "barred"
+  mem.fold(_counter_picture(LENDS[0], top=0.45, deep=0.4), 100.0, at, POSE)
+  assert mem._low_t[_of(mem, lends)] == 100.0 and not mem._low[_of(mem, there)], "premise"
   if restart == "after":
     mem = _carried_on(mem)
-  mem.fold(foot, 110.0, POSE, POSE)
-  assert _held(mem, [FOOT]) == ["met"] and not mem._low[_of(mem, FOOT)], "premise: met at its foot alone"
+  mem.fold(foot, 110.0, at, POSE)
+  assert _held(mem, [there]) == ["met"] and not mem._low[_of(mem, there)], "premise: met at its foot alone"
   for t, lent in ((190.0, True), (100.0 + FLOOR_FREE_S - 1.0, True), (100.0 + FLOOR_FREE_S + 1.0, False)):
-    assert _says(mem, FOOT, t) is lent, t
+    assert _says(mem, there, t) is lent, t
+
+
+def test_a_restart_in_the_middle_of_a_stand_answers_to_the_bit():
+  """SAVED WITH BARS AND LENT WORDS IN IT, and both then shown the same looks:
+  every word, time, flag, bar and point the memory holds, every cell it
+  counts and every step it is asked, the same to the bit."""
+  at, side = (0.1, -0.05, 0.4), (0.1, -0.05, 1.1)
+  pole = [(0.6, 0.35, z) for z in (0.3, 0.5, 1.1, 1.3)]
+  was = FloorMemory()
+  was.fold(_counter_picture(0.6, top=0.45, deep=0.4), 0.0, at, POSE)
+  was.fold(_points(pole), 5.0, at, POSE)
+  was.fold(_counter_picture(1.3, top=0.45, deep=0.4), 40.0, (-0.6, -0.3, 0.4), POSE)
+  assert len(was.beside_low(110.0)) > 2 and (was._tall >= 0).sum() > 50, "premise: words lent, cells barred"
+  mem = _carried_on(was)
+  looks = ((_points(pole[:2]), 45.0, at), (_counter_picture(0.7, top=0.45, deep=0.4), 90.0, side), (_bin(0.8), 200.0, at))
+  lent = 0
+  for look in (None, *looks):
+    for m in (was, mem):
+      if look is not None:
+        m.fold(*look, POSE)
+    t0 = 40.0 if look is None else look[1]
+    (state, held), (state2, held2) = was.kept_state(), mem.kept_state()
+    assert state == state2 and held.keys() == held2.keys(), t0
+    for name in held:
+      assert held[name].dtype == held2[name].dtype and held[name].tobytes() == held2[name].tobytes(), (t0, name)
+    cells = _cell_centres(was.keys)
+    for t in (t0, t0 + KNEE_S + 5.0, t0 + 200.0, t0 + FLOOR_FREE_S - 1.0):
+      assert np.array_equal(was.counts(cells, t, POSE), mem.counts(cells, t, POSE)), t
+      assert was.met_points(t, POSE).tobytes() == mem.met_points(t, POSE).tobytes(), t
+      lent += len(was.beside_low(t))
+      for way in np.arange(0.0, 2.0 * math.pi, 0.5):
+        keeps: tuple[dict, dict] = {}, {}
+        asked = [seen_before(m, (0.08, 0.0), math.cos(way), math.sin(way), 0.4, at, POSE, t, keep=k)
+                 for m, k in zip((was, mem), keeps)]
+        assert asked[0] == asked[1], (t, way)
+        assert np.array_equal(*(np.asarray(k["cut"], dtype=float) for k in keeps), equal_nan=True), (t, way)
+  assert lent > 20, "premise: words lent, often"
 
 
 def _back(xyz):

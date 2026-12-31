@@ -239,8 +239,8 @@ STEP_SEEN_CELL_M, STEP_SEEN_TOL_M = 0.025, 0.05
 #: IT KNOWS THE CELL LOW (`FloorMemory.low`: a frame met it there whose ray
 #: at its head's height, `OVER_Z`, went on past it, `_seen_past`, and nothing
 #: at that height and up within `STEP_SEEN_TOL_M`; counted from that frame,
-#: log entry 339's RD9), or one within `STEP_SEEN_TOL_M` of it, no point that
-#: high met by its own (`_by_a_low_one`), ELSE `KNEE_S`, as the arms' memory
+#: log entry 339's RD9), or one within `STEP_SEEN_TOL_M` of it, nothing that
+#: high met near its own (`_by_a_low_one`), ELSE `KNEE_S`, as the arms' memory
 #: holds what stands there: a wall's face is kept `body.STEP_WALL_M` off while
 #: that holds it, and kept 0.20 m off past it a wall was neared 10 cm closer;
 #: the D435 sees that height only 0.19-1.1 m ahead, so a wall seen from further
@@ -887,7 +887,8 @@ def _ring_at(keys: np.ndarray) -> np.ndarray:
           + ((keys & 0xFFFFFFFF) - _CELL_OFF) % _RING)
 
 
-def _seen_past(pic: DepthPicture, q: np.ndarray, z: float, floor: bool = False) -> np.ndarray:
+def _seen_past(pic: DepthPicture, q: np.ndarray, z: float, floor: bool = False,
+               empty: bool = True) -> np.ndarray:
   """Whether `pic`'s ray through the point `z` m over each floor point `q`
   (n x 2, `pic`'s level frame) went on past it: the pixel that point falls on,
   in front of its camera, holds a reading further than it by more than
@@ -902,7 +903,9 @@ def _seen_past(pic: DepthPicture, q: np.ndarray, z: float, floor: bool = False) 
   the way there from the point is enough: at `LOW_MIN_Z` the whole way is 7 %
   of the point's depth, less than that margin at every range at the data
   sheet's told noise (`SHEET_K`: asked by it, one look knew 21 % of the bare
-  floor it read free to be bare; by half the way, 84 %)."""
+  floor it read free to be bare; by half the way, 84 %). Without `empty`:
+  only by a reading, never by a pixel that holds none -- its own raised arm's
+  hold none, whatever stands behind it."""
   rows, cols = pic.z.shape
   p = (np.column_stack([q, np.full(len(q), z)]) - pic.eye) @ pic.turn
   axial = -p[:, 2]
@@ -917,7 +920,7 @@ def _seen_past(pic: DepthPicture, q: np.ndarray, z: float, floor: bool = False) 
   if floor:
     past = np.minimum(past, a + 0.5 * a * z / (eye - z))
   with np.errstate(invalid="ignore"):
-    out[inside] = (read > past) | (np.isnan(read) & (a * eye > pic.reach * (eye - z)))
+    out[inside] = (read > past) | (empty & np.isnan(read) & (a * eye > pic.reach * (eye - z)))
   return out
 
 
@@ -991,15 +994,17 @@ class FloorMemory:
   and its lowest point since it last read free (`_z`) stood no higher than the
   highest in doubt, and `ARMS_VOX_M` -- and when (`t`); none older than it counts
   (`FLOOR_FREE_S`, free, or met and known low from its flag's time; `KNEE_S`
-  met else, from its newest met word -- ⚠ and past that while a cell within
-  `STEP_SEEN_TOL_M` of it holds a low flag that counts, unless a point at
-  `OVER_Z` and up was the last seen at its own head's height, `_by_a_low_one`:
-  a frame may hold a thing's foot and not the air over it, so one look says
-  where it stands and another how high it is. SOMETHING TALL MAY STAND THERE
-  UNSEEN: within those 5 cm of a thing known low, met at its foot alone, its
-  head's height in no picture; a step's walk then keeps its pelvis's middle
-  `body.STEP_LOW_M` off it, as off any point this counts met, where a wall is
-  kept `body.STEP_WALL_M` off). Forgotten where the belief jumps
+  met else, from its newest met word -- ⚠ and past that, till `FLOOR_FREE_S`
+  from that word, while a cell within `STEP_SEEN_TOL_M` of it holds a low flag
+  that counts, `_by_a_low_one`, unless something that high was met near it,
+  `_tall`: a frame may hold a thing's foot and not the air over it, so one look
+  says where it stands and another how high it is. ⚠ SOMETHING TALL WHOSE FOOT
+  A FRAME HELD AND NOT ITS HEAD'S HEIGHT, within those 5 cm of a thing known
+  low, IS PASSED LIKE THE LOW THING: not a post alone, a door's leaf or a board
+  0.8 m wide, flat before it, met at a picture's side. A step goes its whole
+  length toward it and its pelvis's middle ends about 0.2 m from the leaf
+  (`body.STEP_LOW_M`, where a wall is kept `body.STEP_WALL_M` off): its arms
+  are not clear of it there). Forgotten where the belief jumps
   (`KNEE_JUMP_M`), no leg counts how the body moved (a get-up, a warp, new
   drivers) or a hand lost what it held (`Body.lost_grip`). What a step's
   walk past its look reads (`body.seen_before`). Held in a ring (`_RING`):
@@ -1019,9 +1024,12 @@ class FloorMemory:
     #: ...and whether a free word came between that frame and its met word (for
     #: a row's record alone, `outlived`; as of its newest met word)
     self._outlived = np.zeros(_RING * _RING, dtype=bool)
-    #: ...and the cell there, by its key, where a point at `OVER_Z` and up was
-    #: met within `STEP_SEEN_TOL_M` of it and no frame saw past its own head's
-    #: height since, its foot met or not (-1: none such): it borrows no flag
+    #: ...and the cell there, by its key, where a point of its head's height
+    #: (`OVER_Z`, less a pixel) and up was met near it -- within what a flag is
+    #: lent, `STEP_SEEN_TOL_M`, and what the belief may have slid between two
+    #: looks, `KNEE_JUMP_M` (further in one jump it forgets) -- its foot met or
+    #: not, and no frame READ anything further on at its own head's height since
+    #: (-1: none such): it borrows none
     self._tall = np.full(_RING * _RING, -1, dtype=np.int64)
     #: ...and how high over the floor the lowest point stood that marked a met
     #: one since it last read free, m (0.0: not known, as low as any), from the
@@ -1087,7 +1095,7 @@ class FloorMemory:
     here = self._key[at] == keys
     counts = here & (low | (self._asked(at, t, now) - self._t[at] <= self._lasts(at) + 1e-9))
     if beside and not plain:
-      ask = np.flatnonzero(here & self._met[at] & ~counts)
+      ask = np.flatnonzero(here & self._met[at] & ~counts & (t - self._t[at] <= FLOOR_FREE_S + 1e-9))
       counts[ask] = self._by_a_low_one(keys[ask], t)
     return counts
 
@@ -1095,11 +1103,12 @@ class FloorMemory:
     """Whether each of the cells `keys` has one within `STEP_SEEN_TOL_M` of
     it, middle to middle, whose low flag counts at `t`, met or free: what a
     met cell past its `KNEE_S` is asked (the class docstring; SimNotes, "A low
-    thing met at its foot alone"). ⚠ NOT ONE A TALL POINT WAS MET BY, until a
-    frame sees past its own head's height (`_tall`): that point took the flags
-    within the tolerance of itself, and those of the cells beyond stand. ⚠
-    ASKED, NEVER WRITTEN: written, each met cell would flag the next, and a
-    wall beside a low thing be low from end to end."""
+    thing met at its foot alone"), till its own word is `FLOOR_FREE_S` old --
+    other looks may renew that flag for good. ⚠ NOT ONE SOMETHING TALL WAS MET
+    NEAR (`_tall`): a tall point takes the flags within the tolerance of
+    itself, and those of the cells beyond stand. ⚠ ASKED, NEVER WRITTEN:
+    written, each met cell would flag the next, and a wall beside a low thing
+    be low from end to end."""
     near = (keys[:, None] + _BESIDE).ravel()
     at = _ring_at(near)
     lent = ((self._key[at] == near) & self._flagged(at, t)).reshape(len(keys), len(_BESIDE)).any(axis=1)
@@ -1266,17 +1275,25 @@ class FloorMemory:
     self._low[lasts] = True
     at = _ring_at(mk)
     self._low[at], self._low_t[at], self._outlived[at] = low, low_t, outlived
-    # ...and none it holds within `STEP_SEEN_TOL_M` of a point at `OVER_Z` and
-    # up, nor by a neighbour's flag until a frame sees past the cell's own head's
-    # height (`_tall`)
+    # ...and none it holds within `STEP_SEEN_TOL_M` of a point at `OVER_Z` and up
+    near = _cells_near(new[tall], STEP_SEEN_TOL_M)
+    at = _ring_at(near)
+    self._low[at[self._key[at] == near]] = False
+    # ...nor does any near one borrow a flag (`_tall`) until a frame READS
+    # something further on at the cell's own head's height
     barred = self._tall[self._tall >= 0]
     d = _cell_centres(barred) - (x, y)
     r = np.hypot(d[:, 0], d[:, 1])
-    over = _seen_past(pic, np.stack([c * d[:, 0] + s * d[:, 1], c * d[:, 1] - s * d[:, 0]], axis=1), OVER_Z)
+    over = _seen_past(pic, np.stack([c * d[:, 0] + s * d[:, 1], c * d[:, 1] - s * d[:, 0]], axis=1), OVER_Z,
+                      empty=False)
     self._tall[_ring_at(barred[(over & (r <= KNEE_M)) | (r > FLOOR_KEEP_M)])] = -1
-    near = _cells_near(new[tall], STEP_SEEN_TOL_M)
-    at = _ring_at(near)
-    self._low[at[self._key[at] == near]], self._tall[at] = False, near
+    # ...from one pixel under `OVER_Z`, as high at the point's range as it is
+    # wide: the ray asked at that height reads what the pixel it falls on holds,
+    # and a wall 1.05 m ahead may end 3 mm under it, at the picture's top
+    q = p[p[:, 2] >= OVER_Z - np.hypot(*(p[:, :2] - pic.eye[:2]).T) / pic.focal, :2]
+    high = np.unique(_cell_keys(np.stack([x + c * q[:, 0] - s * q[:, 1], y + s * q[:, 0] + c * q[:, 1]], axis=1)))
+    near = _cells_near(_cell_centres(high), STEP_SEEN_TOL_M + KNEE_JUMP_M)
+    self._tall[_ring_at(near)] = near
     if len(old):
       fresh = np.zeros(_RING * _RING, dtype=bool)
       fresh[_ring_at(free)] = fresh[_ring_at(met_keys)] = True
@@ -1299,9 +1316,9 @@ class FloorMemory:
   def met_points(self, t: float, corrected, now: float | None = None, plain: bool = False,
                  beside: bool = True) -> np.ndarray:
     """The points its cells that count met (`FLOOR_FREE_S` from its flag's
-    time a cell known low, or from a neighbour's, else `KNEE_S`, at `now`
-    where given, as `counts`, `plain` and `beside` too), on the floor plan of
-    its believed world."""
+    time a cell known low, or from a neighbour's and its own word's, else
+    `KNEE_S`, at `now` where given, as `counts`, `plain` and `beside` too), on
+    the floor plan of its believed world."""
     self._jumped(corrected)
     if not len(self.pts):
       return self.pts
