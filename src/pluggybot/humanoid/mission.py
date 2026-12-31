@@ -2070,6 +2070,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
         if fixed:
           self._set_pose(x + float(d[0]), y + float(d[1]), th)
           win.placed(d, fixed)
+          # ⚠ ...and what the window laid at the belief as it was goes: beside the
+          # way no floor point clears it, and no plan sees it (`_plan_low`)
+          if self._placing_low is not None and np.abs(d).max() > self.grid.resolution / 2:
+            self.low[...] = self._placing_low
           self.belief_event("relocated", (x, y, th), inliers=int(fit.n))
         elif fit.edge and win.half_m < placing.WIDE_HALF_M:
           win.widen()
@@ -3971,10 +3975,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     if len(cells):
       # ⚠ ...BUT IN A PLACING WINDOW A WALL OF THE MAP STAYS IN THE LAYER: no
       # frame stamps one hit then (`_fold_map`), so after `FRESH_M` of walk
-      # the one in full view is old, which the front stop leaves out -- and
-      # kept off here too, up from a fall a robot walked into it at 0.4 m/s
-      # and pressed there 8 s, 600 N. No plan reads what the window lays
-      # (`_plan_low`), and it goes at the close (`_close_placing`)
+      # the one in full view is old, which the front stop leaves out. No plan
+      # reads what the window lays (`_plan_low`)
       if self.placing is None:
         cells = cells[~self._walls().flat[cells]]
       self.low.flat[cells] += LOW_HIT

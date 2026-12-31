@@ -10428,16 +10428,18 @@ swap alone changed nothing: the turn was taken by the empty hand.
 What is true now (`Reach.half`, one bit a hand): a procedure's reach by an empty
 hand that took the half turn sets it; while that hand holds, a procedure's
 `reach`, or `move_hand` with a turn, goes half a turn round and, where that does
-not go, is refused: as asked it would turn the thing over. The two flights pass, the frame upright from its
-lift to its let-go. ⚠ The bit is true only while the hand's turn is still the
-one that reach left: a later reach or turned `move_hand` that does not keep the
-turn, a joint moved by hand, a way home to its rest, a withdraw, a let-go, a
-stand-up, a charge's own reach and a get-up with the hand empty end it; a piece
-carried at the side, jaws opened and shut again where they are, and a get-up
-with the jaws still shut on the thing keep it. An empty hand's reach
-stopped on its way out (a stop condition, or the arm caught) keeps it only where
-the hand, by its drivers, had come nearer the reach's turn than half a turn
-round from it; a hand that holds keeps it wherever it is stopped. ⚠
+not go, is refused: as asked it would turn the thing over. The two flights pass,
+the frame upright from its lift to its let-go. ⚠ The bit is true only while the
+hand's turn is still the one that reach left: a later reach or turned
+`move_hand` that does not keep the turn, a joint moved by hand, a way home to
+its rest, a withdraw, a let-go, a stand-up, a charge's own reach and a get-up
+that finds the hand empty as the fall began end it; a piece carried at the side,
+jaws opened and shut again where they are, and a get-up of a hand that held as
+the fall began keep it (of a thing that fell out it is read by nothing until the
+next reach, which ends it: every reader asks whether the hand holds). An empty
+hand's reach stopped on its way out (a stop condition, or the arm caught) keeps
+it only where the hand, by its drivers, had come nearer the reach's turn than
+half a turn round from it; a hand that holds keeps it wherever it is stopped. ⚠
 `move_hand`'s half stands on the code and a test: no flight has shown one turn a
 thing over.
 
@@ -18960,9 +18962,14 @@ a wall and up by itself, in the window its own get-up opened, 560 to 790 N for 2
 to 7.5 s. No stop fired in the four. So in a window the layer keeps the map's walls
 too (`_fold_low`), and the same four walks stop 0.34 to 0.37 m short of the wall and
 touch nothing. The planner reads none of it and it goes at the close, after a restart
-too. ⚠ The plan still takes the wall in view for an old one until the window closes:
-the walk goes up to it, is stopped up to five times and ends `no_route` after 10 to
-19 s.
+too. ⚠ It goes at a fit that moves the belief as well, and the next three frames lay
+it again: one long wall fixes the distance to it alone, the window stays open, and
+left where the belief had been the wall stood a second time inside itself, beside the
+way, where no floor point clears it. After a fall 0.7 m beside a wall the robot
+stopped 27 times and ended leaning on the real one, 358 N for 7.5 s, on a walk that
+had gone through while the layer was kept off the map's walls. ⚠ The plan still takes
+the wall in view for an old one until the window closes: the walk goes up to it, is
+stopped up to five times and ends `no_route` after 10 to 19 s.
 
 The get-up from a fall backward is nearly one move: in the frame of the
 heading at the count it ends 0.67 m behind and 0.27 m left on the 47 of 60

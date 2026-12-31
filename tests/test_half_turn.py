@@ -659,8 +659,15 @@ def test_a_get_up_keeps_how_a_hand_holds_what_it_still_holds():
     mi.reach.step()
     assert (mi.reach.shut_at["left"], mi.reach.raised["left"]) == (None, False)
     assert not mi.reach._keeps_half("left", HandGoal(AT.copy(), ASKED, 1.0))
-    grip.gap = grip.gap_mean = 0.04
-    mi.reach.half["left"] = mi.reach.raised["left"] = True
+    # ...each hand its own: one holding as asked, not come away, stays so
+    for s, how in (("left", (True, 0.93, True)), ("right", (False, 0.81, False))):
+      g = mi.reach.grippers[s]
+      g.shut_asked, g.gap, g.gap_mean, g.squeeze = True, 0.04, 0.04, 1000.0
+      g.sense.read = lambda data: (0.04, 1000.0)
+      mi.reach.half[s], mi.reach.shut_at[s], mi.reach.raised[s] = how
+    mi._stood_up()
+    assert (mi.reach.half, mi.reach.shut_at, mi.reach.raised) == (
+      {"left": True, "right": False}, {"left": 0.93, "right": 0.81}, {"left": True, "right": False})
     body.start_at(0.0, 0.0, 0.0)
     assert not any(mi.reach.half.values()) and not any(mi.reach.raised.values())
   finally:

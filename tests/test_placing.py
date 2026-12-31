@@ -385,8 +385,8 @@ def test_the_layer_laid_in_a_window_is_put_back_as_the_fall_left_it(mi, monkeypa
 
 @pytest.mark.parametrize("window", [True, False])
 def test_a_wall_in_view_stops_the_walk_however_far_it_went_in_a_window(mi, monkeypatch, window):
-  """Up from a fall a robot walked into a wall its map held, 0.4 m/s and 8 s
-  against it, no front stop: in a window no frame stamps a wall as hit
+  """In a window a robot walked into a wall its map held at 0.4 m/s and
+  pressed on it, no front stop: no frame stamps a wall as hit there
   (`_fold_map`), so past `FRESH_M` of walk the one in full view is old,
   which the stop leaves out, and the layer was kept off it too. With none
   open the map's own wall stops it and the layer stays off it. No plan reads
@@ -428,6 +428,39 @@ def test_a_wall_in_view_stops_the_walk_however_far_it_went_in_a_window(mi, monke
     assert np.array_equal(mi._planning_grid() > 2.5, plan)
     mi._close_placing("bound")
     assert not mi.low.any()
+
+
+def test_a_fit_that_leaves_the_window_open_leaves_no_wall_where_the_belief_was(mi, monkeypatch):
+  """One long wall fixes the distance to it alone. Left where the belief was,
+  the wall the window had laid stood a second time inside itself, beside the
+  way, where no floor point clears it: 27 stops, and the robot leaning on the
+  real one."""
+  from pluggybot.humanoid.mission import LOW_OCC
+  x, y, th = mi.pose
+  c, s = math.cos(th), math.sin(th)
+  at = lambda ahead, left: (x + ahead * c - left * s, y + ahead * s + left * c)  # noqa: E731
+  for name in ("low", "wall_walk"):
+    monkeypatch.setattr(mi, name, np.zeros_like(getattr(mi, name)))
+  monkeypatch.setattr(mi, "_walk_pose", None)
+  has, sees = (at(0.82, -4.5), at(0.82, 4.5)), (at(0.67, -4.5), at(0.67, 4.5))
+  for u in np.linspace(0.0, 1.0, 900):
+    ix, iy = mi.grid.world_to_cell(*(np.array(has[0]) + u * np.subtract(has[1], has[0])))
+    mi.grid.grid[iy, ix] = 3.0
+  mi.placing = placing.Window(mi.grid, (x, y), placing.WIDE_HALF_M, float(mi.data.time), mi.walked_m)
+  mi._placing_low = mi.low.copy()
+  mi._placing_low[2, 2] = -1.0                                 # ...as the fall left it: floor
+  frame = _frame_of([sees], mi.pose)
+  for _ in range(4):
+    mi._fold_low(frame)
+  assert (mi.low > LOW_OCC).sum() > 20                         # ...laid where the belief had it
+  mi._frame_t = float(mi.data.time)
+  mi._placing_step(frame)
+  assert mi.placing is not None and len(mi.placing.fixed) == 1  # ...one way fixed, the window open
+  g = mi.grid
+  iy, ix = np.nonzero(mi.low > LOW_OCC)
+  ahead = c * (g.x_min + (ix + 0.5) * g.resolution - x) + s * (g.y_min + (iy + 0.5) * g.resolution - y)
+  assert not len(ahead) or np.abs(ahead - 0.82).max() < 0.10
+  assert mi.low[2, 2] == -1.0
 
 
 def test_a_typical_get_up_moves_the_belief_by_its_move_and_opens_the_narrow_window(mi):
@@ -476,10 +509,15 @@ def test_a_second_fall_closes_the_window_open_and_opens_another(mi):
   t = float(mi.data.time)
   mi.placing = placing.Window(mi.grid, mi.pose[:2], placing.TYPICAL_HALF_M, t - 5.0, mi.walked_m)
   first = mi.placing
+  mi._placing_low = mi.low.copy()
+  mi.low[2, 2] = 3.0                                           # ...laid in the first window
   mi._fallen_at = (t - 6.0, mi.pose[2], -150.0)
   mi._open_placing()
   assert [e["kind"] for e in mi.placing_log[-2:]] == ["close", "open"]
   assert mi.placing_log[-2]["why"] == "fell" and mi.placing is not first
+  # ...the first closed before the layer is copied for the second: copied
+  # first, what it laid was the layer as the fall left it, for good
+  assert not mi.low[2, 2] and not mi._placing_low[2, 2]
 
 
 def test_a_walls_turn_while_the_window_is_open_turns_its_points(mi, monkeypatch):
@@ -607,9 +645,11 @@ def test_a_warp_ends_the_window_and_the_fall_it_read(mi, cams):
   mi.placing = placing.Window(mi.grid, mi.pose[:2], placing.WIDE_HALF_M, float(mi.data.time),
                               mi.walked_m)
   mi._fallen_at = (1.5, 0.25, -147.5)
+  mi._placing_low = mi.low.copy()
+  mi.low[2, 2] = 3.0                                           # ...laid in the window
   cams.start_at(*mi.true_pose())
   assert mi.placing is None and mi.placing_log[-1]["why"] == "warped"
-  assert mi._fallen_at is None
+  assert mi._fallen_at is None and not mi.low[2, 2]
 
 
 def test_an_open_window_and_the_fall_it_read_ride_a_restart(mi):

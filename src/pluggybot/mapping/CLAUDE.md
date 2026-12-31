@@ -327,23 +327,24 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
 - ⚠ **Under `sensors="cameras"` alone, opened as a get-up stands**
   (`HumanoidMission._open_placing`, from `_stood_up`); under the LIDAR
   `HumanoidMission.placing` is always None and nothing of it runs.
-- ⚠ **Nothing is laid into the map while a window is open** (`_fold_map`):
-  laid at the belief the get-up moved, every wall seen went in twice
-  (450-1,000 cells a fall until a fix dropped the map). ⚠ The planner's
-  layer is laid through it for the front stop, but planned over as the fall
-  left it (`_plan_low`, a doubting plan's `_old_walls` too), and put back
-  so as the window closes (`_placing_low`, kept with the window): left as
-  laid, a line 0.30 m off a wall walled a robot in past the halo escape,
-  and its charge and search gave up (c73-headfall). ⚠ In a window the layer
-  holds the map's walls too (`_fold_low`; with none open it is kept 15 cm off
-  them): no frame stamps one then, so past `FRESH_M` of walk the one in full
-  view is old, and in neither: up from a fall a robot walked into it at 0.4 m/s,
-  600 N, 8 s, no stop. ⚠ What the layer learnt
-  in the window goes at the close, whatever closed it; the next frames lay
-  again only what is in view. ⚠ So an obstacle first laid in the window
-  stops the walk and the plan comes back through it, until the window's
-  bound (`placing.BOUND_S` 60 s or `BOUND_M` 10 m walked) or the walk's own
-  `STAGNATION_S` (10 s, no map growth while the fold is held) ends it.
+- ⚠ **Nothing is laid into the map while a window is open** (`_fold_map`): laid
+  at the belief the get-up moved, every wall seen went in twice (450-1,000
+  cells a fall until a fix dropped the map). ⚠ The planner's layer is laid
+  through it for the front stop, but planned over as the fall left it
+  (`_plan_low`, a doubting plan's `_old_walls` too), and put back so as the
+  window closes (`_placing_low`, kept with the window): left as laid, a line
+  0.30 m off a wall walled a robot in past the halo escape, and its charge and
+  search gave up (c73-headfall). ⚠ In a window the layer holds the map's walls
+  too (`_fold_low`; with none open it is kept 15 cm off them): no frame stamps
+  one then, so past `FRESH_M` of walk the one in full view is old, and in
+  neither: no stop fired before it. ⚠ What the layer learnt in the window goes
+  at the close, whatever closed it, and at a fit that moves the belief (left
+  where the belief was, a wall stood a second time beside the way, where
+  nothing clears it); the next frames lay again only what is in view. ⚠ So an
+  obstacle first laid in the window stops the walk and the plan comes back
+  through it, until the window's bound (`placing.BOUND_S` 60 s or `BOUND_M` 10
+  m walked) or the walk's own `STAGNATION_S` (10 s, no map growth while the
+  fold is held) ends it.
 - ⚠ **A window's wall point stands above the frame's OWN floor, never above
   the IMU's level** (`placing.above_floor`, in `_placing_step` alone): a
   get-up leaves the attitude 1.5-3 deg off, the floor 2-4 m out then reads in
