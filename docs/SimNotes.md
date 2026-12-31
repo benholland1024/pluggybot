@@ -18660,15 +18660,15 @@ With no LIDAR a heading is the gyro's between two walls taken, and the walls
 were read at a booked step's look. A hand's work books none, so for as long
 as a hand worked the gyro's offset ran on alone. In 15 flights of the robots'
 own chest and drawer programs (12 keys, three of them again at the
-datasheet's error) the ten working stands of a minute or more, to 280 s,
-ended with the belief 3.7 deg off the body at the median and 11.9 at the
-worst.
+datasheet's error) the belief was 3.7 deg off the body at the worst moment of
+a working stand of a minute or more at the median, and 12.0 at the most (ten
+stands, to 280 s).
 
 **What the jump at the end cost.** The first look booked after the work took
 it all out in one turn. That turn was right, and it emptied what the robot
 remembers of the near floor (`KneeMemory`, `FloorMemory`: what they hold goes
-once the belief has been corrected by 3 deg or 10 cm since it was laid), in 3
-of the 12 flights by the heading alone. The step back each program ends with
+once the belief has been corrected by 3 deg or 10 cm since it was laid), in 5
+of the 15 flights by the heading alone. The step back each program ends with
 then had no floor it had seen, and was refused.
 
 **The rule.** Once a second while it stands, at the place hold's look
@@ -18700,21 +18700,21 @@ A drift also swings the believed pelvis round the planted corner. A
 correction tells the corner the new frame and keeps that swing; a drift taken
 back leaves the corner where it was laid, so the pelvis swings back with it.
 
-**What it did**, beside the same 12 flights without it:
+**What it did**, beside the same 15 flights without it:
 
 | | without | with |
 |---|---|---|
-| heading off at the end of a stand of a minute or more (8), median and worst, deg | 2.8, 11.9 | 0.13, 0.18 |
-| near memories emptied by the heading | 3 flights | 0 |
-| the program's step back at its end refused | 6 | 3 |
-| verdicts, falls | 10 of 12, 0 | 11 of 12, 0 |
+| heading off at the worst moment of a stand of a minute or more, the ten's median and most, deg | 3.7, 12.0 | 0.3, 0.5 |
+| near memories emptied by the heading | 5 flights | 0 |
+| the program's step back at its end refused | 8 | 3 |
+| jobs done, falls | 13, 0 | 14, 0 |
 
-The three refusals left are a lost grip's, not the heading's. The verdict
-gained is chance: the flight without the rule lost it to one slip of a lid it
-was lowering. The largest turn a look took back was 0.31 deg. The rule
-switched off in its own code path, two of the flights are the flights without
-it to the last digit; a world saved in the middle of a stand and restored
-goes on the same to the last digit.
+The three refusals left are a lost grip's, not the heading's. The job gained
+is chance: the flight without the rule lost it to one slip of a lid it was
+lowering. The largest turn a look took back was 0.31 deg. The rule switched
+off in its own code path, two of the flights are the flights without it to the
+last digit, and so are two of the LIDAR robot's; a world saved in the middle
+of a stand, or of a charge, and restored goes on the same to the last digit.
 
 **With its plug in** every level frame is a booked look, and the heading was
 lost all the same. The balancer creeps the body round on the charger, 10 to 15
