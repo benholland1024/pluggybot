@@ -345,6 +345,7 @@ def test_a_walk_begun_beside_a_board_still_keeps_off_the_wall_it_leads_to(bare):
   assert room.kept(0.0, 0.0) is None and room.kept(0.10, 0.0) is None
   off = room.kept(0.24, 0.0)
   assert (off["by"], off["m"]) == ("head", pytest.approx(0.50, abs=0.03)) and b.head_kept == []
+  assert room.now("head") == pytest.approx(0.50, abs=0.03), "and it says how near the wall stands, not the board"
   # ...and a walk begun that near the wall itself goes along it, as ever
   room = _room(b, left, [(0.22, y, 1.20) for y in np.arange(-0.2, 0.62, 0.02)])
   assert room.kept(0.0, 0.0) is None and room.kept(0.24, 0.0) is None
@@ -352,9 +353,9 @@ def test_a_walk_begun_beside_a_board_still_keeps_off_the_wall_it_leads_to(bare):
 
 def test_a_save_carries_no_word_of_which_the_lidars_number_would_have_read(bare):
   """A save carries what its D435 saw at its head's height (`over_returns`)
-  and not which of it stood at `OVER_Z` and up, a row's word alone: then every
-  one counts as tall (`tall_seen`), so nothing is written down for the first
-  walk after a restart, and nothing raises."""
+  and not which of it stood at `OVER_Z` and up: then every one counts as tall
+  (`tall_seen`) until its next frame, so a walk judges them all from one
+  start, nothing is written down, and nothing raises."""
   mi = bare.mission
   _seen(mi, [(0.45, y, 0.95) for y in (-0.02, 0.0, 0.02)], 5.0)
   assert mi.tall_seen().tolist() == [False] * 3

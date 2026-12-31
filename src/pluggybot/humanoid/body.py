@@ -630,9 +630,10 @@ class _Room:
     #: laid out once a scan
     self.scan_t, self.went_at = None, 0.0
     self._wall_t, self._wall_pts = None, None
-    #: ...with no LIDAR, those of them at `OVER_Z` and up, and whether a stop
-    #: they alone would not have made is written down (`_head_stops`)
-    self._tall_pts, self._noted = None, False
+    #: ...with no LIDAR, those of them at `OVER_Z` and up, whether they alone
+    #: stopped it, and whether a stop they would not have made is written down
+    #: (`_head_stops`)
+    self._tall_pts, self._by_tall, self._noted = None, False, False
     # ...and a scan where it stands as it sets off, where the step has taken
     # none: standing still, the LIDAR takes none of its own, and a walk's
     # first comes a tenth of a second and 3 cm in
@@ -700,6 +701,7 @@ class _Room:
       return stops, now
     was, to = _ahead_of(tall, self.ux, self.uy, at, carry)
     higher = len(tall) > 0 and self._nearer("tall", was, to, STEP_WALL_M)
+    self._by_tall = higher and not stops
     if stops and not higher and not self._noted:
       self._noted = True
       self.mi.head_kept.append({"t": round(float(self.mi.data.time), 2), "act": "stopped", "m": round(now, 3),
@@ -717,6 +719,9 @@ class _Room:
     took, and the knees' memory as its legs carried it)."""
     if by in ("wall", "head"):
       pts = self._wall()
+      if pts is not None and self._by_tall:
+        # ...the wall that stopped it, not the board it went along
+        pts = pts[self.mi.tall_seen()]
       return math.inf if pts is None else _ahead_of(pts, self.ux, self.uy, 0.0, 0.0)[0]
     return min(_ahead_of(self._low(), self.ux, self.uy, 0.0, 0.0)[0], self._cut(0.0)[0])
 
