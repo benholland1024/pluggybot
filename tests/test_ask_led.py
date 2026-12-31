@@ -212,21 +212,23 @@ def test_another_than_the_one_held_or_found_keeps_its_trunk_off_what_was_seen():
   assert _steps(r, FOLLOWED, asked, judge=True)[0] is not None
 
 
-def test_an_ask_leaves_the_planners_model_and_its_statues_as_they_were(monkeypatch):
+def test_an_ask_leaves_the_planners_model_and_its_statues_as_they_were():
   """An ask that falls back is the flight it was, to the digit: a plan after it reads
   its own model as it left it."""
   r, asked = _standing()
   mine, plan = r.self_model.d.qpos.copy(), r._planner_model()
-  kept = {k: v for k, v in plan.statues.items()}
+  # ...one that has worked out none: a process keeps one set for every model of a drawing,
+  # and an earlier plan's may hold those asked here
+  plan.statues = {}
   pose, cmd = plan.d.qpos.copy(), r.q_cmd["left"].copy()
   r.d, r.on_posture_led = NS(time=7.0), None
   r.sensed = np.zeros(3)
   assert r._led("left", FOUND, *asked) == HELD
   assert np.array_equal(r.self_model.d.qpos, mine) and np.array_equal(plan.d.qpos, pose)
   assert np.array_equal(r.q_cmd["left"], cmd)
-  assert plan.statues.keys() == kept.keys() and r._trunk_statues, "...it kept its own"
+  assert not plan.statues and r._trunk_statues, "...it kept its own"
   # ...but one the planner has worked out is read, never worked out again
-  monkeypatch.setitem(plan.statues, "a posture", "its legs")
+  plan.statues["a posture"] = "its legs"
   assert r._led_model().statues["a posture"] == "its legs"
   r.sensed = np.full(3, np.nan)
   assert r._led_lean() is None, "...and before its model is first posed, no lean is read"
