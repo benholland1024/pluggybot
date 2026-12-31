@@ -332,6 +332,18 @@ def test_a_checks_row_says_where_the_cameras_head_height_acted_and_only_then(mon
   assert hc.fly("place", 0)["headKept"] == acts
 
 
+def test_a_checks_row_says_which_walks_its_memory_judged_for_a_leaning_look_and_only_then(monkeypatch):
+  """...`leanWalks` (#837; `Body.lean_walks`): a row without it is the flight
+  as when each such walk was refused."""
+  from pluggybot.body import StubBody
+  monkeypatch.setattr(hc.at, "builder", lambda *a, **kw: _stub_set_out)
+  monkeypatch.setattr(hc, "skill", lambda job, out, k: lambda body: iter([body.STILL]))
+  assert "leanWalks" not in hc.fly("place", 0)
+  acts = [{"t": 1.0, "deg": -43.6, "m": None}]
+  monkeypatch.setattr(StubBody, "lean_walks", acts)
+  assert hc.fly("place", 0)["leanWalks"] == acts
+
+
 def test_a_check_is_judged_as_measured_and_shown_rounded():
   """Shown rounded, a number is judged as measured: a drawer 14.96 cm out
   is short of 15, though it shows as 0.150 (#525) -- and a cube under the

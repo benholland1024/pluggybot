@@ -17646,7 +17646,7 @@ plan's lane and task that builds the real answer.
 | a hand's first look for the other robot (`look_round`) | the same: the newest D435 frame's finding, one taken now if the last is a period old; alone, none. ⚠ One picture, ahead: a body in it named nobody is kept off where the camera saw it, and a robot beside or behind where its track places it, while that is sure (`keep_out`; "A hand's look" and "A robot beside it", below) | lane B, tasks 2 and 3; beside it, lane A |
 | a robot down, resting or dead, kept clear of (`keep_clear`'s `footprint_centre` → `as_seen`) | (a) placed where the camera found it, carried by its word (`Body.placed`), in every posture, never its body; never seen, at its word alone. Under the LIDAR, unchanged: its body | lane B, task 2; a robot beside or behind, task 3 |
 | the way a resting robot is asked off (`make_way`: `from_seen` → `as_seen`) | (a) by the two robots' words: the asker's way against where its camera places the other (`Body.placed`), laid against where that one says it stands. Until 12-31 it went through both bodies' true poses, the last thing that steered by them. Asked by a robot that has not seen it, one whose word is off may step aside too little (#455) | lane D |
-| a step's room at the head's height (`_Room`, `look_scan`) | (a) the step looks first (lane B, round 2): a D435 frame taken where it stands (`_camera_look`), and its walk goes only over a way that frame saw, every cell out to where it would stop plus `STEP_WALL_M` met or passed by a ray at some height (`unseen_along`), and keeps `STEP_WALL_M` off what its arms' memory holds from `OVER_SEEN_Z` (0.93 m) up, taken to go on up to the head (`_camera_over`, `keptOff` `head`); a walk more than 10 deg off the way it then faces is refused before it moves, `unseen` (`STEP_VIEW_RAD`: past it no look sees the way's near edge, and such a step was refused only after its turn had moved it); a step refused at its look says `unseenWalk`, and a look taken off level, which its memories do not keep, sees no way; what a hand holds is no point of the look. ⚠ The house's word: what stands at head height stands over what the camera sees below it; AN OVERHANG BETWEEN 1.26 AND 1.48 M WITH NOTHING UNDER IT IS SEEN BY NO CAMERA OF TODAY'S BUILD (the four shelves' top boards are the only things there, flush over boards it sees, the highest of which counts: "A shelf's top board" below; `tests/test_step_look.py`); the pair of colour cameras, pitched 15 degrees down, would see it (a later round). The seat step aims at the window's middle and faces a way more than 0.15 rad off first (`_seat_step_routine`): 9 of 9 development charges docked at the first dock (9c5c96f6), 0 of 9 before. The unplug's step back and back-off, its plug in, walk unseen back over the way in (F3: "The unplug's step back with no LIDAR") | lane B round 2 |
+| a step's room at the head's height (`_Room`, `look_scan`) | (a) the step looks first (lane B, round 2): a D435 frame taken where it stands (`_camera_look`), and its walk goes only over a way that frame saw, every cell out to where it would stop plus `STEP_WALL_M` met or passed by a ray at some height (`unseen_along`), and keeps `STEP_WALL_M` off what its arms' memory holds from `OVER_SEEN_Z` (0.93 m) up, taken to go on up to the head (`_camera_over`, `keptOff` `head`); a walk more than 10 deg off the way it then faces is refused before it moves, `unseen` (`STEP_VIEW_RAD`: past it no look sees the way's near edge, and such a step was refused only after its turn had moved it); a step refused at its look says `unseenWalk`, and a look taken off level, which its memories do not keep, lets no walk go: its memory of the floor is asked ("A step whose every look leans" below); what a hand holds is no point of the look. ⚠ The house's word: what stands at head height stands over what the camera sees below it; AN OVERHANG BETWEEN 1.26 AND 1.48 M WITH NOTHING UNDER IT IS SEEN BY NO CAMERA OF TODAY'S BUILD (the four shelves' top boards are the only things there, flush over boards it sees, the highest of which counts: "A shelf's top board" below; `tests/test_step_look.py`); the pair of colour cameras, pitched 15 degrees down, would see it (a later round). The seat step aims at the window's middle and faces a way more than 0.15 rad off first (`_seat_step_routine`): 9 of 9 development charges docked at the first dock (9c5c96f6), 0 of 9 before. The unplug's step back and back-off, its plug in, walk unseen back over the way in (F3: "The unplug's step back with no LIDAR") | lane B round 2 |
 | a bow's room (`bow_room`) | (a) the bow looks first, as the step, and goes no deeper than leaves its head's front `BOW_CLEAR_M` short of what the camera saw from `OVER_SEEN_Z` up (`by: camera`); a look that saw nothing there holds it where it stands, `unseen` (`steps.BOW_UNSEEN`) | lane B round 2 |
 | the pressed step: the matcher's move against the legs' (`steps._pressed`) | (c) its record carries no `mdx`/`mdy` and says `pressed: "unjudged"`: with no matcher the two would be one and read "not pressed" | lane C, task 1 |
 | the station: the tags' approach and fix | (a) unchanged (the D435's colour imager); the dock's fix keeps the map's floor alone and forgets its walls by default, and a switch keeps it as it lies or drops it as under the LIDAR (`fix_keeps`; "A station's fix keeps the camera robot's map") | lane C, task 3 |
@@ -20935,8 +20935,9 @@ kept the knees 0.20 m off the counter, and the drawer opened from there.
 
 With no LIDAR a step looks first, and a look counts only standing level (its
 IMU's tilt within `LEVEL_TILT`, 2 deg); one taken leaning is taken again every
-0.2 s for `STEP_LEVEL_WAIT_S` (2 s), and then the step is refused before
-walking on (`unseenWalk`). After the pass's walk turns square with `face`, the
+0.2 s for `STEP_LEVEL_WAIT_S` (2 s), and then the step was refused before
+walking on (`unseenWalk`; since A142 its memory of the floor is asked: "A step
+whose every look leans" below). After the pass's walk turns square with `face`, the
 walking policy stood its trunk at a steady 2.3-3.0 deg for 4 s (pass hall 13,
 replayed at 87000ea7 with a tilt recorder), never rocking under the level;
 handed to the stand at the refused step's end it read 0.2-1.2 deg, and that
@@ -20982,11 +20983,7 @@ nine flights that took it again, all by camera, had each walked about 1 cm at
 most). ⚠ By LIDAR `step.dx` is the scans' where a step was held back
 (`pressed`), so one held in place would be walked again: no LIDAR flight has
 taken it again. The plate's trip still turns `PASS_PLATE_TURN` left after it, a
-turn sized for a walk that ended on `face`: the table's flights flew both. The
-body still refuses a step whose every look leans in the walker, in any job and
-in a procedure the mind writes (38 such refusals in `all-r2`: `set_table_pass`
-22, `stock_shelf` 9, `stock_shelf_far` 7), and its words do not say that no
-look was level.
+turn sized for a walk that ended on `face`: the table's flights flew both.
 
 **The drawer's and the table's walks square their feet too** (lane B, B84 and
 B88; `solutions.SQUARE`): after the walk's one `face`, a turn by the target
@@ -20997,6 +20994,74 @@ passed 7 by camera where it had passed 17 (LIDAR 14 for 17) and the checkout 13
 for 16 (14 for 14), while the drawer passed 19 of 19 for 15 (LIDAR 18 for 19)
 and the table 17 of 20 for 14 (20 for 17). The two were picked on those keys:
 fresh draws are their test.
+
+## A step whose every look leans (issue #837, lane A, A142)
+
+A step looks first, and a look counts only standing level (the section above).
+In 1,197 hand-job flights by camera 141 steps, in 134 flights, were refused
+because no look of their 2 s wait was level: 73 walks more than 10 deg off the
+way the robot faced, 45 within that, and 23 the straight first half of a step
+in two walks. A step refused leaves the robot short of where its job meant it to
+stand: the cube lost 9 of its 40 such flights, and 8 of its other 289.
+
+**What leans.** Eight flights were replayed, each split at its first refusal: one
+copy stood on and looked for 15 s, the other went on with the rule below as a
+hook. Asked for nothing after a turn on the spot (the step's own, or the `face`
+before it), the walker stands with its left foot 10-13 cm ahead of the right, and
+its trunk leans back, 0.37 deg more for each cm of that (correlation 0.96), over
+2 deg while the feet are more than about 8 cm apart. As they creep together the
+lean ends by itself, 2.0 to 5.6 s after the wait began in seven of the eight; in
+the other it read 2.8 deg after 15 s. The walk ends it, within 0.7-1.5 s of its
+start in all eight.
+
+It is a turn to the LEFT that leaves it so. On a bare floor, 96 turns by `face`
+after a short walk: no look of the next 2 s was level after 23 of 36 to the left
+by 45-170 deg, every one that ended with that foot 10 cm or more ahead; after none
+of 12 to the left by 15-30, and none of 48 to the right by 15-170, whose right foot
+ends ahead and leans it back 1.7 deg at most.
+
+**The lean spoils no picture.** The robot read it right (median error 0.02-0.10
+deg a flight, worst 0.38), and every frame is levelled by that reading: in the
+five flights with enough floor in view of both, the floor 1 m ahead lay within
+0.7 cm of a level look's.
+
+**What was tried and left.** A wait of 4 s left 19 of 32 leaning (lane B, B86).
+Letting the memories learn from a leaning look (`loop-cam-look`) ended the
+refusals, but of 216 flights one more had a fall than on its base (3 against 2)
+and three more a touch (43 against 40).
+
+What is true now: a look its memories did not keep lets no walk go, whatever its
+way. Its wait out, the walk is asked of its memory of the floor, as a walk past
+the look is ("A step over floor it saw"): every cell out to where it would stop
+plus `STEP_WALL_M` seen by a level frame that still counts (`FLOOR_FREE_S`, seven
+minutes; `KNEE_S`, one, for a cell met and not known low), the walk kept off what
+that memory met. Where the memory does not hold the way the step is refused as
+before (`unseenWalk`, whose words still do not say that no look was level). A step
+with its plug in is refused at a leaning look as before. As a hook, on those eight
+flights and four more, all twelve walks went and no robot fell.
+
+⚠ **What the leaning look shows can only stop the walk** (`look_shows`,
+`_Room._shown`): its points at the knees' and at the head's height are kept off as
+the memories' are, held for that walk, and teach no memory. Without them a thing
+come into the way since the last level frame, 2.3-3.5 s before in the nine flights
+that noted it, was walked at until the walk's own first level frame, 0.7-1.5 s in;
+and a shelf last seen more than a minute before, gone from the arms' memory, was
+left 0.20-0.26 m from the pelvis where a level look leaves 0.30 (#837's review).
+They are judged last, with what the memories hold there and by one start, as after
+a level look: from a start of their own a walk along a counter stopped as it came
+abreast of what the look had shown further on. A leaning look's bare floor is no
+such thing: in the 96 turns above none of the 433 leaning looks had a point at
+either height within 1.5 m, at the part's noise or the datasheet's.
+
+A flight's row marks each walk so asked (`leanWalks`, `Body.lean_walks`: when, how
+far off its facing, how far on it was refused, null where it went, and `shown`
+where that look's own points stopped it).
+
+⚠ **A step that goes stands the robot where its job meant it to, and in the cube
+job that is against the counter.** 41 of 47 cube flights without such a refusal
+touch it (a thigh, the right foot or the right upper arm; the LIDAR's robot in 91
+of 95), and 2 of the 8 with one: a count of touches rises there when the refusal
+goes.
 
 ## A tag read in the mirror (issue #837, lane B, B89-B90)
 

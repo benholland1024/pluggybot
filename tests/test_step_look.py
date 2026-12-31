@@ -400,18 +400,24 @@ def test_a_step_with_no_lidar_looks_first_goes_where_it_saw_and_keeps_off_the_wa
   assert STEP_KEPT_OFF["head"].format(**rep["keptOff"]).startswith("your step stopped short")
 
 
-def test_a_look_its_memories_did_not_keep_sees_no_way_for_a_step(walled, monkeypatch):
-  """A step's walk stops only on what its knees' and arms' memories hold
-  (`_Room`), so a look they did not keep -- taken off level -- sees no way
-  for it: the step stops before walking on, said as what is true where it
-  stands ("unseenWalk"), never "did not go"."""
+def test_a_look_its_memories_did_not_keep_lets_no_step_go(walled, monkeypatch):
+  """A step's walk stops only on what its memories hold (`_Room`), so a look
+  they did not keep -- taken off level -- is no look, whatever it saw: with a
+  memory of the floor that holds none of its way, the step stops before
+  walking on, said as what is true where it stands ("unseenWalk"), never
+  "did not go"."""
   b = walled
   b.start_at(0.0, 0.0, 0.0)
   b.run(b.hold_routine(0.3))
   mi = b.mission
   monkeypatch.setattr(mi, "level", lambda: False)
+  mi.seen_floor.forget()
+  saw, asked = [], b._remembered
+  monkeypatch.setattr(b, "_remembered", lambda ux, uy, walk, **kw: (
+    saw.append(b._unseen(ux, uy, walk + STEP_WALL_M)) or asked(ux, uy, walk, **kw)))
   rep = b.run(b.step_routine(0.2, 0.0, 0.0))
   assert mi.look_picture is not None and not mi.look_folded
+  assert saw == [None], "premise: that look saw all of its way"
   assert rep["why"] == "blocked" and rep["keptOff"]["by"] == "unseenWalk"
   assert STEP_KEPT_OFF["unseenWalk"].format(**rep["keptOff"]).startswith("your step stopped before walking on")
 

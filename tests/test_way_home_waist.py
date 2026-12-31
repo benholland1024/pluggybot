@@ -772,7 +772,7 @@ def test_a_row_of_either_flyer_carries_the_mark_and_only_where_there_is_one(monk
               toe_stops=[], hand_eased={}, press_stops=[], eased_arrivals=[], rise_stops=[],
               solves_again=[], face_turns=[], half_turns={}, full_outs={}, homes_turned=kept,
               second_ways=ways, lifts_kept=[], lifts_near=[], floor_share=None, low_kept=[],
-              places_carried={}, moves_carried={}, face_held={}, sway_m=0.0, head_kept=[])
+              places_carried={}, moves_carried={}, face_held={}, sway_m=0.0, head_kept=[], lean_walks=[])
     life = NS(data=NS(time=5.0), body=body, tasks=NS(seq=0))
     monkeypatch.setattr(solve, "hand_life", lambda *a, life=life, **k: (life, None))
     for row in (hc.fly("place", 0), solve.hand_job("drawer", "station", None, noise="t")):

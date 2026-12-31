@@ -1326,9 +1326,10 @@ def square():
 STOCK_OUT = 1.0
 #: ...and its FIRST step in ASKED ONCE MORE where it did not go and its legs
 #: counted under 5 cm (#837): with no LIDAR the robot still leaning off its
-#: turn has that step refused by its look at the floor (11 of 20 flights by
+#: turn had that step refused by its look at the floor (11 of 20 flights by
 #: camera, at 0 cm each; the LIDAR's 20 all stepped), and went on from 0.2 m
-#: too far out. ⚠ The ask is tested before the count is read: a step past the
+#: too far out -- refused now only where its memory does not hold the way
+#: (`_walk_routine`). ⚠ The ask is tested before the count is read: a step past the
 #: 0.5 m one may be asked is refused with no reading, which would end the run.
 #: ⚠ This job's alone: the far shelf's walk is made from `STOCK_APPROACH`.
 STOCK_AGAIN = ("""  if not step(read("spot.x") - 0.62, read("spot.y") - 0.21): pass

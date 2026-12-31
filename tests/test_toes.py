@@ -405,7 +405,7 @@ def both_flyers(monkeypatch, flies=lambda body: None, **records):
     routine.close()
     flies(body)
     return run
-  body = NS(falls=0, head_kept=[], step_hooks=[], run=ran, close=lambda: None, pose=(0.0, 0.0, 0.0),
+  body = NS(falls=0, head_kept=[], lean_walks=[], step_hooks=[], run=ran, close=lambda: None, pose=(0.0, 0.0, 0.0),
             true_pose=lambda: (0.0, 0.0, 0.0), mission=NS(last_find=None),
             **{**{"trunk_waits": [], "toe_stops": [], "press_stops": [], "eased_arrivals": [],
                   "rise_stops": [], "solves_again": [], "face_turns": [],
