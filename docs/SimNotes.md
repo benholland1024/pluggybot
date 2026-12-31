@@ -10393,7 +10393,8 @@ help), the table's card at its top edge (the walk 13 cm short), and the kitchen
 shelf's piece past its side (`face` had left the feet off the shelf, and the
 step ahead moved the piece further out). So no one rule serves them: each text
 moves the way its own place needs and looks once more, only after the miss
-(`PASS_CUP_UNREAD`, `STOCK_UNREAD`, `TABLE_APPROACH`, `SHELF_NEAR`). The
+(`PASS_CUP_UNREAD`, `STOCK_UNREAD`, `TABLE_APPROACH`, `SHELF_NEAR`; since then
+the far cart's squaring, `FAR_SQUARE`: "The shelf's slanted frame"). The
 kitchen shelf's text does one thing more, after a false step and not a miss:
 the feet a stopped last step left turned are squared to the heading the robot
 stood at for the look that read.
@@ -14358,6 +14359,102 @@ replays only on its own CPU type, so every reading below names its CPU. What fly
   577.5 s (#796), and the first dock's fix then moved the belief 40 cm and dropped the places (#681). The rack's
   tag 85 is searched round the cart's place, never round the shop's address: it is 10.75 m from the address, and a
   search's viewpoints keep within 7.5 m of it.
+
+## The shelf's slanted frame (issue #837)
+
+Both shelf jobs take the picture frame off the cart from in front (`hands_check.SHELF`; the far shelf's text is cut from
+it): a panel 75 mm wide and 20 thick between flat jaws that open 90, set out turned a few degrees either way. Slanted
+OUTWARD, the fingers would have to point to the robot's left to meet its face square.
+
+- **Why it fell.** The hand never turns outward, and turns 0.1 rad inward where the frame stands under 0.20 m left
+  (round 5 of "Stocking the shop's shelf"). So one slanted 9.2 deg outward there is met 14.9 deg askew, by two opposite
+  corners: under that angle the jaws square the panel, past it they turn it on until it leaves them (their couple is
+  F (37.5 sin t - 10 cos t) mm). `shelf.checkout.50201` by camera: 11.3 deg, 0.193 m left, met at 17.0 and dropped on the
+  way; stood to 0.23 m left, met at 10.9 and squared. From where the robot stood, a hand turned to the slant, or
+  straight, came down on the frame's top.
+- **The rule** (`near`, at the frame alone): read slanted outward past 0.1 (the sine of its facing, 5.7 deg), it is stood
+  to with it 2.5 cm further left, 0.235 m, not 0.21, EVERYWHERE BUT WHERE `near` STEPS RIGHT BY ITSELF. So where `near`
+  would take it from where the robot stands (read 0.1754 to 0.2004 m left), it steps right first; and where `near` would
+  step left (past 0.2446 m), it steps 2.5 cm less, and takes one up to 0.2696 m left as it stands: a step that went too
+  far right is not walked back to 0.21 m and then out again.
+- **Why not where it steps right.** Its first form stepped 2.5 cm further right whatever the step was. On 400
+  development flights (both robots, both shelves, 523a0bd9 with and without it) it acted in 73:
+
+  | the program without it, at that look | flights | won | lost | the frame came down without it, with it |
+  |---|---|---|---|---|
+  | takes the frame from where the robot stands | 48 | 12 | 1 | 11, 2 |
+  | steps right by itself | 24 | 2 | 5 | 0, 1 |
+  | steps left | 1 | 1 | 0 | 1, 0 |
+
+  A step right ends far enough aside by itself. The five lost are the LIDAR robot's at the shop's shelf: steps asked 6.5
+  to 9.7 cm went 12.5 to 14.6 and left the tag 0.28 to 0.30 m left; two of 5 cm back to it went 2.4 to 4.9 each, and four
+  of the five never read it again. The step left is `far.station.50000`'s by LIDAR, its frame read 0.264 m left. The
+  first form took about 25 slanted frames from past 0.2446 m, and all but 2 of those jobs passed; without it the program
+  stepped left at the frame in 17 of the 400 flights, 5 or 6 of them slanted.
+- **The slant's line, 5.7 deg, lies below the 9.2 from which the jaws lose the frame**: 28 of the first row's 48 flights
+  lie between the two and won one job net, the other 20 won ten; a reading after the fact, so nothing was moved.
+- **Why the look missed: the picture's left edge, not the slant.** With the frame nearer than about 0.374 m ahead its tag
+  lies under the standing picture, so the look bows for it, and a bow draws the picture's sides in ("A tag beside `spot`'s
+  picture, and its bows"). `shelf.checkout.50002` flown again, the tag placed in the sim's own camera: 0.294 m left, its
+  far corner lay at 1.03 of the picture's half width standing and at 1.21 bowed. From that near, a frame past 0.245 m left
+  was read in 1 look of 45, from further off in 43 of 46; the looks that missed and those that read met the same slant
+  (medians 8.1 and 8.0 deg). Counted: every look after a step in a flight's first `near` at the frame, in the 400
+  flights with the first form and the 400 without it, one that both share once, the frame placed by where the step
+  truly ended. At the shop's shelf the LIDAR robot comes to 0.372 m from the frame, the camera robot to 0.404: the LIDAR
+  robot alone lost jobs by it.
+- **What it is worth**, flown on the same 400 set-ups on 6d3ff01a: 356 jobs passed, for 345 without it (13 won, 2 lost: the
+  shop's shelf 81 for 77 by camera and 86 for 84 by LIDAR, the far shelf 95 for 92 and 94 for 92); the frame down in 13
+  flights, for 23 (12 spared, 2 new); a fall in 2 on both. It acted in 52, and the 348 others were the old program's to the
+  bit. The two lost: `shelf.garden.50207` by camera (below) and `far.lab.50503` by LIDAR. ⚠ The set-ups are the ones it was
+  built on.
+- **Its room**: 2,999 characters. Three terms are spelt shorter, and `near`'s own test before its step is gone: it was
+  true wherever it was reached, as long as every search asks more than the 3.5 cm `near` accepts
+  (`tests/test_hands_check.py` reads every call of the three programs).
+- **What it cannot say.** `shelf.garden.50207` by camera, the one lost in the first row, met its frame at 7.4 deg, under
+  the corners' angle: its carry in was held back 1.4 cm short, and the press down after it went up and let go. The far
+  shelf's `near` steps 8 cm BACK where it cannot read the frame, and lost none so. The frames that turn over in the
+  set-down's reach are another fault.
+- **Taken out once, and back.** Reading 33 lost two of the camera robot's eight shelf checks on the tree that carried the
+  rule, and by what was written before that reading it went. Flown again with every touch written down, neither loss was
+  the rule's. In one the frame stood 0.3 cm from its label, let go; the hand's move back was out of reach, the body rose
+  with the open jaws still round the frame, and they lifted it 8 cm and dropped it. In the other it came in 1.0 cm off its
+  label and the press down slid it 3.1 cm more, over the 4 allowed. On 127b87b2 with the rule both passed, one flight
+  each.
+- **On 127b87b2 without it**, 45 far flights (38 with the frame turned 6 deg or more outward), 7 frames came down and all
+  one way: out of SHUT jaws, nothing else on them, 16 to 46 s after the take, in the walk or as the robot lined up at the
+  label. Taken 15 deg or more askew 6 of 7 were lost, at 13 to 15 one of 3, under 13 none of 35. One held by its corners
+  creeps to the pads' tips at 0.18 to 0.32 mm/s, one held square at 0.02 to 0.13. The angle is a sum: the frame's slant,
+  how far the robot stands turned right of square, the hand's 5.7 deg inward. The rule saved 4 of the 5 it flew.
+- **The squaring that saw nothing** (`solutions.FAR_SQUARE`, the far walk's alone). In 3 of the 45 the second squaring at
+  the cart, the frame 0.35 m ahead, found its code past the picture's left edge and did nothing; the robot stood 12, 11 and
+  7 deg off square at the take, where the 42 others stood 2 in the middle and 9 at most, and 2 of the 3 lost the frame. It
+  now steps 8 cm back, looks once more and squares off that. Flown alone, a text that looked twice at every squaring
+  stepped back in one of its three flights, `far.station.50300` by camera: it then stood square, and was taken 16.3 askew
+  for the hand's turn inward, which the rule takes away. `far.station.50000` by LIDAR passed, 9.8 askew for 18.9, but by
+  the extra looks alone: they made another walk of it from the first squaring on, and its second squaring read the code at
+  once. (The step back itself saved that one in the next flights.)
+- **The two together**, on the same 45 set-ups (e5d8611a, its base another first walk): 43 passed for 38, the frame
+  down in 2 for 7, no fall, the LIDAR robot 24 of 24. 21 flights were the old ones verb for verb; in 11 the first
+  thing that differed was the change, 4 won and none lost: the rule's step in 9, the second look in 2, both by LIDAR
+  (`far.station.50000`, lost before: read from further back, turned 8.4 deg by it, passed; `far.cart.50301`, turned 6.7,
+  passed as before). The other 13 had parted before it, by the base, 2 won and 1 lost. No frame was taken 15 deg or more
+  askew and none fell in the walk. The two fell at the shelf, held square by then, each by a fault of its own:
+  `far.garden.50007`'s set-down reach rolled the hand over on its way out (6 to 175 deg in 1.7 s), the frame with it,
+  onto the upper board's edge and out of the jaws; `far.store.50001`'s press down sprang up 7 cm in a quarter second
+  with the frame, its board reached, and dropped it back onto the board, `shelf.garden.50207`'s way.
+- **The step asked past a step's length** (`solutions.FAR_STEP_IN`, the far walk's alone). The walk steps in twice, to
+  0.62 m of the frame and to 0.35. The look at the floor refused the first in 35 of 652 flights, all by camera, and the
+  second was then asked for all of the way: past the 0.5 m a step goes in 11 of them (0.503 to 0.52), and refused unread.
+  The robot squared and reached from half a metre too far out (`near` steps never ahead to a frame), no posture held its
+  hand there, and all 11 jobs were lost. The second is now asked no longer than a step goes, and from there stops 2 cm
+  short. (A walk whose first squaring is blind too, never met, stands 8 cm further back and stops up to 10 cm short.)
+- **Tried and left.** The hand turned out to the slant, on the same head: held within 11.5 deg of the frame's face 14 of
+  19 passed (3 won, 1 lost), within 5.7 deg 17 of 21 (4 won, 1 lost), its outward reach refused in 11 of the 21. And
+  harder pads (`PAD_SOLIMP`'s 0.99 and 0.999 at 0.9999): on a bench they held the frame 60 s at 16 and 18 deg, creeping
+  0.02 mm/s for 0.195; in the walk it sank 2.7 mm/s and fell 11 s SOONER than on today's pads, and the candle fell too.
+- **What is left.** A take too shallow (`far.cart.50300` by camera: the frame's middle 35 mm ahead of the grip, 28 to 31 in
+  most): squared from 13.8 deg to 8, it still went off the tips after 24 s; the rule saved that one only by standing it
+  elsewhere. And the upper board's edge, which the frame's foot can strike in the set-down's reach.
 
 ## A station's fix that moves the belief drops the map (issues #741, #681)
 
