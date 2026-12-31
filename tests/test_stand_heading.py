@@ -292,6 +292,8 @@ def test_no_look_after_a_warp_reads_a_picture_taken_before_it(stood):
   stood.body.forget_world()
   mi._layer_step()
   assert stood.walls.axis is None
+  # ...begun again alone, the picture's clock does the same: every look asks
+  # it before it reads the picture (`latest_depth`, `_hold_step`)
   assert mi._frame_t == mi._frame_used_t == 10.1, "one taken where it stands, at once"
 
 
