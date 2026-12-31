@@ -2027,9 +2027,10 @@ class Reach:
     self._again: dict[str, dict | None] = {s: None for s in hm.SIDES}
     #: By side, how long an arm that keeps no hand at work has pushed the way
     #: the trunk goes, running, s (`TRUNK_PRESS_N`); the posture asked, where a
-    #: press ended it and the body is held where it had got to, else None; and
-    #: whether no press may end the one asked: a walk's stand, set beside the
-    #: ask (`HumanoidMission._walk_stand`). Any other posture asked clears both.
+    #: press ended it, or its own toes under a hand's move (`_stay_short`), and
+    #: the body is held where it had got to, else None; and whether no press may
+    #: end the one asked: a walk's stand, set beside the ask
+    #: (`HumanoidMission._walk_stand`). Any other posture asked clears both.
     self._trunk_push = {s: 0.0 for s in hm.SIDES}
     self.press_ended: tuple | None = None
     self.posture_must = False
@@ -2817,7 +2818,9 @@ class Reach:
     its joints are commanded, and the body in the posture it has got to --
     out there, its goal and its command the grip they put it at, so it may
     be carried on as any hand that is out, and one sent out from rest goes
-    home from there (`lineless`). ⚠ THE POSTURE TOO:
+    home from there (`lineless`) -- ⚠ with no touch noted (`touched`), not even
+    where the condition read its hand's own force: its way home may go straight
+    from against what it met. ⚠ THE POSTURE TOO:
     held at its joints alone, an arm stopped 0.15 s into a reach rode the
     crouch its plan was still taking 17 cm down, and the next verb, starting
     from a command the body had left, stepped a joint 1.4 rad in one
@@ -3012,11 +3015,11 @@ class Reach:
     -- a waist turning alone is none -- and never the stand a walk asks
     (`posture_must`). What was under way goes on without that posture: a hand
     at its pre-grasp looks for another (`left`), a carry or a pull takes none
-    (`given`), and the stand of an arm on its way home is asked again once every
-    arm is at ease (`stand_home`), where a press ends it for good. ⚠ Not barred
-    to a hand still on its way out (`move`): its look may choose the same one
-    again, `LOOKS` times at most. No arm is moved and no hand opened. Told
-    (`on_press_stop`)."""
+    (`given`), and the stand of an arm on its way home is asked again as every
+    arm is at ease (`stand_home`), and as one held on its way sets off again from
+    its raise (`_held_home`): a press may end each. ⚠ Not barred to a hand still
+    on its way out (`move`): its look may choose the same one again, `LOOKS` times
+    at most. No arm is moved and no hand opened. Told (`on_press_stop`)."""
     going = self.standing and not self.stand.settled and not self.posture_must
     up = going and self._coming_up()
     hit = []
@@ -3104,7 +3107,7 @@ class Reach:
                         "room": round(room, 4), "out": round(math.hypot(*h[:2]), 4)})
     st.pop("loaded", None)
     st.pop("trunk", None)
-    self._stay()
+    self._stay_short()
     self._end(side, "out of reach", h, r)
     self.report[side]["toes"] = True
     return True
@@ -3113,15 +3116,17 @@ class Reach:
     """A body that has come up for `MEAN_S` with less than `RISE_ROOM_M` to its
     toes under a procedure's move of an empty hand (`_on_toes`): held where it
     has got to, and that move takes no other posture (`given`), nor one its ask
-    withheld (`recheck`); the hand goes on. Told (`on_rise_stop`), and nothing
-    the move reports says so."""
+    withheld (`recheck`); the hand goes on. One that has got to the posture asked
+    is left to it. Told (`on_rise_stop`), and nothing the move reports says so."""
     st = self.pulls[side]
     ran, room = st.get("rising", (0.0, 0.0))
     if ran < MEAN_S - 1e-9:
       return
     del st["rising"]
+    if self._in_or_got_to() == tuple(float(v) for v in self.posture):
+      return                                     # ...in it already: nothing left to stop
     st.pop("recheck", None)
-    self._stay()
+    self._stay_short()
     st["given"] = True
     if self.on_rise_stop is not None:
       self.on_rise_stop({"t": round(float(self.d.time), 3), "side": side,
@@ -3743,6 +3748,17 @@ class Reach:
     here = self._in_or_got_to()
     if here != tuple(float(v) for v in self.posture):
       self.hold_posture(*here)
+
+  def _stay_short(self) -> None:
+    """`_stay`, the body's own toes having ended its posture (`_stop_rise`,
+    `_toes_ended`): kept short of it, its trim stands still too while an arm that
+    keeps no hand at work presses on (`press_ended`, `_pressed_on`). ⚠ They act in
+    0.1 s, a press in 0.2: left to that rule, which then found the body in its
+    posture, the trim lifted the trunk on into the arm."""
+    asked = self.press_ended or tuple(float(v) for v in self.posture)
+    self._stay()
+    if tuple(float(v) for v in self.posture) != asked:
+      self.press_ended = asked
 
   def _standing_in(self) -> tuple:
     """The posture the body stands in as another is asked of it: the one it
@@ -5756,7 +5772,7 @@ class Reach:
           self.stopped[s] = stop
           # ...marked (#821), and a hand held so already stays so
           self.push_stopped[s] = self.push_stopped[s] or stop["by"] == "pushed"
-          self.touched[s] = stop["by"] == "pushed"
+          self.touched[s] = self.touched[s] or stop["by"] == "pushed"
           self.cmd[s] = held
           if stop["by"] == "pushed":
             q, ep = self._eased_stop(s, seen[s][0], held)

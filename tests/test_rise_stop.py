@@ -130,6 +130,19 @@ def test_a_body_backing_off_a_load_comes_up_until_it_reads_none(move):
     assert ("rising" in r.pulls["left"]) is not backing
 
 
+@pytest.mark.parametrize("move", ["carry", "pull"])
+def test_a_body_got_to_the_posture_asked_is_left_to_it_and_no_stop_is_told(move):
+  """What its legs are shown is a hair short of it still: told as a rise given up, it
+  had stopped nothing, and the move took no posture after it."""
+  r = _rising(move)
+  r.posture_now = lambda: np.array(ASKED) + 0.9 * np.array(rc.POSTURE_TOL)
+  _runs(r, 2 * RUN_S)
+  assert r._coming_up() and r.postures == [] == r.risen and not r.pulls["left"].get("given")
+  r.posture_now = lambda: np.array(GOT_TO)
+  _runs(r, RUN_S)
+  assert r.postures == [GOT_TO] and len(r.risen) == 1 and r.pulls["left"]["given"]
+
+
 @pytest.mark.parametrize("shown, goal", [
   ((-0.10, 0.30), (-0.20, 0.60)),                      # ...going down
   ((-0.10, 0.30), (0.0, 0.60)),                        # ...its pitch deeper as its height comes up
@@ -216,8 +229,7 @@ def test_a_restart_carries_the_count(monkeypatch):
 
 @pytest.mark.parametrize("way", [OUT, IN], ids=["out", "in"])
 def test_where_it_never_acts_nothing_sent_or_drawn_differs(way, monkeypatch):
-  """The gripper read once a tick, as before it: a read draws noise, and one
-  more moved a whole flight's."""
+  """The gripper read once a tick, as before it."""
   sent = []
   for line in (rc.RISE_ROOM_M, -np.inf):
     monkeypatch.setattr(rc, "RISE_ROOM_M", line)

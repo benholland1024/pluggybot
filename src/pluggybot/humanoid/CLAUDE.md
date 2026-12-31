@@ -227,13 +227,9 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   joints are, never `APPROACH_M` back along its fingers (`retreat`; `_home_from`
   starts there too, or the way judged against another robot is not the way
   flown): backed out so, it lifted a chest's lid by its side and dropped it at
-  2-4 rad/s ("A hand caught on its way out goes home from where it is"). The mark
-  is left on by a second reach from there, a refused call and a shut's `ease`, and
-  kept through a restart; taken as its line in begins, by every other call that
-  sends the arm (`_sent`) and once its gripper holds (`_update`): a hand that
-  holds comes out as it did. ⚠ From rest only: one already out, sent on and
-  stopped, backs out along its fingers. `hand_eased` tells each (a row's
-  `handEased`), never to a robot.
+  2-4 rad/s ("A hand caught on its way out goes home from where it is"). ⚠ From
+  rest only, and never one that holds: one already out, sent on and stopped, backs
+  out along its fingers. Rows tell each (`handEased`), no robot reads it.
 - ⚠ A withdraw is ok once its arm is home (`Reach.home`: the rest commanded and
   read by its drivers), by the way `Reach.way_home` judges on the same model
   (straight in joint space, an arm raised before its shoulder came down on the
@@ -259,29 +255,22 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   it"): with the body off the stand (`_off_stand`: its height and its bow as its
   legs are shown them, less the trim; or its waist turned) and no other hand
   out, the ways to its rest are read on the body as it goes to the stand, on the
-  commands' clocks. Read held still, a waist at 60 deg tied straight with the
-  side way, and straight dragged the plate just set down; a trunk bowed 46-54
-  deg sent the arm by its side, under a cart's top, and the body coming up went
-  over its toes (15 of 17). ⚠ Straight may dip 7 cm (`HOME_RISE_DIP_M`) the
-  whole way where the arm sets off with the body as low or as bowed as a plan's
-  least posture (`LEAST_POSTURE`), else `HOME_DIP_M`'s 1 cm: at 1 cm nine of
-  those 17 still went by the side; opened 6 mm off the stand, an arm went 5 cm
-  down over the work. ⚠ The stand it goes to is posed as the stand, asked
-  already or not (`_body_home`): as the body holds it, the trunk never came up.
-  ⚠ With another robot by, that pick only where it keeps off it all the way
-  home, else the way and the words of the body held still: it never refuses or
-  waits where that went. ⚠ Nor straight for the side way where a touch ended the
-  hand's last move (`touched`: a reach pushed, caught or pressed, a loaded carry
-  stopped, a way home held; never a pull): it went down onto the door's top edge
-  its jaw lay on, and was held there (5 doors). ⚠ Never a plan's question
-  (`_returns`). The row's `homesTurned` counts the ways home gone that were read
-  so (`_go_home`, never a question), and tells each picked otherwise than on the
-  body held still, taken or not. Off the stand, an arm with none of it ahead of
-  the front (judged straight, unchecked) has the stand once its command is home,
-  before its drivers read it; one with some ahead has it as it sets off (held,
-  the check lost 3 doors and 23 tables of 32). A withdraw and a walk's hand-over
-  wait for the trunk still in the stand (`_posture_held`, `STAND_BACK_S` at
-  most), a withdraw's word the arm's as it came home.
+  commands' clocks (⚠ not again where a press then ends that rise). ⚠ Straight
+  may dip 7 cm (`HOME_RISE_DIP_M`) the whole way where the arm sets off with the
+  body as low or as bowed as a plan's least posture (`LEAST_POSTURE`), else
+  `HOME_DIP_M`'s 1 cm. ⚠ The stand it goes to is posed as the stand, asked
+  already or not (`_body_home`). ⚠ With another robot by, that pick only where it
+  keeps off it all the way home, else the way and the words of the body held
+  still: it never refuses or waits where that went. ⚠ Nor straight for the side
+  way where a touch ended the hand's last move (`touched`: a reach pushed, caught
+  or pressed, a loaded carry stopped, a way home held; never a pull): what
+  stopped it is in no judge. ⚠ Never a plan's question (`_returns`). Rows count
+  them (`homesTurned`). Off the stand, an arm with none of it ahead of the front
+  (judged straight, unchecked) has the stand once its command is home, before its
+  drivers read it; one with some ahead has it as it sets off (held, the check
+  lost 3 doors and 23 tables of 32). A withdraw and a walk's hand-over wait for
+  the trunk still in the stand (`_posture_held`, `STAND_BACK_S` at most), a
+  withdraw's word the arm's as it came home.
 - ⚠ A way home is over by its drivers, never its command (#693, `Reach.HELD_S`,
   `_homed`, `held`; "A way home something holds"): read off its rest `HELD_S`
   (0.5 s) with its rest commanded, it is raised `LIFT_M` (5 cm) and sent home
@@ -467,21 +456,19 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   for a pressed arm"): an arm at rest, on its way home or left held whose
   drivers read its hand pushing 20 N THE WAY THE TRUNK GOES, up in a rise and
   down in a crouch or a bow, for 0.2 s running, not on its own body
-  (`_on_itself`). ⚠ Blind along a hanging arm: its hand must really be pushed up
-  with 52-118 N before it reads 20, and pushed down it reads less still, so one
-  that comes straight down on a flat top is mostly not caught (of 64 such
-  crouches 32 fell without the rule, 30 with it). ⚠ Never by the push's size
-  alone, nor waited out as a held trunk is: each was tried. ⚠ What was under way
-  takes no such posture again: a look another (`left`), a carry or a pull none
-  (`given`), a way home its stand once more as every arm is at ease
-  (`stand_home`). ⚠ Its trim stands still with it while that arm still reads 20
-  N (`_pressed_on`): trimmed on, the trunk was lifted into the arm and the arm's
-  next move tipped the robot over. ⚠ NEVER THE STAND A WALK ASKS
-  (`posture_must`, `HumanoidMission._walk_stand`: a hand-over's, a step
-  aside's): a posture ended reads as settled, and the walker would take a bowed
-  body. ⚠ An arm's alone: a hand at work has rules of its own, and a pelvis that
-  meets a counter's edge as the body rises has none. ⚠ No word a robot reads
-  tells it: rows do (`pressStops`, only where it acted).
+  (`_on_itself`); never by the push's size alone, nor waited out. ⚠ Blind along a
+  hanging arm: one that comes straight down on a flat top is mostly not caught.
+  ⚠ What was under way takes no such posture again: a look another (`left`), a
+  carry or a pull none (`given`), a way home its stand again as every arm is at
+  ease (`stand_home`). ⚠ Its trim stands still with it while that arm still reads
+  20 N (`_pressed_on`), and after a posture its toes ended (`_stay_short`):
+  trimmed on, the trunk was lifted into the arm and the arm's next move tipped
+  the robot over. ⚠ NEVER THE STAND A WALK ASKS (`posture_must`,
+  `HumanoidMission._walk_stand`: a hand-over's, a step aside's): a posture ended
+  reads as settled, and the walker would take a bowed body. ⚠ An arm's alone: a
+  hand at work has rules of its own, and a pelvis that meets a counter's edge as
+  the body rises has none. ⚠ No word a robot reads tells it: rows do
+  (`pressStops`, only where it acted).
 - ⚠ A procedure's move of a hand that holds nothing, a carry or a pull, ends out
   of reach where the body stands on its toes (`reach.TOES_ROOM_M`, 4.5 cm to the
   nearest edge of its soles the hand is out past, for 0.1 s running,
@@ -507,9 +494,8 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   its toes 2 s after the ask (28 of 36 flights; 0 of 35 with it). ⚠ A hand on
   its way back in too, unlike the rule above, which stays beside it; ⚠ never a
   body backing off a load (`backing`, #699): stopped, it left the hand pressed.
-  ⚠ The arm solved again off its stop (`_follow`) never goes without it. ⚠ The
-  gripper is read once a tick for both: a read draws noise. Rows count it
-  (`risesStopped`).
+  ⚠ The arm solved again off its stop (`_follow`) never goes without it. Rows
+  count it (`risesStopped`).
 - ⚠ A procedure's pull of a hand that holds nothing takes no posture both bowed
   deeper than the posture asked before it and turned other than toward square
   from it (further round, or past square), at its ask and in its onward replans
