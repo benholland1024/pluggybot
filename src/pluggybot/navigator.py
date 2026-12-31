@@ -1116,8 +1116,9 @@ class Navigator:
     them, floor never seen ANYWHERE at `optimistic.UNKNOWN_MARKED_COST` --
     and the lattice cells a mark or its keep-off makes dear, None where
     none. The plan, the walks' estimates (`walks_m`) and a find's
-    (`address_floor`, `_search_map`) all price through it. The marks'
-    layer (`optimistic.doubt_layer`) is worked out again only when the
+    (`address_floor`, `_search_map`) all price through it; what a wall's
+    unseen end costs (`_end_tolls`) a plan alone pays, on its lattice. The
+    marks' layer (`optimistic.doubt_layer`) is worked out again only when the
     marks differ from those it was worked out from (`_layer_of`)."""
     unknown, layer = self._marks_price()
     cost = optimistic.map_costs(planning, self.INFLATION_CELLS, unknown)

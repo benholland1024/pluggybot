@@ -18650,6 +18650,26 @@ through a gap in the marks of the garden's south fence that the plain plan's
 wider keep-off shut (15.5 saved; about 10 at 2). The walk was the same: the
 two ways ran together for their first 4 m.
 
+**Beside the toll at a wall's unseen end** ("A wall goes on past its seen
+end"). After a fix the robot sees a piece of a wall again, and the rest of
+it, marked, is where that toll lies: over 414 recorded first plans with
+marks, one tolled cell in eight carries a mark (13 %) and three in ten more
+a mark's keep-off. Each rule is paid once there, and the mark decides: to
+cross such a cell costs 20.8 m of mapped floor for the mark, its keep-off
+and floor never seen at 4, and 2 more for the toll. None of the 414 ways
+goes over one, with the toll or without it. The toll moves one way of them
+at all, by half a metre, round a wall's seen end that no mark lies past; the
+second plan is taken in none. With the toll taken out the merged code plans
+as `doubt` did without it, every search's lattice and limit to the bit, and
+with `doubt` off as the toll's own branch does, on 2,160 recorded states,
+360 of them the LIDAR robot's. ⚠ git stops at that merge, and what it shows
+is a trap: each rule had given `Navigator._lattice_route` a sixth argument,
+a lattice of one shape both, so a call that hands over the other's runs on.
+They go by name alone, and a test plans over a cell that holds both. ⚠ Not
+measured: the toll's 2 m were counted with floor never seen at 2 a metre.
+While a mark stands it costs 4, so the same toll weighs half as much, and
+may turn fewer walks.
+
 **What it costs.** An open way it has never seen is dared less: the walk to
 the park of draw 142 took 40 m by the way it knows, flown, against 25 by the
 short one, and in 2 of the 30 paper chains it did so on every lap, never
