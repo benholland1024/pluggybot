@@ -14428,18 +14428,26 @@ OUTWARD, the fingers would have to point to the robot's left to meet its face sq
 - **The squaring that saw nothing** (`solutions.FAR_SQUARE`, the far walk's alone). In 3 of the 45 the second squaring at
   the cart, the frame 0.35 m ahead, found its code past the picture's left edge and did nothing; the robot stood 12, 11 and
   7 deg off square at the take, where the 42 others stood 2 in the middle and 9 at most, and 2 of the 3 lost the frame. It
-  now steps 8 cm back, looks once more and squares off that. Flown alone (a text that looked twice at every squaring): one
-  of the two saved, `far.station.50000` by LIDAR, 18.9 deg askew before and 9.8 after, which the rule had not saved; the
-  other, `far.station.50300` by camera, stood square and was taken 16.3 askew for the hand's turn inward, which the rule
-  takes away.
+  now steps 8 cm back, looks once more and squares off that. Flown alone, a text that looked twice at every squaring
+  stepped back in one of its three flights, `far.station.50300` by camera: it then stood square, and was taken 16.3 askew
+  for the hand's turn inward, which the rule takes away. `far.station.50000` by LIDAR passed, 9.8 askew for 18.9, but by
+  the extra looks alone: they made another walk of it from the first squaring on, and its second squaring read the code at
+  once. (The step back itself saved that one in the next flights.)
 - **The two together**, on the same 45 set-ups (e5d8611a, its base another first walk): 43 passed for 38, the frame
   down in 2 for 7, no fall, the LIDAR robot 24 of 24. 21 flights were the old ones verb for verb; in 11 the first
-  thing that differed was the change (the rule's step in 9, the second look in 2), 4 won and none lost; the other 13
-  had parted before it, by the base, 2 won and 1 lost. No frame was taken 15 deg or more askew and none fell in the
-  walk. The two fell at the shelf, held square by then, each by a fault of its own: `far.garden.50007`'s set-down
-  reach rolled the hand over on its way out (6 to 175 deg in 1.7 s), the frame with it, onto the upper board's edge
-  and out of the jaws; `far.store.50001`'s press down sprang up 7 cm in a quarter second with the frame, its board
-  reached, and dropped it back onto the board, `shelf.garden.50207`'s way.
+  thing that differed was the change, 4 won and none lost: the rule's step in 9, the second look in 2, both by LIDAR
+  (`far.station.50000`, lost before: read from further back, turned 8.4 deg by it, passed; `far.cart.50301`, turned 6.7,
+  passed as before). The other 13 had parted before it, by the base, 2 won and 1 lost. No frame was taken 15 deg or more
+  askew and none fell in the walk. The two fell at the shelf, held square by then, each by a fault of its own:
+  `far.garden.50007`'s set-down reach rolled the hand over on its way out (6 to 175 deg in 1.7 s), the frame with it,
+  onto the upper board's edge and out of the jaws; `far.store.50001`'s press down sprang up 7 cm in a quarter second
+  with the frame, its board reached, and dropped it back onto the board, `shelf.garden.50207`'s way.
+- **The step asked past a step's length** (`solutions.FAR_STEP_IN`, the far walk's alone). The walk steps in twice, to
+  0.62 m of the frame and to 0.35. The look at the floor refused the first in 35 of 652 flights, all by camera, and the
+  second was then asked for all of the way: past the 0.5 m a step goes in 11 of them (0.503 to 0.52), and refused unread.
+  The robot squared and reached from half a metre too far out (`near` steps never ahead to a frame), no posture held its
+  hand there, and all 11 jobs were lost. The second is now asked no longer than a step goes, and from there stops 2 cm
+  short. (A walk whose first squaring is blind too, never met, stands 8 cm further back and stops up to 10 cm short.)
 - **Tried and left.** The hand turned out to the slant, on the same head: held within 11.5 deg of the frame's face 14 of
   19 passed (3 won, 1 lost), within 5.7 deg 17 of 21 (4 won, 1 lost), its outward reach refused in 11 of the 21. And
   harder pads (`PAD_SOLIMP`'s 0.99 and 0.999 at 0.9999): on a bench they held the frame 60 s at 16 and 18 deg, creeping

@@ -1410,9 +1410,10 @@ FAR_UNREAD_BACK = 0.08
 #: after): with the frame 0.35 m ahead of a robot standing turned right its code
 #: lies past the picture's left edge, and the squaring that robot needed did
 #: nothing (3 of 45 flights, the frame taken 7-12 deg off square and dropped by 2
-#: of the 3; the 42 others stood 2 deg off). ⚠ Again only after a miss: a walk
-#: whose looks read keeps its verbs. ⚠ The far walk's alone: the shop's missed
-#: that look in 2 of 404 flights.
+#: of the 3; the 42 others 2 in the middle, 9 at most). ⚠ Again only after a
+#: miss: a walk whose looks read keeps its verbs. ⚠ The far walk's alone: the
+#: shop's was not flown with it, though its second squaring misses as often (6 of
+#: 294 development flights, the far's 6 of 298).
 FAR_SQUARE = ("""  if spot(77):
     fx = read("spot.x"); fy = read("spot.y")
     if spot(76): a = atan2(read("spot.x") - fx, fy - read("spot.y")) - 0.085
@@ -1421,6 +1422,19 @@ FAR_SQUARE = ("""  if spot(77):
     if not spot(77): return
   fx = read("spot.x"); fy = read("spot.y")
   if spot(76): a = atan2(read("spot.x") - fx, fy - read("spot.y")) - 0.085
+""")
+#: ...and its SECOND step in is asked no longer than a step goes, 0.5 m (#837;
+#: the text before, after): where its look at the floor refused the first, the
+#: robot still stood 0.85-0.87 m from the frame, and asked for all of the way to
+#: 0.35 m the second was refused unread; `near` steps never ahead to a frame, and
+#: every reach was out of its arm's length (11 of 652 flights, by camera, all
+#: lost). It stops 2 cm short instead. ⚠ Ahead alone: no walk asked more than 0.21
+#: m to a side (462 flights). ⚠ Inside the 0.5 m the step is the old one to the
+#: bit.
+FAR_STEP_IN = ("""  if not step(read("spot.x") - 0.35, read("spot.y") - 0.19): pass
+""", """  x = read("spot.x") - 0.35
+  if x > 0.5: x = 0.5
+  if not step(x, read("spot.y") - 0.19): pass
 """)
 #: How far AHEAD a set-down steps where `near` cannot read its label (its `w`
 #: 0.5), m (#837): #736's 0.08 m to the left left it unread, 4 of the 13 far
@@ -1567,6 +1581,8 @@ def _far_job() -> tuple[tuple[str, ...], tuple[str, ...]]:
               '  face(%(facing)g)\n')
   # ...a squaring whose look misses the frame's code steps back and looks again
   walk = _rep(walk, *FAR_SQUARE)
+  # ...and its second step in is asked no longer than a step goes
+  walk = _rep(walk, *FAR_STEP_IN)
   return (near, side, one % terms), (walk % terms, FAR_RUN % terms)
 
 

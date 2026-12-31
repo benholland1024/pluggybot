@@ -574,8 +574,8 @@ TABLE_STANCES = '''def lay_place():
 #: ⚠ HAND `near` NO SEARCH OF 3.5 CM OR LESS (its `o`, or the `b` a job's text
 #: puts there): it steps whenever it has not returned; ⚠ `one`'s `i` IS 0 (THE
 #: FRAME) OR 1 (THE CANDLE), NEVER ANOTHER: by it `lab>81*i` is any frame or an
-#: upper candle, `i*lab<82` any frame or a lower one; ⚠ at a label it steps no
-#: step back, and ahead only past 5 cm, half of it (carried, back steps of 3-5
+#: upper candle, `i*lab<82` any frame or a lower one; ⚠ at a label `near` steps
+#: no step back, and ahead only past 5 cm, half of it (carried, back steps of 3-5
 #: cm read 'too short' and fell; one ahead of 4 cm went 8); at the cart 0.6 of a
 #: step ahead (one went 1.4 times its ask and lost the candle under the
 #: picture); ⚠ squared off the label's face past 2 deg before

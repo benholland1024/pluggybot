@@ -1546,13 +1546,14 @@ def test_an_upper_candle_read_far_from_the_shelf_is_set_down_less_deep(far, less
 
 
 @pytest.mark.parametrize("k, label, far, back", [
-    (4, 83, -0.09, True), (4, 83, -0.04, False), (7, 82, -0.09, True), (0, 80, -0.09, False)])
+    (4, 83, -0.09, True), (4, 83, -0.04, False), (7, 82, -0.09, True), (0, 80, -0.09, False), (5, 81, -0.09, False)])
 def test_an_upper_candle_read_too_near_the_shelf_steps_back_before_its_set_down(k, label, far, back):
   """⚠ AN UPPER CANDLE WHOSE LABEL READS NEARER THAN 0.45 M STEPS BACK 8 CM BEFORE ITS SET-DOWN TOO (#736 stage 2, round
   18): set down from nearer, the reach took its deepest posture and put the head on the board (a held-out fall of
   round 17's, set down from 0.43 m). On a stub whose labels read `far` m further than they stand, set-out 4's candle
   (label 83) read at 0.44 m: one step straight back 8 cm between its first look on the shelf and its set-down reach;
-  at 0.46 m none. Set-out 7's, at the upper board's first label, does too; set-out 0's, on the lower, never."""
+  at 0.46 m none. Set-out 7's, at the upper board's first label, does too; set-out 0's and 5's, on the lower (80, and
+  81, its last), never."""
   body, ran, log, so, tags = _shelf_flown(k=k, label_far=far)
   assert ran["ok"], ran
   assert so.slots["candle"] == label, so.slots
@@ -1567,9 +1568,9 @@ def test_an_upper_candle_read_too_near_the_shelf_steps_back_before_its_set_down(
 def test_the_frame_is_aimed_right_of_its_label():
   """⚠ THE FRAME IS AIMED 1 CM FURTHER RIGHT (#736, round 20): its placements landed a mean 0.8-0.9 cm left of
   their labels, and every one off its label landed left of it. On the stub at set-out 4 (candle 83, frame 84) the
-  frame's set-down carry goes to y 0.21, where it went to 0.22, and the upper candle's stays at 0.22; at set-out 0
-  the lower candle's (80) stays at 0.21."""
-  for k, frame_y, candle_y in ((4, 0.21, 0.22), (0, 0.21, 0.21)):
+  frame's set-down carry goes to y 0.21, where it went to 0.22, and the upper candle's stays at 0.22; at set-outs 0
+  and 5 the lower candle's (80, and 81, its board's last) stays at 0.21."""
+  for k, frame_y, candle_y in ((4, 0.21, 0.22), (0, 0.21, 0.21), (5, 0.21, 0.21)):
     body, ran, log, so, tags = _shelf_flown(k=k)
     assert ran["ok"], ran
     downs = [j for j, (v, a, pose) in enumerate(log) if v == "reach" and pose[3]]
@@ -1708,17 +1709,18 @@ def test_the_walk_to_the_shelf_squares_itself_off_the_frame_to_candle_line():
       assert body.stepped == [], body.stepped
 
 
-@pytest.mark.parametrize("seen, steps", [
-  (math.inf, ["turn"]),            # read at once: the shop's own verbs, no look more
-  (-0.05, ["back", "turn"]),       # read from further back alone: 8 cm back, and squared off the second look
-  (-math.inf, ["back"])])          # never read: left as it stands, never a third look
-def test_a_squaring_at_the_far_cart_that_misses_the_frames_code_steps_back_and_looks_again(seen, steps):
+@pytest.mark.parametrize("seen, goes, steps", [
+  (math.inf, True, ["turn"]),            # read at once: the shop's own verbs, no look more
+  (-0.05, True, ["back", "turn"]),       # read from further back alone: 8 cm back, and squared off the second look
+  (-0.001, False, ["back", "turn"]),     # ...the step back refused, its body 2 mm off: the look after it counts
+  (-math.inf, True, ["back"])])          # never read: left as it stands, never a third look
+def test_a_squaring_at_the_far_cart_that_misses_the_frames_code_steps_back_and_looks_again(seen, goes, steps):
   """⚠ THE FAR CART'S SQUARING LOOKS AGAIN FROM 8 CM FURTHER BACK WHERE IT MISSED THE FRAME'S CODE (#837;
   `solutions.FAR_SQUARE`; SimNotes, "The shelf's slanted frame"): a robot turned right of the cart has the code past
   its picture's edge with the frame 0.35 m ahead, and the squaring it needed did nothing, in 3 of 45 flights: the frame
   taken 7 to 12 deg off square, and dropped by 2 of the 3. Only after a miss: read at once, the far walk's squaring
   does what the shop's does, which looks once and lets a miss be. (The code read where the robot stands no further
-  ahead than `seen`, m, from where it began.)"""
+  ahead than `seen`, m, from where it began; `goes`: whether its step back does.)"""
   from pluggybot.body import StubBody
   from pluggybot.challenge import solutions as so
   from test_hands import _bare, _Life
@@ -1735,6 +1737,13 @@ def test_a_squaring_at_the_far_cart_that_misses_the_frames_code_steps_back_and_l
           return None
         x, y, z, n = tags[int(tag)]
         return {"x": x, "y": y, "z": z, "normal": list(n), "edge": [0.0, 1.0, 0.0], "range": 0.5}
+
+      def step_routine(self, ahead, left=0.0, turn=0.0, **kw):
+        if ahead < 0 and not goes:
+          self.stepped.append((ahead, left, turn))
+          self.x -= 0.002
+          return {"why": "blocked", "seconds": 0.0, "dx": -0.002, "dy": 0.0, "turn": 0.0}
+        return (yield from super().step_routine(ahead, left, turn, **kw))
     body, facts = Seeing(*_bare()), st.hand_facts()
     body.x, body.theta = 0.0, askew
     ran = body.run(lang.run_procedure_routine(_Life(body), lang.compile_procedure(
@@ -1751,6 +1760,31 @@ def test_a_squaring_at_the_far_cart_that_misses_the_frames_code_steps_back_and_l
   else:  # the shop's lets its miss be; here one look more (each as many of the camera's as the verb takes)
     assert (shops, stood) == ([], askew) and set(shop) == {77}
     assert looked == shop + ([77, 76] if "turn" in steps else shop)
+
+
+@pytest.mark.parametrize("frame, asked", [
+  ((0.87, 0.30), (None, 0.11)),    # its first step refused: as far as a step goes, never past it and refused unread
+  ((0.80, 0.30), (0.45, 0.11)),    # ...nearer, all of the way, as it always asked
+  ((0.60, 0.10), (0.25, -0.09))])
+def test_the_far_walks_second_step_in_asks_no_more_than_a_step_goes(frame, asked):
+  """⚠ THE FAR WALK'S SECOND STEP IN IS ASKED NO LONGER THAN A STEP GOES (#837; `solutions.FAR_STEP_IN`): where the
+  first was refused by its look at the floor the robot still stands 0.85-0.87 m from the frame, and the second, asked
+  for all of the way to 0.35 m, was refused unread; the robot squared where it stood, `near` steps never ahead to a
+  frame, and every reach was out of its arm's length (11 of 652 flights, by camera, all lost)."""
+  from pluggybot.body import StubBody
+  from pluggybot.challenge import solutions as so
+  from test_hands import _bare, _Life
+  source = so.FAR[0]
+  first = source.index("  square()\n") + len("  square()\n")
+  lines = source[first:source.index("  square()\n", first)]
+  body, facts = StubBody(*_bare()), st.hand_facts()
+  body.spot = lambda tag, at_height=None: {"x": frame[0], "y": frame[1], "z": 0.8, "normal": [-1.0, 0.0, 0.0],
+                                           "edge": [0.0, 1.0, 0.0], "range": 0.5}
+  ran = body.run(lang.run_procedure_routine(
+    _Life(body), lang.compile_procedure("def go():\n" + lines, facts), facts))
+  assert ran["ok"], ran
+  ahead = st._STEP["ahead"].hi if asked[0] is None else asked[0]
+  assert body.stepped == [pytest.approx((ahead, asked[1], 0.0))], body.stepped
 
 
 @pytest.mark.parametrize("first, frame, steps", [
@@ -1813,10 +1847,11 @@ def test_a_sidestep_to_the_cart_that_never_started_is_followed_by_a_step_back(wa
 
 
 def test_the_far_shelfs_walk_is_made_from_the_approach_as_it_was():
-  """⚠ THE SECOND ASK IS THE SHOP'S SHELF'S ALONE, AND THE SQUARING'S SECOND LOOK THE FAR SHELF'S (#837): the two walks
-  are cut from one text, and each was flown without the other's."""
+  """⚠ THE SECOND ASK IS THE SHOP'S SHELF'S ALONE, AND THE SQUARING'S SECOND LOOK AND THE SHORTENED STEP IN THE FAR
+  SHELF'S (#837): the two walks are cut from one text, and each was flown without the other's."""
   from pluggybot.challenge import solutions as so
-  for (before, after), has, not_ in ((so.STOCK_AGAIN, so.STOCK[0], so.FAR[0]), (so.FAR_SQUARE, so.FAR[0], so.STOCK[0])):
+  for (before, after), has, not_ in ((so.STOCK_AGAIN, so.STOCK[0], so.FAR[0]), (so.FAR_SQUARE, so.FAR[0], so.STOCK[0]),
+                                     (so.FAR_STEP_IN, so.FAR[0], so.STOCK[0])):
     assert before in so.STOCK_APPROACH and before in not_ and after not in not_
     assert before not in has and after in has
 
