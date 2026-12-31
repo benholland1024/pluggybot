@@ -1613,7 +1613,8 @@ FAR_LIBRARY, FAR = _far_job()
 #: after a step reads nothing, its place reckoned from the last look by the
 #: step's own report (`bag`: a step toward it can put it under a corner of the
 #: held frame's panel), and where no look has read it yet, looked for again a
-#: step back (`CHECKOUT_SPOT_BACK`) -- lowered by the grip's own measure where
+#: step back (`CHECKOUT_SPOT_BACK`), as `near`'s last look and a pick's first
+#: are where they read nothing -- lowered by the grip's own measure where
 #: the press left it high, let go, raised over it and backed out; squared off
 #: the counter's right tag and the mat's (a long sidestep from a stance turned
 #: off square walks off the counter) and back to the next, each sidestep
@@ -1622,8 +1623,10 @@ FAR_LIBRARY, FAR = _far_job()
 #: back (`past`, `CHECKOUT_STAND_BACK`), the one to the mat ended by a step
 #: forward (`CHECKOUT_STAND_FORWARD`). The frame's pick turns right no further
 #: than 0.12 rad (`item`'s `a<-0.12`; #493's half-turn grip rolled it), and
-#: less from `TURN_FROM` m left (`TURN_SLOPE`). What each number here took to
-#: find, round by round, is SimNotes', "A checkout at the store".
+#: less from `TURN_FROM` m left (`TURN_SLOPE`), and never more than
+#: `FRAME_ASKEW` to the right of the frame's own turn: left, where the frame
+#: stands turned left past it. What each number here took to find, round by
+#: round, is SimNotes', "A checkout at the store".
 #: Seven sources: the steps (`side`, `past`, `near`, `square`), the set-down at
 #: the mat (`bag`), one product's trip (`item`), and the run.
 CHECKOUT_SIDE = '''def side(d):
@@ -1653,9 +1656,9 @@ CHECKOUT_SQUARE = '''def square(p,q,a):
   if c*c>0.0012:
     if not step(0,0,c):pass
 '''
-CHECKOUT_NEAR = '''def near(t,xt,yt,o,u=0):
+CHECKOUT_NEAR = '''def near(t,xt=%(ahead)g,yt=%(pick_left)g,o=0.1,u=0,j=0):
   r=read("register.lines")
-  for j in range(3):
+  while j<3:
     d=o;b=u*(j<1)
     if spot(t):
       d=read("spot.y")-yt;b=read("spot.x")-xt
@@ -1664,7 +1667,12 @@ CHECKOUT_NEAR = '''def near(t,xt,yt,o,u=0):
     s=sqrt(b*b+d*d)
     if s*(s<%(least)g)>0:b=%(least)g*b/s;d=%(least)g*d/s
     if not step(b,d):pass
-  spot(t)
+    j=j+1
+  if not spot(t):
+    if not step(-%(spot_back)g,0):pass
+    if spot(t):
+      if not step(read("spot.x")-xt,read("spot.y")-yt):pass
+    spot(t)
 '''
 CHECKOUT_BAG = '''def bag(f,q,r,oz):
   n=read("register.lines");c=0;k=0;tx=0;ty=0;tz=0;yt=%(mat_tag_left)g-f
@@ -1702,15 +1710,16 @@ CHECKOUT_ITEM = '''def item(t,i):
   j=1-i;g=0;n=0;m=0;z=0;l=0;q=0;r=0;oz=0;f=%(spread)g*(i-j)
   while g+(n>1)==0:
     n=n+1
-    if m<4:near(t,%(ahead)g,%(pick_left)g,0.1)
+    if m<4:near(t)
     open_hand("left")
-    spot(t)
+    near(t,j=3)
     a=j*atan2(read("spot.ny"),read("spot.nx"));e=cos(a);s=sin(a)
     mx=read("spot.x")+0.01*e*j;my=read("spot.y")+0.01*s*j
-    c=a
+    c=a;b=%(turn_k)g*(my-%(turn_at)g)*(my<%(turn_at)g)
     if j*(a+0.1*(my<%(turn_from)g))>0:c=-0.1*(my<%(turn_from)g)
     if j*(a<-0.12)>0:c=-0.12
-    if j*(my>=%(turn_from)g)*(c<%(turn_k)g*(my-%(turn_at)g)*(my<%(turn_at)g)-%(turn_slack)g)>0:c=%(turn_k)g*(my-%(turn_at)g)*(my<%(turn_at)g)
+    if j*(my>=%(turn_from)g)*(c<b-%(turn_slack)g)>0:c=b
+    if a-c>%(askew)g:c=a-%(askew)g
     e=cos(c);s=sin(c)
     gz=read("spot.z")-0.035*i+%(frame_up)g*j;bz=read("spot.z")-0.0575-0.0425*i;h=0.03*j;o=h+%(pre)g
     m=0;w=0
@@ -1949,6 +1958,9 @@ CHECKOUT_FRAME_BACK = 0.02
 #: nothing at all three, a median 8 cm nearer the mat than the rest, and
 #: ended the run at the bare look after; stepped back, the look after read it
 #: at all 16 set-downs it acted on (SimNotes, "A checkout at the store").
+#: `near`'s last look, unread, is taken again as far back, and `item`'s first
+#: look is that one (`near(t,j=3)`): it looks, steps in by what it reads and
+#: looks once more, since a bare look unread ends the program.
 CHECKOUT_SPOT_BACK = 0.1
 #: How much nearer the counter the mat's stance is than the others', m: from
 #: `counter.CHECKOUT_GAP` off it the mat's middle is 0.50 m ahead, out of the
@@ -2022,6 +2034,16 @@ REALIGN_IN_M = 0.02
 #: reach rolls it over. A turn asked within `TURN_SLACK` rad of the bound is
 #: left as asked (SimNotes, "A checkout at the store").
 TURN_FROM, TURN_STRAIGHT, TURN_SLOPE, TURN_SLACK = 0.2, 0.2333, 2.25, 0.02
+#: How far to the right of the frame's own turn its pick's fingers are asked at
+#: most, rad: the panel, 75 x 20 mm, is widest between the jaws 14.9 deg
+#: askew, and closed on past that the squeeze turns it further until it leaves
+#: the hand, where closed on under it the squeeze squares it. The rules above
+#: turn the hand right only, for the wrist's sake, so a frame turned left in
+#: the stance was asked up to 21 deg askew. Asked 0.2 rad (11.5 deg), the hand
+#: turns left after a frame turned further. A frame turned right past those
+#: rules' bound is asked as before, its hand to the left of it: over 11.5 deg
+#: once in 428 flights (SimNotes, "A checkout at the store").
+FRAME_ASKEW = 0.2
 #: Where the look at the candle's tag taken once the hand is at its pre-grasp
 #: puts it nearer the robot's middle than this, m, its first pick is not
 #: carried in: the hand is withdrawn, the tag looked at again, and the robot
@@ -2095,6 +2117,7 @@ def _checkout_terms() -> dict:
           "mat_in": MAT_IN, "let_out": LET_OUT, "let_up": LET_UP, "out_near": OUT_NEAR, "squeeze": SQUEEZE_N, "back_in": BACK_IN, "reaim": REAIM_M ** 2,
           "realign_right": REALIGN_RIGHT_M, "realign_left": REALIGN_LEFT_M, "realign_in": REALIGN_IN_M,
           "turn_from": TURN_FROM, "turn_at": TURN_STRAIGHT, "turn_k": TURN_SLOPE, "turn_slack": TURN_SLACK,
+          "askew": FRAME_ASKEW,
           "candle_in": CANDLE_IN_M,
           "high": SETDOWN_HIGH, "rest_over": SETDOWN_OVER, "spread": MAT_SPREAD, "candle_x": cx, "candle_z": round(-cz + CANDLE_WINDOW_UP, 4),
           "frame_x": fx, "frame_z": round(CODE_FRAME_UP - (fz - FRAME_GRIP_UP), 4),

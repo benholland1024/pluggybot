@@ -302,4 +302,12 @@ reference is `evaluation/CLAUDE.md`'s.
   offering: its words are a draft for Ben. ⚠ It counts from the job's take,
   off the board's `claimed_t` (`HubLifecycle.sale_since`), the grade's own
   count: never a stamp kept beside the scanner's log. ⚠ Every `mj_setConst` counts its
-  products' hold too (`dishware.set_const`).
+  products' hold too (`dishware.set_const`). ⚠ A LOOK NO TEST READS ENDS THE
+  PROGRAM WHERE IT READS NOTHING, so the reference's `near` takes its last one
+  again a step back, and a pick's first look is that look (`near(t,j=3)`):
+  never a bare `spot` in its place. Its eight sources fill the library, and
+  `item` stands at 2,989 of the language's 3,000 characters. ⚠ THE FRAME
+  CLOSED ON PAST ITS PANEL'S DIAGONAL (14.9 deg askew) IS TURNED OUT OF THE
+  HAND by the squeeze: its pick is never asked more than `FRAME_ASKEW` to the
+  right of the frame's own turn, whatever else turns it right. To the left of
+  it the wrist's end rules (`TURN_FROM`), and nothing bounds it.

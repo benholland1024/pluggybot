@@ -760,7 +760,8 @@ def test_the_checkout_reference_reckons_the_mat_s_tag_through_a_look_the_frame_h
   that ended the run (round 18: 12 frame trips of 26 ended so; no candle's).
   So the set-down's approach looks as `near` looks and steps as it steps --
   the same verbs, the same arguments, wherever its looks read, and the same
-  looks wherever none does (its steps then the next test's) -- but where a
+  first four looks wherever none does (its steps then the next test's; `near`
+  then looks again a step back, its own test's) -- but where a
   look after one that read reads nothing, the tag's place is reckoned from
   that last look by each step's own report, and the steps and the set-down
   are those the looks would have asked. Read off our reference's own source,
@@ -783,10 +784,10 @@ def test_the_checkout_reference_reckons_the_mat_s_tag_through_a_look_the_frame_h
   assert [v for v in verbs if v[0] != "reach"] == based
   assert verbs[-1][0] == "reach" and verbs[-1][1:3] == pytest.approx(
     (tag[0] - terms["mat_back"] - q, tag[1] + terms["mat_left"] + f - r))
-  # ...none reads: the base's looks too, its last look the bare one that ends the run
+  # ...none reads: `near`'s first four looks too, its last look the bare one that ends the run
   verbs, _ = fly(bag, [False] * 9, f, q, r, oz)
   based, _ = fly(near, [False] * 9, BAG_TAG_IDS[0], ahead, yt, 0)
-  assert [v for v in verbs if v[0] != "step"] == [v for v in based if v[0] != "step"] + [("ended",)]
+  assert [v for v in verbs if v[0] != "step"] == [v for v in based if v[0] != "step"][:4] + [("ended",)]
   # ...the first reads and the panel hides the rest: no step of nothing, the
   # steps those the looks would have asked, and the set-down aimed where the
   # tag truly lies, as the steps reckoned it
@@ -856,7 +857,7 @@ def test_the_checkout_reference_steps_ahead_once_where_the_scanner_s_first_look_
   # ...one call passes a fifth argument: the scanner's, 0.2 m
   assert [a[0] for a in asked if len(a) == 5] == ["89"]
   assert [a[4] for a in asked if len(a) == 5] == ["0.2"] and solutions.WIN_IN == 0.2
-  assert len(asked) == 2 and all(len(a) == 4 for a in asked if a[0] != "89")
+  assert [a for a in asked if a[0] != "89"] == [["t"], ["t", "j=3"]]
   xt, yt = (float(x) for x in next(a for a in asked if a[0] == "89")[1:3])
 
   def fly(seen, *args, at=(0.0, 0.0)):
@@ -880,10 +881,14 @@ def test_the_checkout_reference_steps_ahead_once_where_the_scanner_s_first_look_
 
   def steps(verbs):
     return [v for v in verbs if v[0] == "step"]
-  # ...no look reads: 0.2 m ahead after the first, nothing after the others, the bare look last
-  verbs = fly([False] * 4, 89, xt, yt, 0, 0.2)
-  assert steps(verbs) == [("step", 0.2, 0.0), ("step", 0.0, 0.0), ("step", 0.0, 0.0)]
-  assert [v[0] for v in verbs] == ["spot", "step"] * 3 + ["spot"]
+  # ...no look reads: 0.2 m ahead after the first, nothing after the others, then
+  # the last look's step back (the next test's) and the bare look
+  verbs = fly([False] * 6, 89, xt, yt, 0, 0.2)
+  assert steps(verbs) == [("step", 0.2, 0.0), ("step", 0.0, 0.0), ("step", 0.0, 0.0), ("step", -0.1, 0.0)]
+  assert [v[0] for v in verbs] == ["spot", "step"] * 4 + ["spot"] * 2
+  # ...the look after that step back reads: in to the scanner's own stance, not the products'
+  assert steps(fly([False] * 4 + [True] * 2, 89, xt, yt, 0, 0.2, at=(0.12, 0.05)))[3:] == [
+    ("step", -0.1, 0.0), ("step", 0.12, 0.05)]
   # ...the look after the step reads the tag where it is wanted: nothing more
   assert steps(fly([False, True], 89, xt, yt, 0, 0.2, at=(0.01, -0.01))) == [("step", 0.2, 0.0)]
   # ...the first look reads: answered as without the step ahead, toward the tag
@@ -892,7 +897,89 @@ def test_the_checkout_reference_steps_ahead_once_where_the_scanner_s_first_look_
     for seen in ([True] * 4, [True, False, False, False]):
       assert fly(seen, 89, xt, yt, 0, 0.2, at=at) == fly(seen, 89, xt, yt, 0, at=at)
   # ...the products' own near: no step ahead, its sidestep as before
-  assert steps(fly([False] * 4, 201, 0.44, 0.21, 0.1)) == [("step", 0.0, 0.1)] * 3
+  assert steps(fly([False] * 6, 201)) == [("step", 0.0, 0.1)] * 3 + [("step", -0.1, 0.0)]
+
+
+def _near(looks, tag, *args, after=(), counted=99):
+  """Our checkout reference's `near`, off its own source, asked with `args` to
+  stand the robot off a tag at `tag` (ahead, left), read by the looks `looks`
+  says (past its end, by every one); each step goes as asked. `after`:
+  statements of `item`'s to run instead, `near` theirs to call. The register
+  counts a line in step `counted`. Returns the verbs in order, where the tag
+  ends and where the last look read it."""
+  from pluggybot.challenge import solutions
+  near = next(s for s in solutions.LIBRARY["check_out"] if s.startswith("def near("))
+  tag, said, verbs, looks = list(tag), {}, [], iter(looks)
+
+  def spot(asked):
+    ok = next(looks, True)
+    verbs.append(("spot", ok))
+    if ok:
+      said.update({"spot.x": tag[0], "spot.y": tag[1]})
+    return ok
+
+  def step(b, d):
+    verbs.append(("step", round(b, 9), round(d, 9)))
+    tag[0], tag[1] = tag[0] - b, tag[1] - d
+    return True
+  ns = {"spot": spot, "step": step, "sqrt": math.sqrt, "open_hand": lambda hand: verbs.append(("open_hand",)),
+        "read": lambda name: said[name] if name != "register.lines" else int(
+          sum(v[0] == "step" for v in verbs) >= counted), "t": 201}
+  exec(compile(near, "procedure", "exec"), ns)
+  if after:
+    exec(compile(after[0], "item", "exec"), {**ns, **after[1]})
+  else:
+    ns["near"](201, *args)
+  return verbs, tag, (said.get("spot.x"), said.get("spot.y"))
+
+
+def test_the_checkout_reference_s_last_look_unread_is_taken_again_a_step_back():
+  """`near`'s steps of a stride's least go up to twice as far as asked, its
+  last look then read nothing with the product past the picture's left edge
+  (29-34 deg off the robot's heading), and a bare look that reads nothing
+  ends the program: 7 of the camera robot's 47 checkouts lost over 286. So
+  that look, unread, is answered by a step back of `CHECKOUT_SPOT_BACK`, a
+  look, a step in by what it reads and the bare look the caller's readings
+  are of; read, it is the last thing `near` does, as before."""
+  tried = [True, False, False]                     # ...the loop's three looks
+  at = (0.50, 0.33)
+  verbs, tag, read = _near([*tried, True], at)
+  assert verbs[6:] == [("spot", True)] and read == pytest.approx(tag)
+  verbs, tag, read = _near([*tried, False, True, True], at)
+  assert [v[:2] if v[0] == "spot" else v[0] for v in verbs[6:]] == [("spot", False), "step", ("spot", True), "step",
+                                                                    ("spot", True)]
+  assert verbs[7] == ("step", -0.1, 0.0)
+  assert tag == pytest.approx([0.44, 0.21]) and read == pytest.approx(tag)      # stood where its caller asked
+  verbs, _, _ = _near([*tried, False, False, False], at)       # ...read nowhere: ends on the bare look, one step back
+  assert verbs[6:] == [("spot", False), ("step", -0.1, 0.0), ("spot", False), ("spot", False)]
+  verbs, _, _ = _near(tried, at, counted=1)                    # ...the code read in the first step: no step after it
+  assert [v[0] for v in verbs] == ["spot", "step", "spot"]
+
+
+def test_the_checkout_reference_s_pick_looks_as_its_approach_s_last_look_does():
+  """The pick's own first look is `near`'s last (`near(t,j=3)`): where the
+  program turned the robot to a candle too near its middle, `near` left out,
+  the turn put the candle past the picture's left edge (32 and 35 deg), and
+  that bare look, unread, ended the program (2 of the 47). Read, it is one
+  look and no step. Read off `item`'s own source, its statements from the
+  approach to the look's first use run on a scripted look."""
+  import ast
+  from pluggybot.challenge import solutions
+  item = next(s for s in solutions.LIBRARY["check_out"] if s.startswith("def item("))
+  loop = next(n for n in ast.walk(ast.parse(item)) if isinstance(n, ast.While)).body
+  used = next(k for k, n in enumerate(loop) if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") == "a")
+  first = ast.Module(body=loop[1:used], type_ignores=[])        # ...past `n=n+1`
+
+  def fly(m, looks, at):
+    return _near(looks, at, after=(first, {"m": m}))
+  turned = (0.42, 0.256)
+  assert fly(4, [True], turned)[0] == [("open_hand",), ("spot", True)]
+  verbs, tag, read = fly(4, [False, True, True], turned)
+  assert verbs == [("open_hand",), ("spot", False), ("step", -0.1, 0.0), ("spot", True), ("step", 0.08, 0.046), ("spot", True)]
+  assert tag == pytest.approx([0.44, 0.21]) and read == pytest.approx(tag)
+  # ...any other try walks up to the product first, then takes that one look
+  verbs, _, _ = fly(0, [], (0.50, 0.33))
+  assert verbs == [("spot", True), ("step", 0.06, 0.12), ("spot", True), ("open_hand",), ("spot", True)]
 
 
 def test_the_checkout_reference_stands_the_frame_s_set_down_farther_back_than_the_candle_s():
@@ -1711,9 +1798,36 @@ def test_the_checkout_reference_turns_the_frame_s_pick_less_the_further_left_it_
   assert _pick_turns(0, -0.03, 0.21) == [pytest.approx(-0.03, abs=1e-12)]     # turned less: as asked
   assert _pick_turns(0, -0.05, 0.25) == [pytest.approx(0.0, abs=1e-12)]       # from 0.2333 m: straight
   assert _pick_turns(0, -0.015, 0.25) == [pytest.approx(-0.015, abs=1e-12)]
-  assert _pick_turns(0, 0.3, 0.25) == [pytest.approx(0.0, abs=1e-12)]         # turned left: straight, as before
+  assert _pick_turns(0, 0.15, 0.25) == [pytest.approx(0.0, abs=1e-12)]        # turned left: straight (past 0.2 rad, the next test's)
   assert _pick_turns(0, -0.13, 0.195) == [pytest.approx(-0.12, abs=1e-12)]    # under 0.2 m: 0.12 alone
   assert _pick_turns(1, -0.5, 0.21) == [0.0]                                  # the candle: never turned
+
+
+def test_the_checkout_reference_asks_the_frame_s_pick_never_more_than_0_2_rad_to_the_frame_s_right():
+  """However far left the frame's tag reads turned, its pick's fingers are
+  asked no more than 0.2 rad to the right of it (`FRAME_ASKEW`): between the
+  jaws the panel is widest at its diagonal, 14.9 deg askew, and closed on past
+  that the squeeze turns it further until it leaves the hand (SimNotes, "A
+  checkout at the store"). Nearer square than that, the turn asked is the
+  rules' of the two tests before (0.1 rad right under 0.2 m left, straight
+  from there), so the hand turns left only after a frame turned left more than
+  0.2 rad. A frame turned right keeps those rules, whose bounds leave the hand
+  to its left. The candle is never turned."""
+  from pluggybot.challenge import solutions
+  assert _pick_turns(0, 0.3, 0.19) == [pytest.approx(0.1, abs=1e-12)]          # under 0.2 m left: left, after the frame
+  assert _pick_turns(0, 0.15, 0.19) == [pytest.approx(-0.05, abs=1e-12)]       # ...less far right
+  assert _pick_turns(0, 0.09, 0.19) == [pytest.approx(-0.1, abs=1e-12)]        # ...within 0.2 rad of it: the rule before's
+  assert _pick_turns(0, 0.3, 0.25) == [pytest.approx(0.1, abs=1e-12)]          # further left: the same, off straight
+  assert _pick_turns(0, 0.19, 0.25) == [pytest.approx(0.0, abs=1e-12)]
+  for left in (0.15, 0.19, 0.2015, 0.21, 0.25):
+    for turned in np.linspace(-0.12, 0.6, 37):
+      askew = turned - _pick_turns(0, turned, left)[0]
+      assert askew <= solutions.FRAME_ASKEW + 1e-9, (turned, left)
+  assert _pick_turns(0, -0.3, 0.19) == [pytest.approx(-0.12, abs=1e-12)]       # turned right: the rules before's
+  assert _pick_turns(0, -0.3, 0.25) == [pytest.approx(0.0, abs=1e-12)]
+  assert _pick_turns(1, 0.5, 0.19) == _pick_turns(1, 0.5, 0.25) == [0.0]       # the candle: never turned
+  # ...and what the close adds to it leaves it short of the panel's diagonal
+  assert solutions.FRAME_ASKEW + math.radians(3) < math.atan2(stock.PANEL[0], stock.PANEL[1])
 
 
 def test_the_checkout_reference_brings_the_frame_s_hand_across_before_its_carry_in_where_its_look_moves_it_far():

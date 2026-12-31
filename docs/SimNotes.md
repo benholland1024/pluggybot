@@ -16556,6 +16556,26 @@ carrying it, its presentation to the scanner, a second sidestep, the set-down on
   11800-12199 against loop-764b's 7dee2a33, on the 62 draws where it acts: frames bagged 18 -> 55, held 39 -> 60, jobs
   passed 16 -> 45, the roll at its end 39 -> 6 and the half-turn grip 6 -> 0, falls 0 -> 1 (11916: asked at its bound,
   the roll still at its end, the robot fell bringing the frame's hand back in).
+- **...and never more than 0.2 rad to the right of the frame's own turn** (`item`'s `a-c>0.2`, `FRAME_ASKEW`; #837:
+  the law is B91's, the rule A143's). The panel is 75 x 20 mm, so between the jaws it is widest 14.9 deg askew: closed
+  on past that the squeeze turns it further until it leaves the hand, at about 27 deg; closed on under it, the squeeze
+  squares it. Of 299 recorded grips (both robots) that held the frame, none of the 10 closed over 16.3 deg askew,
+  either way, passed, and 261 of the other 289 did. The two rules above turn the hand right only, so a frame turned
+  left in the stance was asked far askew: reckoned off the true headings of 428 flights that reached for it, none of 9
+  asked 16.5 deg or more passed, 5 of 9 asked 14.5-16.5, 24 of 27 asked 11.5-14.5 and 346 of 383 asked less. (A frame
+  turned right past those rules' bounds has the hand to its left, as before: over 11.5 deg once, and it passed.) Past
+  0.2 rad (11.5 deg) the hand is now asked after the frame, less far right or left, up to 6.5 deg left over those
+  flights; the close adds -1.8 to +2.9 deg to what is asked (10-90 %). The wrist's end is met turning right, never
+  left. What a turn left meets is the middle: the pre-grasp, 18 cm short along the fingers, comes nearer it, and that
+  reach was never refused from 18 cm left on (932 picks of either product, none asked to the left; by the planner a
+  hand turned 3 deg left is refused at 19 cm, 6.5 deg at 21) and always under 17 (40, the candle's); the rule puts 2 of
+  those flights' there (15.1 and 16.4 cm). Refused, the pick reaches straight in, then tries again from a new approach,
+  as before: 22 of 24 candles refused so were picked on that second try. It acted in six flights at home (the camera
+  robot's), and all six passed. In two of them the tree before had closed the hand on the frame 19.1 and 16.4 deg askew
+  and lost it on the way, 64 and 22 deg askew by then; now closed on at 13.8 and 12.4, it came to the mat 6.5 and 0.1
+  deg askew. Standing the robot otherwise instead -- a frame read turned left 2 cm further left, so that the wrist may
+  stay straight (287eb84d) -- lost six of 40 fresh flights that the tree before passed and won none: the tag stood
+  nearer the picture's edge, or the hand closed further askew.
 - **The candle picked nearer the middle than 0.185 m is turned to before its carry in** (`item`'s `m==4` and `z`,
   `CANDLE_IN_M`; the loop of 12-07's C25, rule b88c75f6): fingers ahead, the left hand gets no nearer the middle than
   about 0.177 m, and the reach turns the stance 4.6-7.9 deg, moving the candle 2.5-3.6 cm right in it, so a jaw
@@ -16648,6 +16668,21 @@ carrying it, its presentation to the scanner, a second sidestep, the set-down on
   back, and a fourth look that reads aims the set-down from there with no step toward it (#764's review; on the tree
   before, standing still, the fourth look read nothing and ended the run in all 26 such set-downs of c84cb9c3's 800
   flights).
+- **`near`'s last look, unread, is taken again a step back, and so is a pick's first look** (`near(t,j=3)`,
+  `CHECKOUT_SPOT_BACK`; #837, B91's text, carried to the pick by A143): a look no test reads ends the program where it
+  reads nothing, and 9 of the 47 checkouts the camera robot lost over 286 ended so, the product's tag past the
+  picture's left edge (none of 1,773 looks missed it under 28 deg off the robot's heading). Seven came after a small
+  step of `near`'s: asked at a stride's least, 6 cm, such a step goes up to twice as far, and the tag stood 29-34 deg
+  off. Two came at the pick's own first look, after the turn on the spot to a candle too near the middle
+  (`CANDLE_IN_M`), at 32 and 35. The LIDAR robot lost none of 100 so, and 3 of 62 others. So the robot steps 0.1 m
+  back, looks, steps in once by what it reads and looks again. No program that passed had ended on such a look (517
+  passed flights, both robots), so none of those is flown otherwise. Three of those lost, flown again with it, passed
+  (two of the camera robot's at home, a LIDAR robot's in B91's try). Left as it is: no look corrects the step in, which
+  may ask under a stride's least or go twice as far as asked (at home once 12.5 cm across for 6.3: the candle then
+  stood 14.8 cm left, where both reaches were refused, and the second try picked it); after the candle's turn on the
+  spot it goes to the products' 21 cm left, where that turn had set about 24 for the reach's own 3; and a code read
+  during `near`'s third step, its next look unread, may be read a second time on the way back and in (all jobs that
+  were lost before too).
 - **Its energy** (`energy_spike.py --actions checkout --station S --draw K` at 0c0feb11, the kind then named
   `checkout`, on the dev box one flight at a time, each station at draws 0, 3, 5, 9, 15 and 31, its area remembered):
   the house's 11.432-12.552 Wh over 272.9-296.0 s (2 checked out; a sixth fell at 173.0 s, 7.976 Wh), the research
