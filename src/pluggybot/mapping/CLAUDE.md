@@ -390,6 +390,18 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   when a walk's plans turned to it (`secondWays`, `Body.second_ways`) and how
   many plans it made or held back, those no walk made too (`secondPlans`): with
   neither, it touched none. A record nothing reads.
+- ⚠ **With no LIDAR a wall may go on past its seen end, and a plan pays to
+  pass there** (#837; `optimistic.end_tolls`, `END_TOLL_M` 2, `END_REACH_M` 1;
+  SimNotes, "A wall goes on past its seen end"): unpriced, 81 % of first walks
+  to the storeroom followed a fence away from its open gate and went round the
+  building. Laid once a plan on the lattice all three of its searches read
+  (`Navigator._lattice_route`): a search it did not reach would take that way
+  again. A price, never a wall, and never in the map or a save. ⚠ Not a longer
+  reach: at 1.5 m the lab's door, seen first, beat the storeroom's further along
+  the same wall in 11 of 60 walks. ⚠ A doorway is judged by the two walls beside
+  it, never by what was seen between them. Under the LIDAR `_end_tolls` is None.
+  What else prices a way pays none (`walks_m`, a search's order). A flight's row
+  counts it (`tollPlans`).
 - **A place is a tag merged by identity, never by distance, in the robot's own
   map** (#419; `places.py`; the find is `humanoid/CLAUDE.md`'s): its facing off
   its fixture's drawing (two signs of the row), else its own rotation from a

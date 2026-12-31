@@ -17617,6 +17617,79 @@ half leave S 13's door open and a quarter of the lone cells, and map 11 % less
 of the true walls; it changes the map from the first picture, so nothing read
 so far would stand for it.
 
+## A wall goes on past its seen end (issue #837, lane B, B135)
+
+The camera robot's first walk to the storeroom, on an empty map, went round the
+whole research building in 484 of 599 flights, about two minutes longer each;
+the LIDAR robot's in none of 150. The gate it missed was open on its map. Its
+D435 sees a wall to 3.4 m ahead, so of the fence at x = 16 the first plan held 2
+m beside the gate and nothing south of that. What nobody has seen is floor at 2
+a metre, a wall not yet seen is such floor, and past the fence's seen end the
+way was 1.0 to 1.3 of ~26 cheaper than through the gate. The robot followed the
+fence, each look showed a little more of it, and the end stood a step further on
+each time, to the building's corner and round it.
+
+**The rule** (`optimistic.end_tolls`). Where a straight wall, seen for 0.8 m or
+more along the map's rows or columns, runs out of what the map has seen, each
+unseen cell on its line up to 1 m past the end costs 2 m of mapped floor more to
+cross. None where the cell next past the end is seen floor, for there the wall
+has ended, and none between two walls at most 1.6 m apart, whatever was seen
+between them. It is a price in the plan's cost alone: the map is never written,
+no way is shut, and it is made afresh for each plan and kept nowhere, so a
+restart or a dropped map has nothing to keep. It is laid on the lattice each of
+a plan's three searches reads (`Navigator._lattice_route`: today's, the second,
+the doubting one). With a LIDAR the hook answers None and the search reads the
+numbers it read before, to the bit.
+
+**How the two numbers were chosen.** On paper: the repo's own planner walked over
+what a paper D435 lays from an empty map, which goes round in 80 % of its first
+walks where the flights did in 81. The same 60 walks from five starts under each
+(30 where it says so), "the lab" being those that looked into it first:
+
+| toll, reach | round the building | the lab | mean s |
+|---|---|---|---|
+| none | 48 | 0 | 203 |
+| 1.5 m, 1.5 m | 6 of 30 | 0 of 30 | 129 |
+| 2 m, 1.0 m | 3 | 0 | 111 |
+| 2 m, 1.5 m | 5 | 11 | 119 |
+| 3 m, 1.0 m | 3 of 30 | 0 of 30 | 117 |
+| 3 m, 1.5 m | 4 | 35 | 126 |
+| 3 m, 4 m | 0 of 30 | 30 of 30 | 121 |
+
+Over 30 walks, each at its dearest plan before the fence, the gate was dearer
+than the way past the end by 1.5 in the median and 2.3 at nine in ten: a toll of
+1.5 is too little. ⚠ The harm is the reach's. In the lobby the lab's door, a
+dead end, is seen first; the storeroom's stands further along the same wall, not
+seen yet. The longer the reach, the oftener the door already seen beats the
+next: the walk looks into the lab, 25 s, and at 4 m it turns into the mall's cafe
+too, 40 to 60 s on the way to the shop. At 1 m none of the 60 did. What the toll
+itself can cost is 2 m of floor: a way over what was seen is taken where it is up
+to that much longer than one past a wall's end that was open after all.
+
+**Every other place** (from eight starts, 60 pairs): the lab, home, the park and
+the shop within 1.2 s of today's in the mean, no walk 20 s longer, every walk
+ending as it does today. On a map that is not empty, a second walk the same way
+and the walk back are the same to the millimetre.
+
+**What it does not cure.** The garden's east fence (x = 10) still costs 30 s of
+a first walk: the robot sees neither end of it, the two cost the same, and it
+turns to the end nearer the goal, which is the wrong one. A walk that comes to
+the research building's fence with the gate's far post out of view is the same.
+
+**Who else prices a way, and pays no toll:** a search's order of places and the
+floor it takes for an address (`HumanoidPlaces`), the walk a station is chosen by
+and a guess's patience (`Navigator.walks_m`: at most a toll off the plan's own
+price), whether another robot cuts the way (`_route_cut_by_others`: a toll shuts
+nothing), an explore's next place (over seen floor alone). The way past a robot
+at rest and a step aside are plans, and pay it.
+
+**What it costs.** 6.5 ms a plan beside 20 for the plan's own costs, one plan
+each 2 s of a walk. ⚠ `route` stops its first search at the straight line at the
+dearest metre on the lattice; read off a tolled lattice that bound nothing, and a
+plan 3 m long took 65 ms for 25, so the bound is read before the tolls are laid.
+A flight's row counts, in `tollPlans`, the plans with a tolled cell on their map
+and those whose way crossed one; a flight with neither has the row it had.
+
 ## The other robot by camera (issue #837, lane B)
 
 With no LIDAR the D435's pixels carry no owner (`HumanoidBody.know_peer`

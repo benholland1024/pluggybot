@@ -897,9 +897,9 @@ class Navigator:
   #: asked for them (`_plan_round`): a drive's, and those no drive notes above, a
   #: step aside's, a find's first and the way past another robot
   #: (`_route_past`); up to two for one ask, a robot further off than `PAST_M`
-  #: planned past after it. ⚠ A row with neither this nor `second_ways` is
-  #: `loop-cameras`' own row: the rule touched no plan of its flight. A record
-  #: like them: no robot reads it, no save and no wire has it.
+  #: planned past after it. ⚠ A row with neither this nor `second_ways` is one
+  #: the second plan touched no plan of. A record like them: no robot reads it,
+  #: no save and no wire has it.
   second_plans = 0
   #: WHERE A WALL MAY GO ON (`_end_tolls`, #837), for a flight's row too: how
   #: many plans that found a way had a tolled cell on their lattice, and how
