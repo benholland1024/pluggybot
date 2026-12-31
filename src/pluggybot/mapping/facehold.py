@@ -73,7 +73,7 @@ class FaceHold:
   def drop(self) -> None:
     """The stand is over: its faces go, and with them whatever they read
     that no look has taken out yet."""
-    self.faces, self.stand, self.next_t = [], None, -math.inf
+    self.faces, self.stand = [], None
 
   def of(self, stand: tuple[float, ...]) -> None:
     """This stand's from here on: another's faces dropped."""
