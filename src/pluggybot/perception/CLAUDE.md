@@ -76,7 +76,10 @@ tag watched (`watch.py`) too.
   track refused, and while a robot is
   unaccounted every body near its word on floor the map holds measured free.
   ⚠ A hand's look keeps the arm off the first five of those where they were
-  kept (`unnamed_seen`, `keep_out`). ⚠ Under "lidar" none of it runs.
+  kept (`unnamed_seen`, `keep_out`), ⚠ and off a robot no look holds where its
+  track places it while that is `sure`: by both robots' walks since the
+  lesson, the other's its word's PATH (`word_walked`), never how far it has
+  got. ⚠ Under "lidar" none of it runs.
 - ⚠ WHAT A HAND HOLDS IS NO RETURN (#682, Ben's call 5;
   `HumanoidMission.HELD_DROP_M`, `HELD_DEPTH_M`, `HELD_LOW_M`, `_held_drop`,
   `Lidar.band`'s `drop`): every return within 0.16 m of a grip that reads held

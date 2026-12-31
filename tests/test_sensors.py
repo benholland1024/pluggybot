@@ -440,6 +440,55 @@ def test_a_hands_look_keeps_its_arm_off_a_robot_plugged_in_at_its_word(cams, mon
     _kept_off_at(mi, seen, want)
 
 
+@pytest.mark.parametrize("ax, ay", [(-0.22, -0.64), (0.0, -0.9), (0.0, 0.7), (-0.8, 0.0)],
+                         ids=["behind its shoulder", "square to its right", "to its left", "behind it"])
+def test_a_hand_keeps_off_a_robot_beside_it_that_its_look_cannot_see(cams, monkeypatch, ax, ay):
+  """Two robots at one counter stand side by side, and a hand's look with no
+  LIDAR is one picture, ahead: with the other 0.68 m off behind its shoulder,
+  a reach for a lever went as if alone, lay on that robot's hand and felled
+  it, where the LIDAR's look refused. The arm keeps off where its track places
+  it, its word carried by what the last sighting taught -- ⚠ one standing, its
+  place sure (`PeerTrack.sure`), and never a robot its camera has not placed:
+  a bare word is off by more than it is worth."""
+  from test_peer_by_camera import _floor
+  from pluggybot.perception.peers import ARMS_PLACE_WALK_M, PeerTrack
+  mi, r2 = cams.mission, "r2_pluggybot"
+  place, word = _on_map(mi, ax, ay), _on_map(mi, ax + 0.3, ay + 0.3)
+  tr = PeerTrack(falls_then=mi.falls)
+  tr.saw(float(cams.data.time) - 60.0, place, word, mi.walked_m, np.array(mi.odo.corrected, float), mi.falls)
+
+  def kept(tracks, **said):
+    monkeypatch.setattr(mi, "peer_tracks", dict(tracks))
+    where = mi.placed(r2, word)
+    seen = _hands_look(cams, monkeypatch, KeepClear(*where, root=r2, word=word, **said), _floor(), mi.peer_tracks)
+    assert seen == frozenset() and mi.unnamed_seen[1] == [], "the premise: nobody in its picture"
+    return mi.keep_out(seen)
+  assert len(kept({r2: tr})) == 1
+  _kept_off_at(mi, frozenset(), [place])
+  assert kept({r2: tr}, down=True) == [] and kept({r2: tr}, dead=True) == [], "lying down, or dead"
+  assert tr.loose, "...and its word said so"
+  tr.loose = False
+  assert kept({r2: tr}) and kept({}) == [], "never placed: at its bare word, nobody"
+  monkeypatch.setattr(mi, "walked_m", mi.walked_m + ARMS_PLACE_WALK_M + 0.1)
+  assert kept({r2: tr}) == [], "too far walked since"
+  monkeypatch.undo()
+
+
+def test_with_a_lidar_a_hand_keeps_off_nobody_its_look_did_not_see(cams, monkeypatch):
+  """...whose look is all round: one it does not see stands behind a wall, or
+  is not where it was. (The track is a camera's, and this robot keeps none.)"""
+  from pluggybot.perception.peers import PeerTrack
+  mi = cams.mission
+  tr = PeerTrack(falls_then=mi.falls)
+  place = _on_map(mi, 0.0, -0.7)
+  tr.saw(float(cams.data.time), place, place, mi.walked_m, np.array(mi.odo.corrected, float), mi.falls)
+  monkeypatch.setattr(mi, "peer_tracks", {"r2_pluggybot": tr})
+  monkeypatch.setattr(mi, "others", [lambda: KeepClear(*place, root="r2_pluggybot", word=place)])
+  assert len(mi.keep_out(frozenset())) == 1, "the premise: with no LIDAR, kept off"
+  monkeypatch.setattr(mi, "sensors", "lidar")
+  assert mi.keep_out(frozenset()) == []
+
+
 def test_where_a_look_saw_a_body_it_named_nobody_comes_back_with_a_save(cams, monkeypatch):
   """Where its newest D435 frame saw a body it named nobody (`unnamed_seen`)
   is kept with that frame (B49's review): restored, a hand's look at the

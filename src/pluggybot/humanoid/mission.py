@@ -2459,7 +2459,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     (`Navigator._scan_step`: the returns off another robot, `peer_returns`,
     and whom they came off, `seen_t`) -- never into the map nor the front
     stop. Standing still, its LIDAR takes none of its own (#670), and a
-    hand's way keeps off only a robot one sees. Returns whom this scan saw,
+    hand's way keeps off only a robot one sees (with no LIDAR, one its track
+    is sure of too: `keep_out`). Returns whom this scan saw,
     by root -- none, scanning nothing, with no other robot about
     (`others`): alone, a flight is what it was, bit for bit."""
     if not self.others:
@@ -2646,15 +2647,24 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     its word lay 0.49 m from its body at the median, 1.13 m at the 90th
     percentile, and one unseen is kept off nowhere. Not one down or dead:
     it lies on the floor under the arms' work, and the walks' wider disc
-    keeps the feet off it. ⚠ WITH NO LIDAR, ALSO EVERY BODY THIS INSTANT'S
-    LOOK FOUND AND NAMED NOBODY (`look_round`, `unnamed_seen`), where the
-    camera saw it: one first seen in the look holds no three frames, and no
-    arm kept off it (#837 lane B's review); of two bodies alike in one
-    gate, both -- furniture kept off is no harm, named it teaches wrong; and
-    a robot plugged in, or one a fresh track places that the look missed,
-    where its points were kept off: at its word as this robot places it."""
+    keeps the feet off it. ⚠ WITH NO LIDAR THE LOOK IS ONE PICTURE, AHEAD,
+    and one standing beside or behind is kept off where its track places
+    it, as its walks and steps keep off it, while that place is sure
+    (`PeerTrack.sure`, `peers.ARMS_PLACE_WALK_M`): kept off nowhere, an arm
+    lay on the hand of the robot beside it until that one fell. One never
+    placed, or not since a jump, a fall or a longer walk, still is: a place
+    that far off refuses more good reaches than it saves. ⚠ AND EVERY BODY
+    THIS INSTANT'S LOOK FOUND AND NAMED NOBODY (`look_round`,
+    `unnamed_seen`), where the camera saw it: one first seen in the look
+    holds no three frames, and no arm kept off it (#837 lane B's review); of
+    two bodies alike in one gate, both -- furniture kept off is no harm,
+    named it teaches wrong; and a robot plugged in, or one a fresh track
+    places that the look missed, where its points were kept off: at its word
+    as this robot places it."""
     look = self._looked
     unnamed = look[2] if look is not None and look[0] == float(self.data.time) else ()
+    if self.sensors != "lidar":
+      seen = {*seen, *(r for r, track in self.peer_tracks.items() if track.sure(self.walked_m))}
     if not seen and not unnamed:
       return []
     sx, sy, syaw = self._stance_frame()

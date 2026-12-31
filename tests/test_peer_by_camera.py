@@ -428,6 +428,47 @@ def test_a_track_kept_before_its_falls_and_lessons_were_kept_comes_back():
   assert tr.at == (1.4, 2.3) and tr.falls_then == 0 and tr.cand is None
 
 
+def test_a_hand_trusts_a_place_only_so_far_walked_by_either_robot_and_never_a_loose_one():
+  """A robot beside this one is in no picture of its camera's, and its arm
+  keeps off where the track places it (`keep_out`) while that is sure: by the
+  other's PATH, not by how far it has got -- pacing at the counter an hour it
+  crept 0.8 m off the place its word was taught at, 0.4 m from where it
+  began. A tremble round one place is no walk."""
+  tr, far = pp.PeerTrack(), pp.ARMS_PLACE_WALK_M
+  assert not tr.sure(0.0), "never taught"
+  tr.saw(5.0, (1.4, 2.3), (1.0, 2.0), 3.0)
+  assert tr.sure(3.0) and tr.sure(3.0 + far) and not tr.sure(3.1 + far), "this robot's own walk"
+  for k in range(4000):
+    tr.heard((1.0 + 0.004 * (-1) ** k, 2.0), (0.0, 0.0, 0.0))
+  assert tr.word_walked == 0.0, "a tremble"
+  steps = 0
+  while tr.sure(3.0 + 0.2 * far) and steps < 10000:
+    steps += 1
+    tr.heard((1.0 + 0.1 * (4 - abs(steps % 8 - 4)), 2.0), (0.0, 0.0, 0.0))    # ...to and fro over 0.4 m
+  assert tr.word_walked == pytest.approx(0.1 * steps) and 0.8 * far < 0.1 * steps < 0.8 * far + 0.11
+  assert tr.at is not None and tr.radius(tr.last_word, 3.0) < pp.GATE_SEEN_M + 0.05, "its gate reads how far it has got"
+  tr.saw(9.0, (1.4, 2.3), (1.0, 2.0), 3.0)
+  assert tr.sure(3.0 + far), "taught again: both walks counted from there"
+  tr.heard((1.0, 2.0), (0.0, 0.0, 0.0), standing=False)
+  assert not tr.sure(3.0), "down since: its body moved, its belief did not"
+
+
+def test_the_others_walk_comes_back_with_a_save_and_an_older_one_brings_how_far_it_got():
+  tr = pp.PeerTrack()
+  tr.saw(5.0, (1.4, 2.3), (1.0, 2.0), 3.0)
+  for wx in (1.2, 1.0, 1.2, 1.206):
+    tr.heard((wx, 2.0), (0.0, 0.0, 0.0))
+  back = pp.PeerTrack.back(tr.kept())
+  assert back == tr and back.word_walked == pytest.approx(0.6) and back.counted == (1.2, 2.0)
+  for t in (tr, back):
+    t.heard((1.3, 2.0), (0.0, 0.0, 0.0))
+  assert back == tr, "and goes on as it would have, from where it was last counted"
+  older = pp.PeerTrack.back(tr.kept()[:-1])
+  assert older.word_walked == pytest.approx(0.3) and older.counted == (1.3, 2.0) and older.sure(3.0)
+  untaught = pp.PeerTrack.back(pp.PeerTrack().kept()[:-1])
+  assert untaught == pp.PeerTrack() and not untaught.sure(0.0)
+
+
 def test_one_body_near_two_unaccounted_robots_words_leaves_the_frame_once():
   body = _lying(2.0, 0.0)
   kcs = [KeepClear(9.0, 9.0, down=True, root=r, word=w) for r, w in (("r2", (2.0, 3.05)), ("r3", (2.0, -3.05)))]
