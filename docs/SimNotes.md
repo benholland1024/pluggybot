@@ -18362,7 +18362,13 @@ still: left out there too, 37 of 146 walks (without physics) passed nearer than
 **Where it is blind.** A robot side on within 0.14 m of a wall joins it in one
 cluster and is not found (mapped, unless it is plugged in). A word off by more
 than the gate with no fall said (a slide, a pressed step, a robot lost) is
-not ruled: the pair instrument counts the cells it lays (`leakCells`). A robot
+not ruled: the pair instrument counts the cells it lays (`leakCells`). The
+gate is 0.6 m round one seen before, 5 cm more for every metre either has
+walked since, 1.5 m at most. So a robot that is lost, 0.8-1.1 m off its word,
+and was seen a short while before stands outside it, and its body is laid in
+the map and the low layer as walls. ⚠ They stay after it has left, until rays
+have passed through their cells in a dozen frames: where this robot seldom
+looks, its plans go round them until a dock's fix forgets its walls. A robot
 beside or behind the camera is never seen: placed at its word and the last
 offset. One coming from further off is found where the D435's 3 m range
 first holds it (3.3-3.8 m pelvis to pelvis, in the frame that first holds it

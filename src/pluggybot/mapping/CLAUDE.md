@@ -52,7 +52,10 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   stays until a ray passes through its cell, ⚠ nearer than a bearing's first
   return (the blind strip: about 0.57 m ahead of the pelvis) a cell is freed
   by rays passing over it, never measured, and a wall there never cleared,
-  and ⚠ another robot's pixels never reach it (the sim's word); `plan_frontier`
+  and ⚠ the points found to be another robot's (`_found_peers`: a body's shape
+  near where it says it is, never the sim's word) never reach it, while one
+  farther off its word than the gate is laid in as walls (SimNotes, "The other
+  robot by camera"); `plan_frontier`
   reads the planning grid (`only-near` before any floor is freed); and
   `_walls()` is keyed on the frame folded, never `_next_scan`, which no scan
   moves.

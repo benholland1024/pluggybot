@@ -178,9 +178,10 @@ LOW_BURN = OCC_THRESH + 2.0
 #: about 0.57 m ahead of the pelvis) cells are freed by rays passing over
 #: them, never measured, as the LIDAR's near rule freed them
 #: (`OccupancyGrid.update`'s `free_from`): nothing measures that floor until
-#: it bows. ⚠ ANOTHER ROBOT IS NO WALL: its pixels never reach a frame's
-#: `points` (`DepthCamera.exclude_robot`, the sim's word until a camera can
-#: tell a robot), so no ray ends on it, nor clears a wall behind it.
+#: it bows. ⚠ ANOTHER ROBOT IS NO WALL WHERE IT IS FOUND: the points that
+#: have a body's shape near where that robot says it is leave the frame
+#: (`_found_peers`, never the sim's word), so no ray ends on it, nor clears a
+#: wall behind it; one farther off its word than the gate is laid in as walls.
 MAP_BIN_RAD = math.radians(1.0)
 #: THE MAP'S WALL FLOOR IN THE CAMERA'S OWN FIGURES (#837's B54; `wall_floor`;
 #: SimNotes, "The D435 at its datasheet's error"): one hit lays a wall, and a
@@ -1906,7 +1907,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     ⚠ NEVER THE PELVIS'S PLACE OVER THE FEET TURNED BY THE SUMMED TURN: the
     odometry moves the pelvis in the believed heading, and so turned, a bow
     read as the feet moving. A turn corrected while a verb runs leaves that
-    place turned by it, at most the place times the turn (mm). Off the
+    place turned by it, at most the place times the turn: mm, and 3 cm at the
+    widest turn its walls make (10 deg) in the deepest bow. Off the
     odometry's state as it last ticked: nothing read afresh. Under `exact`
     moved as the step's count by height has moved, never the belief's by load
     (`odometry.HeightCount`)."""
