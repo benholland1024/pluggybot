@@ -841,6 +841,7 @@ def _camera_walk(plugged=True, **kw):
   walk = Walk(coast_s=hb.STEP_STOP_S, **kw)
   walk.sensors, walk.net = "cameras", False
   walk.look_picture, walk.look_t, walk.last_motion_t, walk.look_folded = None, 0.0, 0.0, True
+  walk.head_kept, walk.tall_seen = [], lambda: np.ones(len(walk.over_returns[1]), dtype=bool)
   walk.plugged_in = lambda: plugged
   return walk
 

@@ -17596,7 +17596,7 @@ cubes) are under the floor band (3 cm), the layer's (8 cm) and the LIDAR's
 
 **A shelf's top board stands over the camera (lane D, D49).** The house's four
 shelves have boards at 0.15, 0.55, 0.95 and 1.35 m, flush in front. The D435
-stands 1.26 m up and looks down, so the top board is in no picture of its, and
+stands 1.26 m up and looks down, so the top board is in none of its pictures, and
 the highest board it does see tops out at 0.96 m, under the 1.05 m (`OVER_Z`)
 from which a thing counted as standing at the head's height. Near a shelf a step
 therefore kept only the knees' 0.20 m, and a look's bow was judged against

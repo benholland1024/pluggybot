@@ -229,7 +229,7 @@ ARMS_TOP_M = 0.03
 #: up and looking down, it never sees a shelf's top board (1.34-1.36 m, all
 #: four shelves'), and the highest it sees there, 0.94-0.96 m, is under
 #: `OVER_Z`: with nothing kept off it, the head bowed into the top board and
-#: the robot fell, 12 of 12 starts 0.3 m off a shelf (none of 12 with this).
+#: the robot fell, 12 of 12 starts 0.35-0.50 m off a shelf (none with this).
 #: ⚠ BETWEEN TWO HEIGHTS OF THE HOUSE: over what a head goes over -- its
 #: fences, counters and chairs (0.90 m), a station's plug and boss (0.912 and
 #: 0.92, read 7 mm high by a camera 2 % short), a plate's rim in a carrying hand

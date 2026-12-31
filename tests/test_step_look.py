@@ -222,14 +222,14 @@ def _met(b) -> list:
 
 
 def test_with_no_lidar_a_step_and_a_bow_at_a_shelf_keep_the_head_off_its_top_board():
-  """THE FALL (#837, C_A1's three and 12 of 12 starts in front of the shop's
-  shelf): a shelf's top board, 1.34-1.36 m up, is in no picture of the D435's;
-  the highest it sees, 0.94-0.96, stands under it. A step ahead from 0.35 m
-  off the shelf's edge stops for that, its head 0.3 m short, and a look's bow
-  there goes no deeper than leaves the head clear: no board is met. And a
-  flight's row says so (`Body.head_kept`), with what the LIDAR's number would
-  have said: nothing there for the step, the whole bow for the look -- one
-  look taken for the bow and its record both."""
+  """THE FALL (#837: looks at a shelf in the robots' own programs, and 12 of
+  12 starts in front of the shop's): a shelf's top board, 1.34-1.36 m up, is
+  in none of the D435's pictures; the highest it sees, 0.94-0.96, stands under
+  it. A step ahead from 0.35 m off the shelf's edge stops for that, its head
+  0.3 m short, and a look's bow there goes no deeper than leaves the head
+  clear: no board is met. And a flight's row says so (`Body.head_kept`), with
+  what the LIDAR's number would have said: nothing there for the step, the
+  whole bow for the look -- one look taken for the bow and its record both."""
   b = _body(scenery=SHELF)
   met, mi = _met(b), b.mission
   b.start_at(0.65, 0.0, 0.0)
@@ -280,15 +280,21 @@ def bare():
   return _body(scenery="")
 
 
-def _room(b, way, points):
-  """The room a step's walk `way` keeps (`_Room`) off made-up `points` in its
-  arms' memory, each (ahead, left) of its head and its height, m."""
-  mi, t = b.mission, float(b._d.time)
+def _seen(mi, points, t: float) -> None:
+  """Made-up `points` alone in its arms' memory, each (ahead, left) of its
+  head and its height, m, and what of them stands at its head's height, read
+  at `t`."""
   mi.swing.forget()
-  mi.knee.forget()
-  mi.head_kept.clear()
   mi.swing.fold(np.array(points) + (*mi.head_origin(), 0.0), t, mi.pose, mi.odo.corrected)
   mi._camera_over(t)
+
+
+def _room(b, way, points):
+  """The room a step's walk `way` keeps (`_Room`) off made-up `points`."""
+  mi, t = b.mission, float(b._d.time)
+  mi.knee.forget()
+  mi.head_kept.clear()
+  _seen(mi, points, t)
   return _Room(mi, *way, t, t)
 
 
@@ -320,6 +326,32 @@ def test_a_flights_row_says_where_the_cameras_number_and_the_lidars_part_and_onl
   said, = b.head_kept
   assert (said["act"], said["m"], said["without"]) == ("let on", pytest.approx(0.22, abs=0.03),
                                                        pytest.approx(0.50, abs=0.03))
+  # ...with a wall close behind the board both stop it: read where the walk
+  # began, and off a wall its first frame did not hold
+  both = across(0.45, 0.95) + across(0.47, 1.20)
+  room = _room(b, ahead, both)
+  assert room.kept(0.0, 0.0) is None
+  assert room.kept(0.01, 0.20)["by"] == "head" and b.head_kept == []
+  room = _room(b, ahead, across(0.45, 0.95))
+  assert room.kept(0.05, 0.0) is None
+  _seen(b.mission, both, float(b._d.time) + 0.2)
+  assert room.kept(0.20, 0.0)["by"] == "head" and b.head_kept == []
+
+
+def test_a_save_carries_no_word_of_which_the_lidars_number_would_have_read(bare):
+  """A save carries what its D435 saw at its head's height (`over_returns`)
+  and not which of it stood at `OVER_Z` and up, a row's word alone: then every
+  one counts as tall (`tall_seen`), so nothing is written down for the first
+  walk after a restart, and nothing raises."""
+  mi = bare.mission
+  _seen(mi, [(0.45, y, 0.95) for y in (-0.02, 0.0, 0.02)], 5.0)
+  assert mi.tall_seen().tolist() == [False] * 3
+  seen, kept = mi.over_returns, mi.over_tall
+  mi.over_returns = (4.0, *seen[1:])
+  assert mi.tall_seen().tolist() == [True] * 3, "another frame's"
+  mi.over_returns, mi.over_tall = seen, None
+  assert mi.tall_seen().tolist() == [True] * 3, "a save's"
+  mi.over_tall = kept
 
 
 @pytest.fixture(scope="module")
@@ -400,6 +432,7 @@ def test_a_bow_with_no_lidar_looks_first_and_reads_what_its_d435_saw(walled, mon
   held = b.run(b.gaze_routine(0.45))
   assert held is not None and held.get("by") == "camera" and 0.0 <= held["bow"] < 0.45
   assert _bow_said(held).startswith("your depth camera saw")
+  assert b.head_kept == [], "a wall, which the LIDAR's number cuts it for as well"
   b.run(b.gaze_routine(0.0))
   mi = b.mission
   mi.look_picture = None
