@@ -406,7 +406,7 @@ def both_flyers(monkeypatch, **records):
   body = NS(falls=0, step_hooks=[], run=ran, close=lambda: None, pose=(0.0, 0.0, 0.0),
             true_pose=lambda: (0.0, 0.0, 0.0), mission=NS(last_find=None),
             **{**{"trunk_waits": [], "toe_stops": [], "press_stops": [], "eased_arrivals": [],
-                  "rise_stops": [], "replans_refused": [], "solves_again": [],
+                  "rise_stops": [], "replans_refused": [], "postures_led": [], "solves_again": [],
                   "face_turns": [], "homes_turned": {}},
                **records})
   monkeypatch.setattr(hc, "facts", dict)
@@ -428,7 +428,7 @@ def test_a_stop_reaches_the_rows_both_flyers_write_and_only_where_there_was_one(
   from pluggybot.humanoid.mission import HumanoidMission
   m = NS(reach=NS(), draw_ins=[], trunk_waits=[], toe_stops=[], hand_eased={}, press_stops=[],
          eased_arrivals=[],
-         homes_turned={}, rise_stops=[], replans_refused=[], solves_again=[])
+         homes_turned={}, rise_stops=[], replans_refused=[], postures_led=[], solves_again=[])
   HumanoidMission._wire_draw(m)
   assert toes_stopped(m.toe_stops) == {}
   m.reach.on_toe_stop({"t": 1.0, "side": "left", "move": "pull", "room": 0.044, "out": 0.6})

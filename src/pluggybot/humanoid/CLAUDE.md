@@ -479,6 +479,17 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   back up"): it is the one the body has just left. ⚠ Not only while the body is
   still coming: the next look, once it had come, found it again. ⚠ Never out of a
   posture a look asked, nor the loop's own moves. Rows tell each (`replansRefused`).
+- ⚠ A procedure's plain move of an EMPTY hand whose posture would stand the body up
+  out of the one held (above it, as in the last rule) takes it only where its arm can
+  follow, from where it is commanded, the body there and then the hand's line
+  (`Reach._led`, `_follows`; "The arm comes in before the body comes up"): else the one
+  held, else the soonest got to from which it can, its trunk judged (#763), else as
+  found. ⚠ A posture search tries fresh arms, and the hand may be round the thing it
+  has let go of: stood up 16 cm out of its bow, it pushed a frame 1.5 cm on its shelf.
+  ⚠ Its asks write nothing a plan reads (`_led_model`): one that falls back is the
+  flight it was, to the digit. ⚠ `LED_TRIES` postures and `LED_STEPS` steps at most:
+  it stands on the one physics thread. ⚠ Not where the hand reads a load (#699: no
+  posture at all). Rows tell each (`posturesLed`).
 - ⚠ A procedure's pull of a hand that holds nothing takes no posture both bowed
   deeper than the posture asked before it and turned other than toward square
   from it (further round, or past square), at its ask and in its onward replans

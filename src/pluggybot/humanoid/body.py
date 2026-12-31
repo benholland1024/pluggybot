@@ -509,6 +509,7 @@ class HumanoidBody(Body):
   toe_stops = property(lambda self: self.mission.toe_stops)
   rise_stops = property(lambda self: self.mission.rise_stops)
   replans_refused = property(lambda self: self.mission.replans_refused)
+  postures_led = property(lambda self: self.mission.postures_led)
   solves_again = property(lambda self: self.mission.solves_again)
   face_turns = property(lambda self: self.mission.face_turns)
   press_stops = property(lambda self: self.mission.press_stops)

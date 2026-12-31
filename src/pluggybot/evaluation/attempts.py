@@ -459,6 +459,15 @@ def replans_refused(told) -> dict:
                              for s in told]} if told else {}
 
 
+def postures_led(told) -> dict:
+  """What a row says of `Body.postures_led`: `posturesLed`, each posture a move's ask
+  found and did not take, its arm unable to follow the body there, as [sim s, side,
+  "held" where the posture held was kept, else "other", the one found, the one taken]
+  -- and nothing at all where there was none."""
+  return {"posturesLed": [[s["t"], s["side"], "held" if s["held"] else "other",
+                           s["found"], s["took"]] for s in told]} if told else {}
+
+
 def solved_again(runs) -> dict:
   """What a row says of `Body.solves_again`: `solvesAgain`, its runs as they
   are -- and nothing at all where there was none, an arm's loop that did as

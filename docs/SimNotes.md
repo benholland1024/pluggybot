@@ -18009,6 +18009,59 @@ after 0.2 s, and the side way there is no better (39 cm; better only from 0.6 s)
 A row says where it acted: `homesTurned`'s `again`, each as [sim s, the hand, the
 way it took]. No word a robot reads says so.
 
+## The arm comes in before the body comes up (the loop of 12-28, E5)
+
+**What went wrong.** A thing set down low is set down out of a bow, and the hand that
+let go of it is drawn back in by a plain move with its open jaws still round it. Such
+a move asks for the least bent posture that reaches its END. The bow held misses that
+end by a few millimetres, or reaches it only past a joint's stop, so the search went
+on and found the stand, or nearly -- reached by an arm started afresh (`SEEDS`), not
+by the arm as it was. The body stood up 16 to 22 cm with the jaws round the thing; the
+arm, its roll and its yaw at their stops, could not go with it, and pushed the thing.
+
+**Two jobs, each flown twice from the let-go** (a frame set on a shelf, the LIDAR
+robot, `shelf.checkout`):
+
+| the move back in | as it was | with the rule |
+|---|---|---|
+| draw 50500 | out of reach 17.7 cm short, the frame 1.5 cm off | arrived, 0.2 cm |
+| draw 50403 | out of reach 5.2 cm short, the frame 1.6 cm off | arrived, 0.0 cm |
+
+**27 random let-gos** (a frame or a candle on a board between the open jaws, the body
+in a random bow that holds the hand there; both robots; only those whose posture found
+would stand the body up; each flown twice from one state):
+
+| | let-gos | arrived | the thing moved, median | at the most |
+|---|---|---|---|---|
+| another posture taken: as it was | 17 | 13 | 0.3 cm | 16.8 cm, knocked over |
+| ...and with the rule | 17 | 17 | 0.0 cm | 0.9 cm |
+| the posture found kept: the same flight | 10 | 10 | 0.4 cm | 0.7 cm |
+
+**The rule** (`Reach._led`). A program's plain move of an empty hand whose posture
+found would stand the body up out of the one it holds -- higher or less bowed, neither
+lower nor more bowed -- takes it only where the arm follows (`_follows`): from where it
+is commanded, solved step by step as the loop solves it, it keeps the hand where it is
+while the body goes there on its ramps' clocks, then on its line, within a look's bar
+(1.5 cm) all the way and 5 mm at its end. Else the posture held, if the arm follows its
+line from there; else, by the time the body takes to them, the first from which it
+does, its trunk off what the depth camera saw (#763); else the posture found, as ever.
+
+- ⚠ The end's bar is half of what a move arrives within: at 1 cm, a move ended held
+  back 1.0 cm short, the arm sagging by the rest.
+- ⚠ Followed on the trunk's own model of itself, never the planner's: an ask that
+  falls back is the flight it was, to the digit.
+- ⚠ Nothing else asks it: not the loop's own moves, one through points or with a
+  turn, a hand that holds something, one that reads a load (it takes no posture at
+  all, #699), nor a body its other hand keeps (#719).
+- ⚠ It stands on the one physics thread, asked once a plain move that would rise (a
+  put-down has one, as a rule): 18 postures and 200 steps at most, 0.9 s of CPU in the
+  median and 1.6 at the worst, in a new process, which works each posture's statue out
+  once. Past that it is the posture found, as if never asked. Every success came by
+  the 15th posture; 20 passed 2 s.
+
+A row says where it acted: `posturesLed`, each as [sim s, the hand, "held" or "other",
+the posture found, the posture taken]. No word a robot reads says so.
+
 ## Debugging workflow that worked
 
 1. Reproduce headlessly with printed telemetry (pose, joint rates, contact

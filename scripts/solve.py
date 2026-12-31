@@ -79,6 +79,7 @@ from pluggybot.economy.tasks import TaskBoard
 from pluggybot.evaluation.attempts import (
   arrivals_eased,
   face_carried,
+  postures_led,
   presses_stopped,
   replans_refused,
   rises_stopped,
@@ -400,6 +401,7 @@ def hand_job(feature: str, start: str, draw: int | None, view: bool = False,
            "where": run["where"], "trunkWaited": trunk_waited(body.trunk_waits),
            **toes_stopped(body.toe_stops), **face_carried(body.face_turns),
            **rises_stopped(body.rise_stops), **replans_refused(body.replans_refused),
+           **postures_led(body.postures_led),
            **solved_again(body.solves_again),
            **({"homesTurned": body.homes_turned} if body.homes_turned else {}),
            **presses_stopped(body.press_stops), **arrivals_eased(body.eased_arrivals)}
