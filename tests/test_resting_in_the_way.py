@@ -38,12 +38,13 @@ import pytest
 
 from pluggybot import navigator as nav
 from pluggybot import tick
-from pluggybot.body import KeepClear
+from pluggybot.body import KeepClear, StubBody
 from pluggybot.humanoid import world as hw
 from pluggybot.humanoid.body import HumanoidBody
 from pluggybot.humanoid.way import REST_S
 from pluggybot.lifecycle import HUMANOID_HOME, posture
 from pluggybot.navigator import MAKE_WAY_WAIT_S, PAST_M, STAGNATION_S, gave_up
+from test_body import stub_life  # noqa: I001 -- tests/ is on sys.path
 from test_make_way import (BOUNDS, DOOR, EAST, GOAL, STEPPER, _door_map, _Drive,  # noqa: I001
                            _off, _resting)
 
@@ -64,6 +65,17 @@ def _pair(tmp_path, near_field=False):
     life.body.grid.grid[:] = -5.0
   _rest(peer)
   return me, peer
+
+
+class _Untrue(StubBody):
+  """A stub with no LIDAR, whose body's truth nobody may ask for."""
+
+  sensors = "cameras"
+
+  def true_pose(self, *_):
+    raise AssertionError("a robot steered by a body's true pose")
+
+  as_seen = from_seen = footprint_centre = true_pose
 
 
 def _rest(life, resting=True):
@@ -180,6 +192,27 @@ def test_the_way_is_told_relative_to_the_body_it_is_asked_off(tmp_path):
     assert _off(told, *to) >= peer.body.mission.aside_clear_m - 0.05
   finally:
     _close(me, peer)
+
+
+@pytest.mark.parametrize("asker, rester, placed", [
+  ((0.0, 0.0), (2.0, 0.1), (2.0, 0.1)), ((0.0, 0.8), (2.0, 0.1), (2.0, 0.1)),
+  ((0.0, 0.0), (2.0, 0.9), (2.0, 0.9)), ((0.0, 0.8), (2.0, 0.1), (2.0, 0.9))],
+  ids=["both beliefs true", "the asker 0.8 m lost, the other never seen", "the rester 0.8 m lost, never seen",
+       "the asker lost, the other seen where it stands"])
+def test_with_no_lidar_the_way_is_told_by_the_robots_words_never_their_bodies(asker, rester, placed):
+  """...against where the asker's camera places the one it asks, which its
+  route was found cut by: never seen, that is its bare word. The two bodies'
+  true poses answer nobody."""
+  me, peer = (stub_life(body=_Untrue(pose=(*at, 0.0)), near_field=False) for at in (asker, rester))
+  peer.root, me.peers, peer.peers = "r2_pluggybot", [peer], [me]
+  me.body.placements = {} if placed == rester else {peer.root: placed}
+  way = [(0.0, 0.0), (2.0, 0.0), (4.0, 0.0)]
+  peer.make_way(way, me.root)
+  (told, by), = peer.body.way_asked
+  assert by == me.root
+  # ...as far off the rester as the asker has it, on the same side
+  for (tx, ty), (x, y) in zip(told, way):
+    assert (tx - rester[0], ty - rester[1]) == pytest.approx((x - placed[0], y - placed[1]))
 
 
 # ---- 3. a far robot ------------------------------------------------------------------

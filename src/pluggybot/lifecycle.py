@@ -1802,12 +1802,21 @@ class HubLifecycle:
     stepped 0.0 m aside five times running, already clear of it by its
     own map. So each point goes from the asker's map to the world
     (`Body.from_seen`) and into this one's (`Body.as_seen`): the same as
-    saying where the way runs against the body lying across it."""
+    saying where the way runs against the body lying across it.
+
+    ⚠ WITH NO LIDAR, BY THE TWO ROBOTS' WORDS, never their bodies' truth
+    (#837): where the way runs against where the asker's camera PLACES this
+    robot (`Body.placed`, what it found the way cut by), laid against where
+    this one says it stands. Asked by one that has not seen it, a word that
+    is off tells the way as far off, and the step aside may be too short."""
     if self.dead is not None:
       return False
     other = self._peer(by)
     if other is not None:
-      route = [self.body.as_seen(*other.body.from_seen(x, y)) for x, y in route]
+      x0, y0 = word = self.body.pose_xy()
+      at = other.body.placed(self.root, word)
+      route = ([self.body.as_seen(*other.body.from_seen(x, y)) for x, y in route] if at is None else
+               [(x - at[0] + x0, y - at[1] + y0) for x, y in route])
     who = other.robot_name if other is not None else by
     was = self.body.making_way
     if not self.body.make_way(route, by):

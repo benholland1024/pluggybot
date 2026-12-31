@@ -1832,7 +1832,8 @@ aside, with no touch and no fall.
   the plan that finds it there, within `PAST_M` of it, and waits while it
   steps off;
 - the way it is asked off is told relative to its body (`make_way`:
-  `Body.from_seen`, then `Body.as_seen`);
+  `Body.from_seen`, then `Body.as_seen`) -- with no LIDAR, relative to where
+  the asker's camera places it (`Body.placed`), against its own word;
 - a dead robot is never waited on, held for or asked;
 - a robot further off than `PAST_M` (3 m) whose disc alone cuts a walk's
   way is planned past (`Navigator._plan_to`); nearer, it is the wall it was;
@@ -17620,6 +17621,7 @@ plan's lane and task that builds the real answer.
 | a step's stop for another robot's body (`peer_returns`) | the same: the found body's points laid flat from the pelvis | lane B, task 2 |
 | a hand's first look for the other robot (`look_round`) | the same: the newest D435 frame's finding, one taken now if the last is a period old; alone, none. ⚠ A robot first seen in that look is named by nothing (a first sighting is named after three frames running), so the arm keeps off no one (`keep_out`): owed before a deploy, the sighting's own place kept off while its track is untaught | lane B, tasks 2 and 3 |
 | a robot down, resting or dead, kept clear of (`keep_clear`'s `footprint_centre` → `as_seen`) | (a) placed where the camera found it, carried by its word (`Body.placed`), in every posture, never its body; never seen, at its word alone. Under the LIDAR, unchanged: its body | lane B, task 2; a robot beside or behind, task 3 |
+| the way a resting robot is asked off (`make_way`: `from_seen` → `as_seen`) | (a) by the two robots' words: the asker's way against where its camera places the other (`Body.placed`), laid against where that one says it stands. Until 12-31 it went through both bodies' true poses, the last thing that steered by them. Asked by a robot that has not seen it, one whose word is off may step aside too little (#455) | lane D |
 | a step's room at the head's height (`_Room`, `look_scan`) | (a) the step looks first (lane B, round 2): a D435 frame taken where it stands (`_camera_look`), and its walk goes only over a way that frame saw, every cell out to where it would stop plus `STEP_WALL_M` met or passed by a ray at some height (`unseen_along`), and keeps `STEP_WALL_M` off what its arms' memory holds from `OVER_SEEN_Z` (0.93 m) up, taken to go on up to the head (`_camera_over`, `keptOff` `head`); a walk more than 10 deg off the way it then faces is refused before it moves, `unseen` (`STEP_VIEW_RAD`: past it no look sees the way's near edge, and such a step was refused only after its turn had moved it); a step refused at its look says `unseenWalk`, and a look taken off level, which its memories do not keep, sees no way; what a hand holds is no point of the look. ⚠ The house's word: what stands at head height stands over what the camera sees below it; AN OVERHANG BETWEEN 1.26 AND 1.48 M WITH NOTHING UNDER IT IS SEEN BY NO CAMERA OF TODAY'S BUILD (the four shelves' top boards are the only things there, flush over boards it sees, the highest of which counts: "A shelf's top board" below; `tests/test_step_look.py`); the pair of colour cameras, pitched 15 degrees down, would see it (a later round). The seat step aims at the window's middle and faces a way more than 0.15 rad off first (`_seat_step_routine`): 9 of 9 development charges docked at the first dock (9c5c96f6), 0 of 9 before. The unplug's step back and back-off, its plug in, walk unseen back over the way in (F3: "The unplug's step back with no LIDAR") | lane B round 2 |
 | a bow's room (`bow_room`) | (a) the bow looks first, as the step, and goes no deeper than leaves its head's front `BOW_CLEAR_M` short of what the camera saw from `OVER_SEEN_Z` up (`by: camera`); a look that saw nothing there holds it where it stands, `unseen` (`steps.BOW_UNSEEN`) | lane B round 2 |
 | the pressed step: the matcher's move against the legs' (`steps._pressed`) | (c) its record carries no `mdx`/`mdy` and says `pressed: "unjudged"`: with no matcher the two would be one and read "not pressed" | lane C, task 1 |
@@ -18340,8 +18342,6 @@ error riding it). Never one down or dead, as for one seen. Pinned on made-up
 frames; the pair set flies no hand work beside a robot, so none of its
 numbers show it.
 
-**Where it is blind.** A robot side on within 0.14 m of a wall joins it in one
-cluster and is not found (mapped, unless it is plugged in). A word off by more
 **What it can name nobody's holds no walk beside a robot on its charger**
 (D52, 12-31; the fault and its numbers are whole_D's). What is kept off the map
 with no name goes to the drive all the same, and a drive stands still, and may
@@ -18359,6 +18359,8 @@ as before. ⚠ Beside a robot at work, resting or dead in the open they hold it
 still: left out there too, 37 of 146 walks (without physics) passed nearer than
 0.54 m from middle to middle, against 13.
 
+**Where it is blind.** A robot side on within 0.14 m of a wall joins it in one
+cluster and is not found (mapped, unless it is plugged in). A word off by more
 than the gate with no fall said (a slide, a pressed step, a robot lost) is
 not ruled: the pair instrument counts the cells it lays (`leakCells`). A robot
 beside or behind the camera is never seen: placed at its word and the last
