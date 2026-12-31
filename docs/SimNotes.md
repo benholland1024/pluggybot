@@ -18431,7 +18431,7 @@ settles and what it reports are the height's count's, not the belief's
 With no LIDAR the believed place is the legs' count, and the legs take a
 planted sole as fixed. It is not: a hand that pulls makes both planted feet
 creep over the floor, and no joint reads it. In 12 flights of the robots' own
-chest and drawer programs (draws 50000-50003) the belief slid by 2.9 and 3.9
+chest and drawer programs (draws 50000-50003) the belief slid by 2.9 and 3.8
 cm (x, y, in size) over a chest's working stand of 2 to 5 minutes, 13.0 at
 most, and by 2.0 and 3.5 over a drawer's minute.
 
@@ -18473,7 +18473,7 @@ look to its end (x, y, cm, the mean and in size):
 
 | | without | with |
 |---|---|---|
-| chest, 7 stands, 24 min | +2.1 -3.6, size 2.9 3.9 | -0.1 -0.2, size 0.2 0.5 |
+| chest, 7 stands, 24 min | +2.1 -3.6, size 2.9 3.8 | -0.1 -0.2, size 0.2 0.5 |
 | drawer, 5 stands, 5 min | -1.5 +3.5, size 2.0 3.5 | -0.3 +3.5, size 0.3 3.5 |
 
 At no instant was a stand's belief drifted over 1.2 cm further than without
