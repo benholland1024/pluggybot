@@ -1955,6 +1955,9 @@ class Reach:
     #: ...and of each rise given up under one for want of that room
     #: (`RISE_ROOM_M`, `_stop_rise`), else None: evidence alike.
     self.on_rise_stop = None
+    #: ...and of each posture a move's look found and did not take, above the one
+    #: asked for its end (`_back_up`), else None: evidence alike.
+    self.on_replan_refused = None
     #: Who is told of each run of ticks an arm that is out was solved again in
     #: (`_follow`), else None, and each hand's last: evidence, read by nothing
     #: that steers.
@@ -2762,6 +2765,32 @@ class Reach:
   def _tell_held(self, dt: float) -> None:
     """The ramps stood still this tick for a held trunk, told
     (`on_trunk_held`): one record a time, the sim time it began, how long it
+  def _back_up(self, side: str, st: dict, posture) -> bool:
+    """Whether `posture`, found on a program's plain move for where its command
+    IS, would stand the body up out of the one asked for the move's END, in the
+    time that one is given to come (`_posture_due`): higher or less bowed, and
+    neither lower nor more bowed. It is not taken, and told
+    (`on_replan_refused`). ⚠ THAT ASK TOOK THE LEAST BENT THAT REACHES THE END,
+    SO THIS ONE DOES NOT: it reaches the start, where the command waits for the
+    body, and is as a rule the posture the body has just left -- back up in it
+    with the hand held out, the move ended on its toes. Of 7 moves so called
+    back 1 arrived, 7 with this, and 5 where it held only while the body was
+    still coming (SimNotes, "A body sent down is not called back up"). ⚠
+    Nothing of a look's own ask, made for where the command was, nor of a body
+    held where it stood (`held_here`): there the end may be reached from
+    higher."""
+    if (posture is None or not st.get("verb") or st.get("held_here")
+        or st.get("postured") != 0.0 or not self._posture_due(st)):
+      return False
+    height, pitch = (float(v) for v in np.asarray(posture, dtype=float)[:2] - self.posture[:2])
+    if height < 0.0 or pitch > 0.0 or height == pitch == 0.0:
+      return False
+    if self.on_replan_refused is not None:
+      self.on_replan_refused({"t": round(float(self.d.time), 3), "side": side,
+                              "to": [round(float(v), 3) for v in self.posture],
+                              "not": [round(float(v), 3) for v in posture]})
+    return True
+
     has lasted, s, and `rise`, the whole rise's, s."""
     if self._held_told is None:
       self._held_told = {"t": round(float(self.d.time), 3), "s": 0.0, "rise": 0.0}
@@ -4846,8 +4875,8 @@ class Reach:
     `settled` reads), taken up again a second or two after the hand-back.
     Trimmed only while the standing policy steps, our table's reference
     laid 20 of 32 from the tour where it lays 27 (#668): every hand job is
-    measured on it as it is. ⚠ IT STANDS STILL WHILE A POSTURE A PRESS ENDED IS
-    PRESSED ON (`_pressed_on`): it went on lifting the trunk against that arm,
+    measured on it as it is. ⚠ IT STANDS STILL WHILE A POSTURE A PRESS OR THE
+    BODY'S TOES ENDED IS PRESSED ON (`_pressed_on`): it went on lifting the trunk against that arm,
     112 to 203 N in 4 s, and the arm's next move tipped the robot over."""
     have = self.posture_now()[:2]
     if self.stand.settled and not self._pressed_on():
@@ -5053,6 +5082,8 @@ class Reach:
         st.setdefault("began", self._standing_in())
         st.pop("held_here", None)
         self.hold_posture(*posture)
+        if self._back_up(side, st, posture):
+          posture = None                         # ...its command is on its way into reach
         st["postured"] = st["t"]
     if ep < WILD_M:
       self.q_cmd[side], self.miss[side] = q, ep

@@ -80,6 +80,7 @@ from pluggybot.evaluation.attempts import (
   arrivals_eased,
   face_carried,
   presses_stopped,
+  replans_refused,
   rises_stopped,
   solved_again,
   toes_stopped,
@@ -398,7 +399,8 @@ def hand_job(feature: str, start: str, draw: int | None, view: bool = False,
            "beliefM": round(math.hypot(x - tx, y - ty), 3), "steps": run["steps"],
            "where": run["where"], "trunkWaited": trunk_waited(body.trunk_waits),
            **toes_stopped(body.toe_stops), **face_carried(body.face_turns),
-           **rises_stopped(body.rise_stops), **solved_again(body.solves_again),
+           **rises_stopped(body.rise_stops), **replans_refused(body.replans_refused),
+           **solved_again(body.solves_again),
            **({"homesTurned": body.homes_turned} if body.homes_turned else {}),
            **presses_stopped(body.press_stops), **arrivals_eased(body.eased_arrivals)}
     if WALKER:
