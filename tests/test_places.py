@@ -126,6 +126,36 @@ def test_a_walk_back_to_a_sign_read_alone_goes_to_the_side_it_was_seen_from():
   assert p.expected(FEED) == (sx, sy, pytest.approx(SOUTH, abs=1e-6))
 
 
+def test_a_walk_back_goes_no_further_round_a_sign_than_it_is_sure_to_be_read_from():
+  """Sent back to the 63 deg off its face it was last read from, a robot looked
+  at a shelf label from 68, where none is read, and the find ran out of its 300
+  s. Its own turn known, the walk stops 50 deg round, on the same side."""
+  for face in (SOUTH, math.pi):                 # ...a shelf label's lies on the wrap
+    for off in (-88.0, -63.0, -50.5, 50.5, 63.0, 88.0):
+      p = _row()
+      p.see(FEED, 1.0, 2.0, 0.0, view=math.remainder(face + math.radians(off), math.tau),
+            tag_facing=face)
+      x, y, side = p.expected(FEED)
+      assert (x, y) == (1.0, 2.0) and p.facing(FEED) == (face, "tag")
+      assert math.degrees(math.remainder(side - face, math.tau)) == pytest.approx(
+        math.copysign(50.0, off)), (face, off)
+
+
+def test_a_sign_last_seen_from_near_its_front_is_walked_back_to_there_to_the_bit():
+  """Within the 50 deg the walk back is where it was seen from, unchanged, and
+  so it is from anywhere where no look has settled the sign's turn."""
+  for face in (SOUTH, math.pi):
+    for off in (-49.9, -47.3, 0.0, 0.3, 30.5, 49.8):
+      p = _row()
+      view = math.remainder(face + math.radians(off), math.tau)
+      p.see(FEED, 1.0, 2.0, 0.0, view=view, tag_facing=face)
+      assert p.expected(FEED) == (1.0, 2.0, view), (face, off)
+  for view in (-3.1, SOUTH + 1.4, 0.0, 2.9):
+    p = _row()
+    p.see(FEED, 1.0, 2.0, 0.0, view=view)
+    assert p.facing(FEED) == (view, "view") and p.expected(FEED) == (1.0, 2.0, view)
+
+
 def test_a_true_death_forgets_the_places_and_a_restart_keeps_them():
   p = _row()
   sx, sy = _sign("feed")
