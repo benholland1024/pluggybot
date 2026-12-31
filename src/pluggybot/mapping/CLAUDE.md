@@ -334,7 +334,11 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   left it (`_plan_low`, a doubting plan's `_old_walls` too), and put back
   so as the window closes (`_placing_low`, kept with the window): left as
   laid, a line 0.30 m off a wall walled a robot in past the halo escape,
-  and its charge and search gave up (c73-headfall). ⚠ What the layer learnt
+  and its charge and search gave up (c73-headfall). ⚠ In a window the layer
+  holds the map's walls too (`_fold_low`; with none open it is kept 15 cm off
+  them): no frame stamps one then, so past `FRESH_M` of walk the one in full
+  view is old, and in neither: up from a fall a robot walked into it at 0.4 m/s,
+  600 N, 8 s, no stop. ⚠ What the layer learnt
   in the window goes at the close, whatever closed it; the next frames lay
   again only what is in view. ⚠ So an obstacle first laid in the window
   stops the walk and the plan comes back through it, until the window's

@@ -383,6 +383,53 @@ def test_the_layer_laid_in_a_window_is_put_back_as_the_fall_left_it(mi, monkeypa
   assert again.any() and (mi.grid.grid > 0).any(), "laid again from the next frames, the map too"
 
 
+@pytest.mark.parametrize("window", [True, False])
+def test_a_wall_in_view_stops_the_walk_however_far_it_went_in_a_window(mi, monkeypatch, window):
+  """Up from a fall a robot walked into a wall its map held, 0.4 m/s and 8 s
+  against it, no front stop: in a window no frame stamps a wall as hit
+  (`_fold_map`), so past `FRESH_M` of walk the one in full view is old,
+  which the stop leaves out, and the layer was kept off it too. With none
+  open the map's own wall stops it and the layer stays off it. No plan reads
+  what the window lays, and it goes at the close."""
+  from pluggybot.humanoid.mission import FRESH_M, LOW_OCC
+  from pluggybot.perception.depth import DepthFrame
+  x, y, th = mi.pose
+  c, s = math.cos(th), math.sin(th)
+  at = lambda ahead, left: (x + ahead * c - left * s, y + ahead * s + left * c)  # noqa: E731
+  walls = [(at(0.35, -2.0), at(0.35, 2.0))]                    # ...inside the stop's 0.40 m
+  monkeypatch.setattr(mi, "low", np.zeros_like(mi.low))
+  monkeypatch.setattr(mi, "wall_walk", np.full_like(mi.wall_walk, -np.inf))
+  monkeypatch.setattr(mi, "walked_m", 10.0)
+  monkeypatch.setattr(mi, "_walk_pose", None)
+  monkeypatch.setattr(mi, "_walk_from", None)
+  for u in np.linspace(0.0, 1.0, 400):                         # ...the wall, hit just before the fall
+    ix, iy = mi.grid.world_to_cell(*(np.array(walls[0][0]) + u * np.subtract(walls[0][1], walls[0][0])))
+    mi.grid.grid[iy, ix], mi.wall_walk[iy, ix] = 3.0, 10.0
+  wall = mi.grid.grid > 2.5
+  monkeypatch.setattr(mi, "maps", lambda: True)
+  if window:
+    mi.placing = placing.Window(mi.grid, (x, y), placing.WIDE_HALF_M, float(mi.data.time), mi.walked_m)
+    mi._placing_low = mi.low.copy()
+  seen = _frame_of(walls, mi.pose, floor=False)
+  frame = DepthFrame(z=np.zeros((1, 1)), points=seen, self_fraction=0.0,
+                     peers=np.zeros((0, 3)), peer_geoms=np.zeros(0, dtype=np.int32))
+  plan = mi._planning_grid() > 2.5
+  assert mi._camera_blocked(frame)
+  for k in range(4):                                           # ...the wall in every frame of the walk
+    mi._frame_used_t = 100.0 + k
+    mi._fold_low(seen)
+    mi._fold_map(seen)
+    mi.walked_m += FRESH_M / 3
+  aged = mi.walked_m - mi.wall_walk[wall].max() > FRESH_M
+  assert aged == window, "the premise: only in a window does a wall in full view grow old"
+  assert mi._camera_blocked(frame)
+  assert (mi.low[wall] > LOW_OCC).any() == window, "with none open the layer is kept off the map's walls"
+  if window:
+    assert np.array_equal(mi._planning_grid() > 2.5, plan)
+    mi._close_placing("bound")
+    assert not mi.low.any()
+
+
 def test_a_typical_get_up_moves_the_belief_by_its_move_and_opens_the_narrow_window(mi):
   _corner_round(mi)
   x, y, th = mi.pose
@@ -577,7 +624,11 @@ def test_an_open_window_and_the_fall_it_read_ride_a_restart(mi):
   fall_left = np.zeros_like(mi.low)
   fall_left[0, 0] = 3.0
   mi._placing_low = fall_left.copy()
+  mi.low[...] = fall_left
+  mi.low[5, 5] = 4.0                                           # ...a wall in view, laid in the window
   state, arrays = mi.kept_state()
+  arrays = {k: np.array(v) for k, v in arrays.items()}         # ...as a file holds them
+  mi.low[...] = 0.0
   want = mi.placing.kept_state()
   mi.placing, mi._fallen_at, mi._placing_low = None, None, None
   mi.restore_kept(state, arrays)
@@ -589,6 +640,11 @@ def test_an_open_window_and_the_fall_it_read_ride_a_restart(mi):
   # where the belief has since moved it
   assert (mi.placing.ix0, mi.placing.iy0) == (was.ix0, was.iy0)
   assert np.array_equal(mi.placing.field, was.field)
+  # ...and at its close, the walls it laid for the front stop go as they do
+  # without a restart
+  assert mi.low[5, 5] == 4.0
+  mi._close_placing("placed")
+  assert np.array_equal(mi.low, fall_left)
 
 
 def test_a_station_look_that_agrees_with_the_belief_closes_the_window():

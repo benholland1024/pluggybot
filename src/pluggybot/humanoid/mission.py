@@ -3518,7 +3518,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     a FRESH wall of its map (`FRESH_M`), or another robot's points in this
     frame, inside the LIDAR's box (`in_front`: `FRONT_STOP_RANGE` ahead of
     the pelvis, `FRONT_HALF_M` either side). ⚠ The map's walls too: the
-    layer is kept off them (`_walls`), and read alone it let the left hand
+    layer is kept off them (`_walls`; not in a placing window, `_fold_low`),
+    and read alone it let the left hand
     into a door's jamb and a table's edge, the box holding the map's wall
     0.4-0.8 s before. ⚠ Never an old wall, which a doubting plan crosses.
     ⚠ Ahead alone, as the LIDAR's: the back-off walks backwards unlooked."""
@@ -3957,7 +3958,14 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       held = np.unique(iy[refused] * cols + ix[refused])
       self.low.flat[held] = np.maximum(self.low.flat[held], 0.0)
     if len(cells):
-      cells = cells[~self._walls().flat[cells]]
+      # ⚠ ...BUT IN A PLACING WINDOW A WALL OF THE MAP STAYS IN THE LAYER: no
+      # frame stamps one hit then (`_fold_map`), so after `FRESH_M` of walk
+      # the one in full view is old, which the front stop leaves out -- and
+      # kept off here too, up from a fall a robot walked into it at 0.4 m/s
+      # and pressed there 8 s, 600 N. No plan reads what the window lays
+      # (`_plan_low`), and it goes at the close (`_close_placing`)
+      if self.placing is None:
+        cells = cells[~self._walls().flat[cells]]
       self.low.flat[cells] += LOW_HIT
     # ...the cells it moved alone, as a whole clip would (#755: the layer's whole pass was ~0.7 ms a
     # frame on the served house's grid)

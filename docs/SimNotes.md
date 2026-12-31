@@ -18931,6 +18931,23 @@ second fall, which opens another; and the map is laid again. None opens
 where the map round the robot holds fewer than 50 wall cells (a fix just
 dropped it): nothing there to fit to.
 
+**A wall in view stops it in a window too (lane C, C148).** With no window open
+the front stop reads the map's walls by themselves, those a frame hit in the last
+2 m of walk (`FRESH_M`), and the layer is kept 15 cm off them. In a window no
+frame is laid, so none is hit, while the walk goes on counting: after 2 m of it
+(half a turn on the spot is 2.2 m) the wall in full view was old, left out by the
+stop, and kept off the layer too. Where the belief was right to 15 cm it was in
+neither, and a doubting plan leads up to an old wall. On the legs, a long wall
+where the map has it and the goal behind it: the robot walked into it at 0.4 m/s,
+600 N at the most, and pressed there 8 s; pushed over 2.0, 2.6 and 3.2 m before such
+a wall and up by itself, in the window its own get-up opened, 560 to 790 N for 2.5
+to 7.5 s. No stop fired in the four. So in a window the layer keeps the map's walls
+too (`_fold_low`), and the same four walks stop 0.34 to 0.37 m short of the wall and
+touch nothing. The planner reads none of it and it goes at the close, after a restart
+too. ⚠ The plan still takes the wall in view for an old one until the window closes:
+the walk goes up to it, is stopped up to five times and ends `no_route` after 10 to
+19 s.
+
 The get-up from a fall backward is nearly one move: in the frame of the
 heading at the count it ends 0.67 m behind and 0.27 m left on the 47 of 60
 falls that stood within 2.6 s, turned 70-125 deg clockwise and leant back
