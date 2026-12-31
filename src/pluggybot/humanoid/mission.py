@@ -3909,7 +3909,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     stood = float(self._frame_t) - self.last_motion_t >= facehold.STOOD_S
     seen = self.walls.see(self._faces(points, axis), th, float(self._frame_t), (x, y), doubting=not stands,
                           least=walls.PLUGGED_RUN_M if plug and stood else walls.RUN_MIN_M,
-                          held=self.odo.hold.still and not plug)
+                          held=self.odo.hold.still and not plug, plugged=plug)
     if seen.turn and abs(seen.turn) <= ran_on:
       self.odo.take_back(seen.turn)
       r = self.taken_back

@@ -18852,15 +18852,30 @@ expected was past its widest gate, 10 deg. The true walls were refused then,
 at rest and walking, until a charge or a stand-up; and after three hours the
 first one lay a quarter turn off what it expected, on the next axis, and
 turned the belief by 90 deg at once. (A robot just stood up, with the part's
-whole 0.05 deg/s not learned yet, would be there within ten minutes; served
-robots have rested 30 and 35.) No flight has rested so. The guard it had
-(`walls.HELD_RAD`) hardly fires in one (4 of 22,047 held pairs of frames): a
-frame falls between two of the odometry's ticks, and reads what the gyro
-turned since the last. So the mission tells it (`see(held=)`): at a rest with
-no plug in, the error it expects stays within a degree, or what it was when
-the rest began. Its gate widens as before, and the first true wall is taken.
-Plugged in it reckons on: there the body creeps under the held heading, and
-what it expects is that.
+whole 0.05 deg/s not learned yet, would be there within ten minutes;
+served robots have rested 30 and 35.) No flight has rested so. The guard it had
+(`walls.HELD_RAD`, a heading the last frame's to the bit) told no rest in three
+charges (1 of 22,047 held pairs of frames): a frame that falls between two of
+the odometry's ticks reads what the gyro turned since the last. So the mission
+tells it (`see(held=)`): at a rest with no plug in, the error it expects stays
+within a degree, or what it was when the rest began. Its gate widens as before,
+and the first true wall is taken.
+
+**With its plug in, time passes whatever the heading does** (D52, 12-31; the
+fault is whole_A's). Plugged in the filter reckons on: there the body creeps
+under the held heading, and what it expects is that. But a frame comes every
+100 steps and the odometry ticks every 5th, so a robot's frames keep one place
+of five against the ticks until an arm's move, whose steps are not booked,
+shifts it; the plug-in is such a move. On the ticks a held heading IS the last
+frame's to the bit, `HELD_RAD` let no time pass, and the walls turned the
+belief by less and less while the body went on creeping. The six recorded
+charges of 25 minutes (three stations, 8 to 15 deg of creep), replayed through
+the filter with their frames put on the ticks, ended 7.0, 0.9, 7.6, 7.0, 0.9
+and 1.1 deg off, where beside them they end 0.01 to 0.37 off; told that the
+plug is in (`see(plugged=)`), they end on the ticks as beside them, to the
+hundredth. The three charges flown had drawn places beside the ticks. (At the
+served world's clock of these weeks, 8.5e5 s, its rounding puts 101 steps
+between two frames and none repeats a heading; from 2^20 s on it is 100 again.)
 
 **What it does not do.** With no wall in view nothing turns the heading, and
 it runs on as it did, by up to 3 deg a minute: nothing is guessed from the

@@ -303,6 +303,22 @@ def test_plugged_in_half_a_metre_of_its_stations_wall_holds_its_heading(plugged,
   assert seen.why == "short" and seen.turn == 0.0 and off > 0.04
 
 
+@pytest.mark.parametrize("ran", [1e-3, 0.0], ids=["beside its odometry's ticks", "on them"])
+def test_plugged_in_its_walls_follow_the_body_wherever_its_pictures_fall(plugged, ran):
+  """Six degrees of the balancer's creep in five minutes, its hold keeping the
+  believed heading still and half a metre of its station's wall in view. A
+  charge's pictures keep one place of five against the odometry's ticks: on
+  them a held heading is the last picture's TO THE BIT, no time passed for its
+  walls' filter, and the wall was refused for good once it lay a degree off (7
+  to 7.6 deg off after 25 minutes, by recorded charges)."""
+  off = []
+  for k in range(300):
+    body = 0.02 * k
+    believed, seen = plugged.see(k, _side(-body), ran=ran if k % 2 else -ran)
+    off.append(believed - body)
+  assert seen.why == "turned" and max(map(abs, off)) < 0.3
+
+
 @pytest.mark.parametrize("sides", [
   [_side(4.0, long=0.45)], [_side(4.0)], [_side(-7.0)], [_side(30.0)],
   [_side(4.0, ahead=1.1, left=-0.55, long=0.9), _side(0.0, ahead=0.8, left=0.35)]],
@@ -396,14 +412,15 @@ def rested(stood):
   booked one and a stand's own by turns, the body turning by `creep` deg/s
   under its belief and the gyro turning that by `ran`; `wall()`, a look at a
   wall square to the room: how far off the belief is after it, deg."""
-  mi, on = stood.mi, NS(t=10.0, true=0.0, looks=0)
+  mi, on = stood.mi, NS(t=10.0, true=0.0, looks=0, jitter=1e-6)
   mi.odo.hold.still = True
 
   def look(points, every=1):
-    # ...a frame falls between two of the odometry's ticks: a held heading is
-    # hardly ever the same float twice (`walls.HELD_RAD`)
+    # ...a frame between two of the odometry's ticks reads the gyro's turn
+    # since the last; on them, `jitter` 0, a held heading is the last frame's
+    # to the bit (`walls.HELD_RAD`)
     on.t, on.looks = on.t + every, on.looks + 1
-    mi.odo.offset += 1e-6 if on.looks % 2 else -1e-6
+    mi.odo.offset += on.jitter if on.looks % 2 else -on.jitter
     mi._frame_t = on.t
     return mi._walls_turn(points, stands=on.looks % 2 == 0)
 
@@ -448,14 +465,15 @@ def test_an_error_reckoned_before_the_rest_is_kept_through_it(rested):
   assert why == "turned" and abs(off) < 0.1
 
 
-@pytest.mark.parametrize("still, plug, how", [(False, False, dict(ran=0.02)), (True, True, dict(creep=0.02))],
-                         ids=["a hand at work", "plugged in"])
-def test_where_its_heading_is_lost_the_filter_reckons_on(rested, monkeypatch, still, plug, how):
+@pytest.mark.parametrize("still, plug, how, jitter", [
+  (False, False, dict(ran=0.02), 1e-6), (True, True, dict(creep=0.02), 1e-6), (True, True, dict(creep=0.02), 0.0)],
+  ids=["a hand at work", "plugged in", "plugged in, on its odometry's ticks"])
+def test_where_its_heading_is_lost_the_filter_reckons_on(rested, monkeypatch, still, plug, how, jitter):
   """Five minutes with no wall in view: not held, the gyro turns the belief 6
   deg; plugged in, the balancer turns the body as far under a held one. The
   first wall is taken where the filter reckoned it, further off than its gate
   is wide."""
-  rested.mi.odo.hold.still = still
+  rested.mi.odo.hold.still, rested.on.jitter = still, jitter
   monkeypatch.setattr(rested.mi, "plugged_in", lambda: plug)
   rested.believe(0.02 if "ran" in how else -0.02)
   rested.rest(300, **how)
