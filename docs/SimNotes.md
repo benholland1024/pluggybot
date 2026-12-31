@@ -1501,12 +1501,107 @@ the shop and read the tag from there, so the trial held what success needs.
 
 **What is true now:** with no LIDAR, a find from an address inside a building
 its own map walls looks next from the frontier cells near the rectangle's
-sides that no wall of the building closes off and a walk reaches, after the
-building's unseen rooms and before the rest of its floor there; it finds the
+sides that no wall of the building closes off and a walk reaches (those no look
+round had in open sight: the next section), after the building's unseen rooms
+and before the rest of its floor there; it finds the
 shop's tag at its first search in 47 of 48 flights where it found it in 29. A
 robot with a LIDAR searches as #796 says. `tests/test_places.py` pins it (the
 order, the joined walls and the building's own piece, the LIDAR's lists, and
 the lost station's search with no building).
+
+## With no LIDAR, what a look round had in open sight is no unseen room (issue #837, lane C)
+
+With the open edges the camera robot found the shop's tag, but late: from the
+eight starts away from it, 4 to 8 viewpoints a search and a median of 448 s
+(`batches/census1`, 240 first searches, 238 of them found), where the LIDAR
+robot took two and 228 s. Counted stop by stop, the time went into rooms it had
+already looked round in: the dining room's north end (44 s a search), the
+kitchen's north counter, which no walk reaches (58 s; 103 walks ran out their
+90 s), and a look round at each edge of its map down the concourse (32 s). None
+of its 1,482 looks round stood where the tag can be read. A search goes first to
+the lattice points inside the building that its map does not hold, as rooms it
+has not seen. That is so of a LIDAR's map, which holds 8 m round a look; the
+depth camera's holds about 4.
+
+- **The rule** (`HumanoidPlaces._looked_at`, asked by `find_routine` with no
+  LIDAR only). Inside the building, a lattice point its map does not hold, or
+  an open edge, waits with the rest of its floor there when a look round had it
+  in OPEN SIGHT: within `BUILDING_REACH_M` (8 m), nothing solid on its own map
+  on the straight line between. And an open edge it has walked for is PASSED,
+  its walk ended short or not: no look round there, the next pick made from
+  where it stands. Nothing is dropped but what lies within 1.25 m of an edge it
+  passed; so a search that passed one and found nothing says it has BEEN TO
+  every place near there, not that it looked from them (17 of 40 empty searches
+  on paper had passed one).
+- **An edge that led on to nothing new is looked round from after all**, before
+  the robot goes back over its own floor. The first find flown in the house
+  with the rule (tag 40 from the hall) passed two edges in the living room, had
+  nothing left that the rule calls new (wrongly: the known gaps), and walked
+  35 s back to the kitchen: 272 s to the tree before's 238. The signs that then
+  told it where the one it sought hangs were read in its first turn, where it
+  had stood; the same find with the look round took 219 s (one flight, of the
+  key it was made for). On paper it acts in 6 searches of 520, all in the
+  house: one found that was not, four 17 to 23 s later (the paper reads no sign
+  but the one sought, so not that gain).
+- **Nor may a walk cut short in a corridor be looked round from** (the rule's
+  review). While only an edge REACHED was passed, a walk into the concourse
+  that ended 1 m short (another robot standing there) had the robot look round
+  where it stopped: the next edge, 4 m on, was in that look's open sight, and
+  it turned back. On paper the shop was found in 0 searches of 8; and of 39
+  stopped in the concourse by the robot's own interrupt and carried on, 12 were
+  lost. Now such a walk's end is passed as the edge itself is, and a search
+  stopped on a walk to a viewpoint goes on from where it stands (a look round
+  cut short is taken again): 8 of 8, and 39 of 39.
+- **The halves need each other.** With the points alone waiting the robot went
+  to the open edges of the same two rooms (a real flight 34 s slower than the
+  tree before). With the edges waiting too but looked round from, each edge
+  down the concourse is in open sight of the look at the last one: on paper the
+  shop was found in 0 searches of 16, in 16 with both, in 14 before.
+- **Never by distance alone.** At 191 saved picks of 30 real flights, 3.5 m
+  through walls sends back 125 points, 91 of them in a room with no look round
+  in it, 10 in the shop. Open sight to 8 m sends back 209: 10 stand behind a
+  wall the map did not hold yet, 9 of those outside the mall, none in the shop.
+- **What the look round at an edge gave:** no sign. At `census1`'s 449 none of
+  the world's signs could have been read in a full turn; it adds about 2 m2 of
+  floor to the 9 the walk there maps.
+- **What it gave** before its reading (the lines are the loop's
+  `c140-search/rule_search.md`): two home flights on development draws, 463 s
+  to 289 and 373 to 300 (the LIDAR robot's 214 and 229), both on a copy of the
+  rule that makes the same pick at 72 saved ones. On paper (the search's own
+  code walked over a map drawn from the house, checked against real flights in
+  the mall alone), 13 signs from 40 starts: 435 found of 520 before and 445
+  with the rule, 77 searches more than 15 s sooner (median 97), 10 later
+  (median 62, the worst 106), 3 lost and 13 gained.
+- **Growing the building past a side with no floor beyond it is out.** An outer
+  wall has no mapped floor beyond it either, so the pavement east of the mall
+  ranked with the rooms, two walks of up to 90 s ahead of the shop: on paper 4
+  of 8 found where the tree before finds 7, and 1 on top of this rule, which
+  alone finds 8.
+- **The known gaps.** A room seen into through its open door from a look
+  outside it counts as looked at, as on a LIDAR's map. ⚠ A wall the map does
+  not hold yet counts as open floor, which a LIDAR's map would hold: in that
+  first house find the bedroom, where the sign hangs, had never been seen, but
+  its one lattice point (-0.3, 4.8) waited for a look round 7.4 m off, across a
+  true wall and 3.3 m of unmapped floor, and the robot left for the kitchen
+  from 3 m before the bedroom's open door (the second flight was quicker for
+  the signs its look round read, not for this). At the saved picks 6 of the 19
+  points sent back in the house lay behind a true wall, and 10 of 209 in the
+  mall, all 6.2 to 7.6 m from the look; the 212 rightly sent back, 3.8 to
+  5.9 m. The thing to try if the house is searched too slowly is 6 m for the
+  lattice's points, the edges' 8 m kept: the bedroom is then chosen at once, no
+  right one is lost, and in 4 of 30 mall flights the pick becomes a point in
+  the alley (23.4, -7.2), a walk of up to 90 s. A look round at a WRONG GUESS
+  that stands in a corridor still shuts it. And a point the building's
+  rectangle takes in past an outer wall is still walked for: in the house
+  (-5.3, 7.3), on the pavement north of it, took its 90 s in 55 paper searches
+  of 240 (16 before).
+
+**What is true now:** with no LIDAR, a find in a building its own map walls goes
+to the rooms no look round has seen into, as far as its map tells, then to the
+open edges out of its looks' sight, passing each it walks for, then over the
+rest of its floor there, looking round first from the edge it stands at.
+A robot with a LIDAR searches as #796 says, and a lost station's search, which
+names no building, looks round at every stop. `tests/test_places.py` pins it.
 
 ## Lost after a long explore, and found again (issue #422)
 
@@ -8708,11 +8803,12 @@ measured on the loops' pods (AMD EPYC 7B13, 7K62, 7763, 9684X, 7742 and
   hover that lands 0.8 cm or more short of the middle still brings the jaws
   down on the lid: 5 of the third reading's 64 (below). Aimed 0.5 cm past
   the middle too, the pull-back ran out of reach 7 of 27: not done.
-- **The stance turns 5-10 deg as an arm goes out**, and a reach planned
-  before it put the plate's grip 4-9 cm off its 8 mm wall: the plate and the
-  fork are reached to a hover 6 cm over their grip, read again there,
-  corrected at that height and pulled straight down (the plate laid 7 of 10
-  where 4-5).
+- **The stance turned 5-10 deg as an arm went out** (about 1 on today's
+  standing policy), and a reach planned before it put the plate's grip 4-9 cm
+  off its 8 mm wall: the plate is reached to a hover 6 cm over its grip, read
+  again there, corrected at that height and pulled straight down (laid 7 of 10
+  where 4-5). The pass's fork no longer is, the kitchen shelf's still is ("The
+  fork's aim follows its last look").
 - **The plate's rim pinch (#682's open item 1).** The table check's plate
   grip -- fingers 60 deg down, the grip 5.3 cm over the surface -- puts the
   80 mm pads' lower tips only 0.7-0.9 cm over the 2.8 cm wall's top: an edge
@@ -10240,31 +10336,51 @@ the board above in 46 of 52 (#770's paragraph, above).
 ### The fork's aim follows its last look (#837)
 
 The fork's put-down stops the hand 0.20 m short of the card where the fork's
-place is about 0.18 m short: 2 cm too near the robot, on purpose. That cancels
-only where the fork sits ahead of the hand in the jaws, and it sits there only
-where the run's last look at it, the hand already over it, missed. Seen, `go`
-takes the hand onto the fork and nothing is left to cancel. Sixteen recorded
-flights of the fork's run alone, both robots, medians: followed (9), the fork
-0.3 cm ahead of the hand at the let-go and laid 1.8 cm toward the robot; missed
-(7), 1.3 cm ahead and 0.1 cm. Over 38 whole flights the look was read in 13,
-and 5 of those were at or over the grade's 2.5 cm; of the 25 that missed it,
-none. One look read the tag tilted 68 deg and 3.2 cm off, and the hand went
-there.
+place is about 0.18 m short: 2 cm too near the robot, on purpose, because the
+fork sits ahead of the hand in the jaws. The reach comes to rest 0.6 to 1.0 cm
+short of the handle's middle and 0.6 to its left (three recorded flights). The
+jaws shut across the handle and take up the second, and on the walk to the table
+the fork creeps on through them (0.8 and 1.0 cm in the two flights measured): a
+median 1.3 cm at the let-go, over seven. So the hand holds the handle toward its
+end, away from the prongs, the pads' 3 cm whole on its 11 until 4.0 cm.
 
-What is true now (`SHELF_FORK_LOOK`): that look is followed only where it reads
-the fork flat (`SHELF_FORK_FLAT`, 18 deg); followed, the hand is put down
-`SHELF_FORK_SEEN_AT` (0.18 m) short of the card, else 0.20 as before. The nine
-followed flights flown again ended between 0.5 cm toward the robot and 1.7 cm
-past the place (0.5 to 2.5 toward the robot before). That is the fork's run
-alone. Of four whole jobs, all passes, two followed the look: one laid the fork
-0.9 cm off, the other 1.9 cm toward the robot, for there the hand had gone 2.5
-cm past the fork. A third is the flight whose look read tilted: refused, the
-fork ended 1.4 cm off (4.3 before). In the fourth the look missed.
+A look at the fork with the hand already over it undoes that. Where it reads, the
+hand moves onto the fork, which then sits a median 0.3 cm ahead at the let-go
+(over nine), and the same aim lays it too near the robot. Both trips took that
+look at first, for a stance that turned 5-10 deg as the arm went out (today's
+turns about 1), and it read in 322 of 582 flights (the camera robot's 62 in 100,
+the LIDAR robot's 43). Of the pass's 207 such forks 12 lay past the grade's 2.5
+cm; of the kitchen shelf's 115, whose run gave a followed look an aim of its own,
+6; of the 260 whose look missed, none. ⚠ It was mostly not the look that was
+wrong but the move after it: in eight picks flown apart the look read the fork's
+place to 0.4 cm, seven times of eight, and the `pull` that followed it carried
+the hand 1 to 3 cm past the handle's middle in four of six (in the rows, the
+pass's forks moved onto by `pull` lay 16 mm off, those by `move_hand` 10). The
+look bought nothing at the grip: the jaws shut on nothing once in the 260 and
+never in the 322, and no fork was lost on the walk in either.
 
-⚠ The bar's 25 and 25 of 32 ("Round 12") were flown on the aim before this one:
-a count of this one on fresh draws is owed. ⚠ The pass's fork (`PASS_FORK`) has
-the same line, unchanged: its split is milder, and its fore and aft was not
-recorded.
+What is true now: the pass's run takes no look at the fork with the hand over it.
+Every fork there is gripped where the reach ends and put down by one aim,
+`PASS_FORK_AT`. The kitchen shelf's run keeps the look and has two aims
+(`SHELF_FORK_LOOK`): where the look reads the fork flat (`SHELF_FORK_FLAT`, 18
+deg) the hand follows it and is put down `SHELF_FORK_SEEN_AT` (0.18 m) short of
+the card, else 0.20. The kitchen keeps the look because its run already aims by
+whether the hand followed it, and flown without it the kitchen lost jobs (on 100
+development set-ups the LIDAR robot lost 6 and won none; the camera robot, on
+200, won 6 and lost 2).
+
+What the second aim did: the nine followed flights of the fork's run alone,
+flown again, ended between 0.5 cm toward the robot and 1.7 cm past the place (0.5
+to 2.5 toward the robot before). In a whole job, a look that read the tag tilted
+68 deg and 3.2 cm off, which the hand had followed, was refused, and the fork
+ended 1.4 cm off (4.3 before). ⚠ The kitchen's 25 and 25 of 32 ("Round 12") were
+flown on the one aim: a count of the two on fresh draws is owed.
+
+⚠ What no aim takes away: the feet turn slowly while the hand presses the fork
+down, and the hand's goal turns with them. Six of the 18 were laid under such a
+turn (the worst 4.6 deg, the fork 4 cm off), and it cost none of the 260. Two of
+the six flown again without the look, the same flight up to the grip: the pass's
+42 mm off to 2, the kitchen's 29 to 12.
 
 ## A look that misses is taken again (issue #837)
 
@@ -17341,6 +17457,168 @@ belief saw them, and a plan those walls shut off doubts the old ones once
 `serve.py --sensors/--head` builds either stack; with neither named it
 builds "lidar" on the LIDAR's head.
 
+## The door its own map shuts (issue #837, lane C, C130-C137)
+
+**What goes wrong.** Over 40 long chains of the camera robot (the rehearsal of
+the loop of 12-28, both depth errors, on 6e84cb6d) its map shut 18 doors that
+stood open, in 15 chains, and six walks were lost behind them. None of the 18
+was walled up: each still had 0.50 to 1.00 m clear between its wall cells,
+where the planner, which keeps 7 cells (0.35 m) off every wall cell on a 10 cm
+lattice, needs 0.8 m or more. Two things lay the cells: single hits, and jambs
+laid twice, 0.1 to 0.3 m apart, by a belief that far off. The doors shut in
+front of the robot, inside a leg, never between legs. In chain S 13 (draw 13 at
+the datasheet's depth error) one ray of one picture, 1.9 m from the jamb and
+with the belief 0.2 m off, laid one cell 0.27 m inside the doorway; the plan
+made 0.14 s later ran 23 m round the house in place of 5 m through the door,
+the next picture opened the door again, a second such hit shut it for good 0.4
+s on, and by the time no way at all was left the robot stood outside with 26 m
+to go. Waiting for "no way" (C131's first form, a switch flown on four chains)
+brought two of the four home and came 58 s too late there.
+
+**The rule.** Beside today's plan a body with no LIDAR makes a second
+(`Navigator._second_way`) over costs that differ in two ways
+(`optimistic.second_costs`). A LONE wall cell (`HumanoidMission._lone_walls`:
+worth no more than one hit, no wall in the eight round it, never the depth
+camera's layer) is evidence and not law, at the prices a doubted old wall has:
+200 a metre over it, 4 round it. And every other wall shuts 6 cells round it,
+the 7th costing 4 a metre more, so a way keeps today's distance wherever there
+is room. The second plan is taken where today's finds no way or where it is
+cheaper by `SECOND_SAVES`, 15 of the planner's own cost (a metre of mapped
+floor is 1, so 7.5 m of floor never seen; 3.75 m of it while a mark of `doubt`'s
+stands: "A price on floor never seen while a mark stands"), and is not made at
+all where today's costs under 15 over the
+straight line to the goal, which no way undercuts. If neither finds a way the
+doubting of old walls follows, as before. It keeps nothing from plan to plan.
+It is not made while a placing window is open after a fall: no picture lays or
+clears a cell then, so a lone cell that is a real wall would stay lone all the
+way to it.
+
+**Another robot is asked first.** A robot at rest in the only door today's plan
+has leaves that plan no way, and it is asked aside (#415). At first the second
+plan came before the ask. Staged with this code's drive and front stop over
+painted maps, without physics, a walk then went 23.5 m in 61 s by another door,
+one too narrow for today's plan, where asking takes 4.0 m in 16.2 s; and in all
+36 walks tried at doors 1.5 m wide it squeezed between the resting robot and
+the jamb, its middle 0.27 m from the jamb's face, and asked nobody. The
+doubting plan came before the ask as well, through the old wall beside the
+door, so on a map of old walls the robot was asked only after 18.1 s. Now,
+where another robot's disc alone cuts today's way, or the second plan's, a
+drive's plan ends there (`Navigator._ask_first`) and the drive asks. Told no,
+or with nobody it can ask, it plans again in the same instant and goes round,
+for the rest of that walk; it asks again where a later plan finds no way at
+all. With this every staged robot at rest is asked at once and the walks arrive
+after 16.2 to 16.5 s (31.2 s from 8 m off, asked once the walk is near it).
+After a no they are the walks they were, but only within 3 m of that robot
+(`PAST_M`). From further off a walk goes up to within 3 m of it first, whether
+or not it can be asked, and turns round there: staged from 6.5 m off, the other
+door nearer the start, 15.5 m in 42.2 s in place of 11.3 m in 29.6 s. And a robot
+that says yes and stays is waited for 32 s, #415's own bound, before the walk
+goes round it: 68.1 s in place of 36.1 s. A plan made outside a drive (a step
+aside's, a find's first to its address) goes round at once, for nobody asks for
+it. One case stays: where today's plan still has a way round, however long, a
+second plan past the resting robot is taken unasked if it saves 15. Asked of 26
+of the recorded plans, the other robot put at rest at six places in the next
+door on the way, it never came up in the 156: the drive asks at all 53 where it
+asks without the second plan, and at 12 more.
+
+**A robot making way finishes that first.** Two robots at rest 0.96 m apart,
+face to face either side of a door, each set out through it. The first asked the
+second aside, and it said yes. The second's own walk then found its way cut by a
+robot that was walking, so nobody could be asked, and the second plan gave it a
+way round. The first command of that walk ended the step aside it had agreed to,
+its turn brought it face to face with the other, and each held for the other
+until both walks ran out. On painted maps, without physics, neither got through
+in 7 starts of 11 (the two walks begun up to 4 s apart; all 7 within 1 s), where
+without a second plan the second robot's walk ended at once, `peer`, its step
+aside went on, and the first was through after 12.4 s. The end of such a hold is
+itself what starts two walks together. Now a drive with no LIDAR whose way
+another robot's disc alone cuts stands while its own body is making way
+(`Navigator.making_way`; `ASIDE_BUDGET_S`, 30 s, at most), and is planned round
+that robot only after it. Of 55 starts in five rooms none leaves both standing,
+and both arrive in all 44 where there is a way for both. The walk's own front
+stop was one more way to end the step aside: armed as the walk woke from its
+wait, it backed off, and that is a command of the walk's (13 of 415 steps aside
+on painted doors, 4 of the 480 starts left standing for it). The step aside
+backs off by itself, so the walk stands there too.
+
+**Why both halves, and why 15.** Taking the lone cells away opens 9 of the 18
+doors, one cell less keep-off 16, both together all 18. Over the 784 plans of S
+13's half hour the second plan saved 28.7 at the door and 11.1 at most anywhere
+else (a gap in a real wall 2.7 m ahead, there for one plan). On the true map
+none of 351 pairs of the house's places is 3 m nearer by the narrower keep-off,
+so on a right map it is taken only where another robot is in the way. That robot
+was asked first if it could be, but for the one case above: where today's plan
+still has a way round it and the second saves 15, it is passed unasked. On a map
+that stands still it does not swing between the two ways: a metre walked towards
+the door makes the saving larger, one walked away smaller. Where the lone cell
+itself goes to and fro between one hit and two it does: staged so, the walks
+changed doors 5 to 14 times in 51 to 82 s, and all arrived.
+
+**What was measured before any flight** (on saved maps, through this code).
+Over the 720 first plans of the 40 chains' walks it acts in 5, all of
+them plans that find no way today, and the other 715 are today's to the
+waypoint; it is made in 129. Three of the five cross something solid, each time
+a wall the map has not seen; none crosses a wall the map holds. On three
+flights planned again whole (C136: 1,347 plans) it acts only in the legs that
+were lost, 30 times; six of those aim at a real wall the map holds by a lone
+cell or two, or with a gap, and the plan is right again 2 to 6 s later. A lone
+cell that is a real wall does not stay lone: of 601 laid on a true wall, 36
+were still lone with the robot facing them within 2 m, 10 within 1.5 m and 1
+within 1 m. On the grown world's grid (1020 x 840 cells) today's plan took 61
+ms at the median and 180 at the most, the second 92 and 193 where it was made
+(six cores under a load of 10 to 13): 28 % more planning over those 720, about
+20 ms a simulated second for a pair walking, each robot planning every 2 s, and
+about 110 ms if both made it at every plan. Dearest is a plan where it finds no
+way either, before the doubting plan: 128 ms more at the mean and 148 at the
+most, 15 to 18 % of a pair's time if both did so at every plan. Such a walk is
+short: it ends after five doubting plans that bring it no nearer.
+
+**What a flight's row says.** `secondWays` (`Body.second_ways`) is a list of
+[seconds, act], one entry each time what a walk's plans go by turns to "second",
+the second plan taken, or to "asked", no plan made round another robot because
+it is asked first. "asked" says that the plan ended there, not that a second or
+a doubting plan would have found a way. It is said of a robot over 3 m off too,
+which the walk can ask only once it is near: the plan made next leaves that robot
+out, where without the rule the doubting plan came first. The first 40 are kept,
+and `secondWaysMore` counts the rest. `secondPlans` counts every plan that was
+one or the other: each one a walk made, and those `secondWays` does not list (a
+step aside's, a find's first, the way past another robot). Where nothing acted
+none of the three is there, and that row is the one the same flight has without
+the rule. In a trace's row the seconds are the trace's own, in a hand job's the
+world's.
+
+**What is not known.** The narrower keep-off in a doorway with the belief off.
+Square on, a way keeps at least 0.35 m from a wall cell's face (0.40 m today),
+and the robot is 0.27 m to a side. The keep-off is counted in taxicab steps, so
+past a corner it is shorter, and a jamb is a corner: measured, 0.31 m from the
+jamb's face in a doorway (0.35 m today) and 0.25 m past a single cell on the
+diagonal (0.28 m). What stands between is the front stop, 0.40 m ahead and 0.27
+m to a side, which reads the depth camera's layer and the map's FRESH walls
+(`_camera_blocked`): it holds for a jamb the map has where it stands, and it
+also stops a walk short of a lone cell still fresh within 0.27 m of its line,
+until a ray clears the cell or 2 m of walk make it old. A walk held at such a
+cell is bounded by that age, and then by the walk's own timeout, not by the 10
+s without progress: a front stop drops the route, and the next one counts as
+new. And whether an early act ever leads the robot somewhere it cannot leave.
+
+**What the rule does not do.** A goal inside a wall's keep-off, beyond a door
+one stray hit shut and with no other way to it, gets today's stand-in on this
+side of the door. That is a way, and a cheap one, so no second plan is made:
+staged on a bare floor with the door's wall at x 2.0 and another at x 5.0, a
+goal at x 4.6 was planned to through the door, and at 4.7 the plan ended before
+it. The other robot's disc is law to both plans, and the second may still pass
+between it and a jamb where today's does not: on the true map, of 5,874 places
+where a robot at rest in or by a door leaves today's plan no way, it did at
+298, all at five of the 22 doors. That is why the robot is asked first. And the
+rule does not reach the larger loss beside this one, a first plan drawn
+straight through a wall the map has not seen yet (441 of the 720 cross one),
+which is what turned the robot round in two of the four chains that lost walks.
+
+**A cure at the source was measured and left.** Hits from over 2 m counting
+half leave S 13's door open and a quarter of the lone cells, and map 11 % less
+of the true walls; it changes the map from the first picture, so nothing read
+so far would stand for it.
+
 ## The other robot by camera (issue #837, lane B)
 
 With no LIDAR the D435's pixels carry no owner (`HumanoidBody.know_peer`
@@ -19066,6 +19344,121 @@ to 10 cm, in A71's flights), so the 0.20 m can be 0.10 m by the truth; and
 from about 0.5 m out a head-height pixel emptied by a shadow, a lost return
 or the other robot reads as open room.
 
+## A low thing read free beside itself (issue #837, lane B)
+
+**What happened.** The table-clearing job steps about 0.4 m to the right,
+along the table and toward the trash bin, before each dish. In 12 of 180
+flights the camera robot refused such a step ("a step goes only where your
+depth camera can look first"), and all 12 jobs were lost. The LIDAR robot is
+never refused so.
+
+**Why.** Six of them were flown again with every frame the floor's memory
+folds written down, and replayed. A step asks 66 to 162 cells of that memory.
+In five of the six every refusal hung on one cell, at the bin's near corner,
+which the memory HAD known low ("A step over floor it saw") and lost to two
+frames:
+- one met the bin 1.3 to 1.9 cm beside the cell. A column counts as seen where
+  a ray met it or passed it within `STEP_SEEN_TOL_M` (5 cm; `seen_columns`),
+  so a frame that meets a thing frees the cells beside it, and the free word
+  took the flag;
+- the next to meet the cell had the ray at its head's height beside the
+  picture, or over it, so nothing could be said of how high the thing stands.
+  It was met as for the first time and counted `KNEE_S` (60 s). The step came
+  75 to 262 s later.
+
+This is what every frame does, not a rare one: in two of the flights, read
+whole, known-low cells were written free 1,307 and 1,664 times, in 97 and 96 %
+with the frame's own point within 5 cm, and of 990 and 1,305 met again 428 and
+483 came back without the flag. There is a second way: a column is asked up to
+`KNEE_Z` (0.60 m) and the bin is 0.45 m tall, so a ray that passes OVER the bin
+frees its wall.
+
+**The rule** (`FloorMemory.fold`): a free word takes a low flag only where that
+frame saw the floor BARE there: its ray `LOW_MIN_Z` (8 cm) over the cell went on
+at least half the way from there to the floor (`_seen_past`'s `floor`), and it
+met nothing at its knees within `STEP_SEEN_TOL_M`. A free cell's flag says
+nothing by itself. Met again, the cell is known low as of the frame that set the
+flag: neither word renews it, and it ends `FLOOR_FREE_S` (420 s) after that
+frame. A point at the head's height within the tolerance takes it from a free
+cell as from a met one. It goes with all the floor's memory forgets, and rides a
+save on a free cell too (`floorLow`). ⚠ It moves the flag alone: each cell's
+word, its time and the points met are as without it, frame for frame
+(`tests/test_low_kept.py`).
+
+**Why half the way.** The floor lies only 7 % of the range behind a point 8 cm
+over it. What every other such question asks (5 cm and three sigmas of the told
+noise) is more than that at every range at the data sheet's told noise, 0.01:
+asked so, one look over a bare floor knew 21 % of the cells it read free to be
+bare (87 % at the part's 0.0036), and a bin taken away stayed known low in 38 of
+90 cells through 30 s of looking at its floor. By half the way one look knows
+84 % (88 % at the part's), and of those 90 cells 2 stayed after one look and
+none after 25. Beside a bin that stands no flag was lost in 100 looks from each
+of seven ranges, the belief up to 4 cm off, at either noise. It can only take
+more flags, so at worst it brings back a refusal the memory made without the
+rule: the five won flights below flew before it, and replayed through it they
+are told the same at all 164 questions. ⚠ Never seen bare: a cell nearer than
+about 0.5 m, whose point 8 cm up lies under the picture, and one at the
+picture's side edges.
+
+**Tried on the same records:** a flag no free word takes at all lets the same
+steps go, but a bin taken away and brought back stays known low, which a test
+forbids on purpose; a flag kept only where the frame met something within 5 cm
+does not help the flight whose cell was freed by rays over the bin.
+
+**Flown** at home: the seven of 100 clears that such a refusal had lost, six from
+a fork just before it (the forks left alone end as the flights did, every field of
+the row alike) and station 50408 from its start.
+
+| clear | with the rule |
+|---|---|
+| pass 50203, pass 50300, start 50512, station 50300, station 50408 | won, no step refused |
+| garden 50015 | both steps went and both dishes were cleared; lost by its napkin, which the hand had closed beside 156 s before the first of them |
+| garden 50207 | refused as before (below) |
+
+No fall, and nothing touched the bin: walking past it, the nearest thigh, foot or
+shank came to 3 to 10 cm of it.
+
+**What it does not cure.** In garden 50207 the belief stood 4 to 6 cm off
+when the frames knew the bin low (150-170 s), 8 cm off when the next met it
+(357 s) and 13 cm off at the step (438 s). The bin's wall then lay on cells never
+known low, met with the head's height over the picture, and the step is refused
+as before: rightly, for what the memory holds there lies 5 cm beside where the
+bin stands. Nor does the rule act where a lost grip has emptied the memory.
+
+**What it gives up.** ⚠ Something tall put where the low thing stood is taken for
+the low one until the flag's own seven minutes end, where no frame saw the floor
+bare between and none has had its head's height in the picture since. The memory
+gave that answer before too, but a stray free word often ended it sooner.
+
+It is kept off `STEP_LOW_M` (0.20 m) from the pelvis's way like any met thing,
+where a wall is kept off 0.30, and that does not clear the arms. Flown on a bare
+floor, the memory laid by hand, a step of 0.4 m toward a box 1.6 m tall whose
+face stands 0.60 m to the right: without the flag it is refused; with it the
+robot goes 0.35 m and presses the box with its right upper arm (176 N) and hand
+(38 N), and does not fall. (Beside a box 0.45 m tall it ends 0.20 m off and
+touches nothing.) Without the rule the same happens in the first minute. Nothing
+in this house brings it about: none of the 25 bodies that can move in it reaches
+the head's height, and the other robot, found, is left out of the picture and
+kept off by its own disc. A person or a door would.
+
+⚠ The free word itself is still wrong until the thing is met again: of 31,102
+cells asked in 82 questions of four of those flights, 304 lay inside the bin by
+the truth and 280 of them read free. The cells round them that stay met still
+cut the way: of the ways let go, the one nearest the bin came to 0.15 m of it by
+the truth, where the nearest point the memory held stood 0.24 m off. That is the
+free words' doing, not the belief's slide: where the points the memory met of
+the bin put it, it stands as near or nearer (six steps of two flights), and of
+its wall's cells under 0.20 m of those walks all 40 read free. So a step can
+pass a low thing nearer than its walk keeps off: seven of the ten steps the rule
+lets go in four flights came under 0.20 m of the bin, and 23 of the 136
+questions let go without it.
+
+**On the row** (`lowKept`, `Body.low_kept`): each time a step's way was asked
+with a cell by it that counted only because its flag outlived a free word: when,
+how many such cells, how far along it would have been refused `without` the
+rule, and what it was told (`m`; null, let go). A row without the field is the
+flight as without the rule.
+
 ## The checks walk in (issue #837, lane A, A83-A88)
 
 A capability check set its robot down beside the work. With no LIDAR a
@@ -19290,6 +19683,55 @@ the product, and the hand let it fall; all five tries were lost.
   as well.
 - **Not flown:** a thing raised and then caught, under a shelf's board, whose
   lift also finds no way up; and a lever pulled 2-4 cm up from below.
+
+## The lift that bowed the body (issue #837, lanes A and B, A120-A123 and B123)
+
+**What is true now:** the 2 cm lift before a walk (`HumanoidMission._lift_routine`),
+on both robots (LIDAR and cameras), takes no posture that stands lower, bows deeper
+or turns further from square than the one its body was asked as the lift began, by
+more than 0.16 m, 0.15 rad (8.6 deg) or 15 deg, each past its own tolerance
+(`reach.LIFT_NEAR`, `_too_far`; `Reach.pull`'s `near_to`). Out the other side of
+square is further from it. One that is none of the three it takes however far off.
+Where none it may take reaches, the hand goes up as far as its arm does, and
+`_came_away` judges it as before. A procedure's own pull is not bounded so.
+
+None of the bounds on a procedure's pull judges the loop's own. At the pass, a
+fork in the left hand and 7 mm of the 2 cm to go, the pull's command, which runs
+ahead of the hand, stood 3 cm up, past the arm's reach. The pull asked a posture
+14 cm lower, bowed 46 deg and turned 120 deg at the waist, the hand came down on
+the counter, and the body went over backward 1.2 s later.
+
+- **Flown** on the camera robot, this rule put into the tree of 523a0bd9, from 10 s
+  before the lift. The pass from the hall, draw 5, one extra sensor read at one of
+  eight instants: 0 of 8 fell, where 7 of 8 had without the bound. In those seven it
+  left out a bow of 46 deg, and each hand still went up 2.2 cm or more and was kept;
+  the eighth, in which it left out nothing, is the flight without it. The pass from
+  the pass, draw 32700, which fell at 321.6 s: it left out the bow of 46 deg that
+  flight had taken, at the same instant; the hand went up 0.9 cm, was kept (a pull
+  had raised the fork before), and the robot stood to the job's end. That is one
+  flight, undisturbed: disturbed as above, none of eight fell there without the bound
+  either.
+- **Where nothing is left out, the lift is the one it was.** Each posture is still
+  tried in its old place, once; the first too far that reaches is noted and passed
+  over, and only from there on are the others too far skipped. A whole flight with
+  a bound that left out more and one with none (the pass from the garden, draw
+  50315) give the same row but for the commit and the wall time.
+- **Never bounded the other way.** The carry postures' bows of 0.3, 0.55 and 0.8
+  rad stand 0.25 apart, so with the same bound both ways a lift begun at 0.55 or
+  0.8 had none straighter near: on a bare floor three such lifts, whose body had
+  stood up, let go what they held. With this bound the three are the lifts without
+  one, to the bit.
+- **It is measured from the posture asked,** not the one the body has got to: one
+  still on its way into a deep bow as its lift begins is not held back from it. Of
+  308 lifts four began on the way to a posture, none to a bow.
+- **Why these numbers:** in the 98 flights of those 308 lifts, five took another
+  posture, each within them, and none fell.
+- **The mark:** a flight's row names each lift that left a posture out
+  (`liftsNear`), written as it happens, so one that ends in a fall is in it. A row
+  with none is the flight flown without the bound. No robot reads it.
+- **The job is not saved by it:** every flight that stood lost the fork later.
+- **Not measured:** how often a hand is now let go that a posture left out would
+  have brought up.
 
 ## A way home judged with the waist turning home (issue #837, lane C, C123 and C124)
 

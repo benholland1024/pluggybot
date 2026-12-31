@@ -311,7 +311,7 @@ class _Out(_Homing):
   def out(self, side) -> bool:
     return self.phase[side] == "hold"
 
-  def pull(self, side, way, force, distance_m, speed=None, give=True, verb=False) -> bool:
+  def pull(self, side, way, force, distance_m, speed=None, give=True, verb=False, near_to=None) -> bool:
     self.log.append(("lift", side, self.at()))
     self.phase[side], self.report[side] = "carry", None
     return True

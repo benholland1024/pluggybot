@@ -1838,6 +1838,37 @@ def test_the_shelf_fork_s_stow_asks_little_only_where_its_tip_stands_at_the_boar
   assert solutions.SHELF_FORK_STOW_N < 20
 
 
+def test_the_pass_fork_is_gripped_where_its_reach_ends_and_put_down_by_one_aim(monkeypatch):
+  """The put-down stops the hand 2 cm short of the fork's place on purpose,
+  which cancels only where the fork sits 1.3 cm ahead of the hand in the
+  jaws, as the reach and the walk leave it. A look at the fork with the hand
+  already over it, where it read, moved the hand onto the fork, often past it:
+  12 of 207 such forks lay past the grade's 2.5 cm, none of the 84 whose look
+  missed (#837; SimNotes, "The fork's aim follows its last look"). Off the
+  pass reference's own source: between that reach and the grip the fork's run
+  lowers the hand and does nothing else, no look at the fork comes after it, and
+  its one aim is `PASS_FORK_AT` (the kitchen's shelf takes that look and has two
+  aims: the test after)."""
+  from types import SimpleNamespace
+  from pluggybot.challenge import solutions
+  from pluggybot.lifecycle import HUMANOID_HOME, world_facts
+  from pluggybot.procedure import axes, lang
+  from pluggybot.procedure import library as lib
+  facts = world_facts(HUMANOID_HOME)
+  library = lib.Library(facts)
+  for source in (*solutions.LIBRARY["set_table_pass"], solutions.PROCEDURES["set_table_pass"][2]):
+    library.define(solutions._def_name(source), source)
+  body = library.entries["lay_fork"].procedure.body
+  pick, put = [i for i, st in enumerate(body) if st[0] == "verb" and st[1] == "reach"]
+  grip = next(i for i in range(pick, put) if body[i][0] == "if" and "close_hand" in str(body[i][1][0][0]))
+  assert [st[:2] for st in body[pick + 1:grip]] == [("verb", "pull")], body[pick + 1:grip]
+  for k, v in {"x": 0.45, "y": -0.02, "z": 0.75}.items():
+    monkeypatch.setitem(axes.SENSORS, f"spot.{k}", SimpleNamespace(read=lambda life, v=v: v))
+  x, y = (lang._eval(body[put][2][k], {}, SimpleNamespace(), facts) for k in ("x", "y"))
+  assert math.isclose(x, 0.45 - 0.20) and math.isclose(y, -0.02 + 0.163), (x, y)   # the numbers, not the constant
+  assert "spot(92)" not in library.entries["lay_fork"].source.split("reach(", 1)[1]
+
+
 @pytest.mark.parametrize("look, followed", [
   ((0.0, 0.0), True), ((0.2, -0.2), True),     # flat, and tilted 16 deg
   ((0.3, 0.2), False), ((0.71, 0.59), False),  # tilted 21 deg, and the 67 deg one that was followed 3.2 cm off

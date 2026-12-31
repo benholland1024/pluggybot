@@ -262,17 +262,21 @@ def test_a_stub_bodys_fall_fails_every_grader_through_its_attempt(grader):
 def test_a_checks_row_carries_each_hand_a_walk_kept_and_only_then(monkeypatch):
   """...`liftsKept` (#837; `Body.lifts_kept`), as a graded job's row does: a
   reading that holds every flight without one against its base knows a check's
-  by it too."""
+  by it too -- and `liftsNear` (`Body.lifts_near`) alike."""
   kept = [{"t": 1.0, "hand": "left", "pushN": 2.5, "why": "out of time", "went": 0.0}]
+  near = [{"t": 1.0, "hand": "left", "at": "way", "took": None}]
   monkeypatch.setattr(hc.at, "builder", lambda *a, **kw: _stub_set_out)
   for acts in (kept, []):
     def skill(job, out, k):
       def routine(body):
         monkeypatch.setattr(type(body), "lifts_kept", acts)
+        monkeypatch.setattr(type(body), "lifts_near", acts and near)
         yield body.STILL
       return routine
     monkeypatch.setattr(hc, "skill", skill)
-    assert hc.fly("place", 0).get("liftsKept") == (acts or None)
+    row = hc.fly("place", 0)
+    assert row.get("liftsKept") == (acts or None)
+    assert row.get("liftsNear") == (acts and near or None)
 
 
 def test_a_checks_row_carries_the_half_turns_its_hands_kept(monkeypatch):
@@ -302,6 +306,18 @@ def test_a_checks_row_carries_its_floors_share_and_only_where_the_rule_is_on(mon
   mark = {"share": -0.02, "frames": 25, "used": 21, "points": 40}
   monkeypatch.setattr(StubBody, "floor_share", mark)
   assert hc.fly("place", 0)["floorShare"] == mark
+
+
+def test_a_checks_row_says_where_a_low_things_flag_outlived_a_free_word_and_only_then(monkeypatch):
+  """...`lowKept` (#837; `Body.low_kept`): a row without it is the flight as
+  without that rule."""
+  from pluggybot.body import StubBody
+  monkeypatch.setattr(hc.at, "builder", lambda *a, **kw: _stub_set_out)
+  monkeypatch.setattr(hc, "skill", lambda job, out, k: lambda body: iter([body.STILL]))
+  assert "lowKept" not in hc.fly("place", 0)
+  acts = [{"t": 1.0, "cells": 1, "without": 0.425, "m": None}]
+  monkeypatch.setattr(StubBody, "low_kept", acts)
+  assert hc.fly("place", 0)["lowKept"] == acts
 
 
 def test_a_check_is_judged_as_measured_and_shown_rounded():

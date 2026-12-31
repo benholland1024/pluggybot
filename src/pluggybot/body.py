@@ -1002,6 +1002,19 @@ class Body(abc.ABC):
     return []
 
   @property
+  def lifts_near(self) -> list[dict]:
+    """Each walk's lift that left a posture as too far from the one its body
+    was asked as it began (#837; `humanoid.reach.LIFT_NEAR`): when (`t`), the
+    `hand`, the posture `held` as the lift began, whether `at` its `start` or
+    on its `way`, the posture `left`, the one `took` instead or None (one
+    taken later on its way is not told), how far `up` the hand went, m, and
+    whether the walk `kept` it -- None and False where the lift was cut short
+    (a fall, a stand-up, a run stopped). For a flight's row (`liftsNear`):
+    with none, the flight is the one flown without the bound; no robot is
+    told it. None, on a body with no lift."""
+    return []
+
+  @property
   def floor_share(self) -> dict | None:
     """What its depth camera reads long or short by its own floor (#837;
     `humanoid.mission.FloorShare`): the `share` kept, the `frames` that
@@ -1009,6 +1022,17 @@ class Body(abc.ABC):
     it took out of what its memories read. For a flight's row (`floorShare`);
     no robot is told it. None where the body has no such rule on."""
     return None
+
+  @property
+  def low_kept(self) -> list[dict]:
+    """With no LIDAR, each time a step's way was asked of its memory of the
+    floor with a cell by it that counted only because its low flag outlived
+    a free word (#837; `humanoid.mission.FloorMemory.outlived`): `t`, how
+    many such `cells`, and how far along its way the step was refused, m
+    (None: let go) -- `without` them, and as it was, `m`. For a flight's row
+    (`lowKept`): one with none is the flight as without the rule. No robot
+    is told it."""
+    return []
 
   @abc.abstractmethod
   def stop_hand(self, side: str) -> bool:
@@ -1106,6 +1130,17 @@ class Body(abc.ABC):
   #: picked otherwise, `by` saying whose way it went: "turning", or "held" where
   #: another robot stood in that pick. A record, for rows (`homesTurned`).
   homes_turned: dict
+  #: What its drives' second plans did, as a flight's row carries it (#837,
+  #: `Navigator._second_way`), {} where nothing: `secondWays`, a [sim s, act]
+  #: each time what a drive's plans go by turned to that act -- "second", the
+  #: second plan taken, today's finding no way or a long one; "asked", none made
+  #: round another robot whose disc alone cuts the way, which is asked aside
+  #: first (one over 3 m off, once the walk is near it), whether or not one had a
+  #: way -- and past the first 40 how many more (`secondWaysMore`); and
+  #: `secondPlans`, how many plans were one or the other, those no drive made
+  #: among them (`Navigator.second_plans`). A record for rows: no save carries
+  #: it, no robot is told.
+  second_ways: dict
   #: Every hand hanging at rest its arm drew in for a push it read, or did
   #: not (#798, `humanoid.reach.Reach._draw_in`), in the order they came: each
   #: {t, side, did -- "drawn", "refused" or "held" --, n: the push read, N}.
@@ -1242,6 +1277,8 @@ class StubBody(Body):
   #: (no arm: no way out)
   full_outs = property(lambda self: {})
   homes_turned = property(lambda self: {})
+  #: (no planner: no second plan)
+  second_ways = property(lambda self: {})
   #: (no legs: its feet read as reckoned -- a test sets a count)
   unplanted = None
   #: (no arm: nothing drawn in -- a tuple, so no stub shares a list)

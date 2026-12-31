@@ -542,6 +542,19 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   arm's force passed 30 N, the robot fell). Then its gripper as it is, out
   along its line, then its judged way (`way_home`'s) to the forearm folded up
   and the hand at the hips, the wrist keeping the hand's turn.
+- ⚠ A walk's own lift takes no posture that stands lower, bows deeper or turns
+  further from square than the one its body was asked as the lift began, past
+  `reach.LIFT_NEAR` (0.16 m, 0.15 rad, 15 deg, each past `POSTURE_TOL`;
+  `_too_far`; `Reach.pull`'s `near_to`, `_lift_routine` alone;
+  `tests/test_lift_near.py`; "The lift that bowed the body"): free to take any, a
+  held fork's last 7 mm at the pass asked a bow of 46 deg, the waist 120 deg
+  round, and the robot went over backward. ⚠ One that is none of the three is taken
+  however far: bounded the other way too, a lift begun in a deep bow let go what
+  it had carried. ⚠ Never measured from one it took since nor, two hands lifting,
+  from what the first took. Where none it may take reaches, the hand goes as far
+  as its arm does. ⚠ Each posture is still tried in its old place, so a lift that
+  leaves none out is the one it was to the bit; the row's `liftsNear` marks each
+  that left one, as it happens.
 - ⚠ For jaws that hold something thin (`CARRY_THIN_M`, 3 cm: the plate's wall,
   the fork's handle; never the cup) that way is judged by the hand's descent
   while further out than both where the way began and the carry pose (#682
@@ -663,7 +676,7 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   only by its `FLOOR_RING_LOW` lowest heights in view and never over a met
   word, and a point at the knees met there only from `wall_floor` up, by the
   told noise, a cell holding one under it and none met losing a free word
-  it held and gaining none (log entries 327, 329 and 334); each
+  it held and its low flag, gaining none (log entries 327, 329 and 334); each
   cell seen free or met within `FLOOR_FREE_S` (420 s, log entry 328: the
   clear's last carry back came 301-319 s after its floor was seen; ⚠ a met
   word as long, log entry 320: its bin was seen 179-256 s before -- ONLY
@@ -741,6 +754,21 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   before, and the hand tries from where the robot stands; every other step
   back is refused, a procedure's with its plug in too (a turn on the spot
   never is).
+- ⚠ WHAT THE FLOOR'S MEMORY KNOWS LOW STAYS KNOWN THROUGH A FRAME THAT READS
+  ITS CELL FREE (#837; `FloorMemory.fold`; SimNotes, "A low thing read free
+  beside itself"): a frame frees the cell 2 cm beside what it met, and one its
+  rays passed over the thing's top; met again with its head height out of the
+  picture that cell counted a minute (the clear's step toward its bin refused in
+  12 of 180 flights, all lost: in five of the six looked at, over one such cell).
+  A free word takes the flag only where that frame saw the floor BARE there: its
+  ray `LOW_MIN_Z` over the cell gone on half the way from there to the floor (⚠
+  never asked by `_seen_past`'s own margin: at the data sheet's told noise that is
+  more than the whole way, and a bin taken away stayed known low), nothing met at
+  its knees within `STEP_SEEN_TOL_M`. Neither word renews it (`low_t`), a free
+  cell's rides a save too, and it moves NO WORD (`tests/test_low_kept.py`). ⚠
+  Something tall put there unseen is taken for the low thing till the flag ends,
+  and the arm presses it (176 N): nothing in this house moves so. A row says where
+  it had a part (`lowKept`, `Body.low_kept`).
 
 ## A hand's force
 
@@ -1039,11 +1067,11 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   108), and every lap's fix forgets it again. ⚠ `doubt`, a fourth value
   and not the default (#837 lane B; SimNotes, same section): floor's, and
   every cell the plan held solid, the layer's too, that the map is left
-  holding unseen is marked (`forgotten`): the plain plan, the doubting
-  plan and the walks' estimates price it as an old wall (`_marked`,
+  holding unseen is marked (`forgotten`): the plain plan, the second, the
+  doubting plan and the walks' estimates price it as an old wall (`_marked`,
   `optimistic.doubted_costs`; `mapping/CLAUDE.md`: a walk's length in
   metres leaves the marks' price out, and while one stands a metre of
-  floor never seen costs the plain plan 4, not 2),
+  floor never seen costs the plain plan and the second 4, not 2),
   never impassable, until a hit (the map's or the layer's) or the map's
   floor there ends it for good (⚠ a cell rays and a hit both met can be
   left unseen with no mark, 6 % of those that ended: known, as built);
@@ -1165,6 +1193,25 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   the rest of its floor (moved up, each cost up to a viewpoint's 90 s). ⚠
   With a LIDAR, none: its order is #796's. ⚠ Nor in a lost station's search,
   which passes no building.
+- ⚠ With no LIDAR, what a look round had IN OPEN SIGHT is no unseen room and no
+  way on (#837, `HumanoidPlaces._looked_at`; "With no LIDAR, what a look round
+  had in open sight is no unseen room"): inside the building, a lattice point
+  its map does not hold or an open edge, within `BUILDING_REACH_M` (8 m) of a
+  look round and nothing solid on its own map between, waits with the rest of
+  its floor there (the depth camera maps 4 m round a look: the far ends of two
+  rooms it had looked round in came before the shop, 4-8 viewpoints a search to
+  the LIDAR's 2); a wall its map does not hold yet is open floor to it
+  (SimNotes, the known gaps). ⚠ Never by distance alone: 3.5 m through walls
+  sent back 91 points of rooms not looked in, at 191 picks. ⚠ AND AN OPEN EDGE
+  IT WALKED FOR IS PASSED, no look round there, WHERE ITS WALK ENDED SHORT TOO,
+  and a find its interrupt stopped on a walk goes on from where it stands
+  (`find_routine`'s `passed`): looked round from, a corridor's next edge is in
+  sight of that look and waits too (on paper the shop in 0 searches of 16;
+  passed, 16; the walk in cut 1 m short, 0 of 8; passed, 8). One that led on to
+  nothing new (no room unseen, no way on) is looked round from, as every other
+  stop is; a search that reached one never "gave up", and one that left one so
+  has "been to" every place near there, never "looked from" it. ⚠ None of it
+  with a LIDAR, nor in a lost station's search, which looks round at every stop.
 - ⚠ A `find` WHOSE WALKS TOOK IT NOWHERE NEW TO LOOK FROM "gave up", in its
   last walk's words, never "not found" (#439: "looked from every place near
   there" in 23 s beside a resting robot); its walks are the log's `trace`.

@@ -302,6 +302,16 @@ MEAN_S, FAST_M, FAST_S, FAST_SHARE = 0.1, 0.004, 0.6, 0.8
 #: the arm; and an arm stopped on its way by the force it read and let go
 #: there fell with the drawer's spring.
 CARRY_LIFT_M, CARRY_LIFT_N = 0.02, 20.0
+#: ...and the body takes no posture for it that stands lower, bows deeper or
+#: turns further from square than the one it was asked as the lift began
+#: (`pull`'s `near_to`) by more than this: the pelvis's height, m, the trunk's
+#: pitch and the waist's yaw, rad, each beyond its own tolerance (`_too_far`).
+#: ⚠ FREE TO TAKE ANY, a held fork's last 7 mm at the pass asked 14 cm lower,
+#: bowed 46 deg and the waist 120 deg round: the full hand came down on the
+#: counter and the body went over backward. The postures lifts took elsewhere
+#: (5 of 308, none with a fall) are all allowed. ⚠ NEVER BOUNDED THE OTHER WAY:
+#: a body that may not stand up from a deep bow lets go what it would carry.
+LIFT_NEAR = (0.16, 0.15, math.radians(15))
 #: ...and a pull is straight up where its way's upward share is this at least:
 #: within 8 deg of it.
 UP_SHARE = 0.99
@@ -1866,6 +1876,21 @@ def _past_bound(posture, deepest: tuple | None) -> bool:
   return not min(0.0, asked) - tol <= turn <= max(0.0, asked) + tol
 
 
+def _too_far(posture, near_to: tuple | None) -> bool:
+  """Whether a walk's lift leaves `posture` out: one that stands lower than
+  `near_to`, the posture asked as the lift began, bows deeper, or turns further
+  from square -- further round, or past square to the other side -- by more
+  than `LIFT_NEAR`, each beyond its own tolerance (`POSTURE_TOL`). Standing
+  higher, straighter or squarer never leaves one out, however far; with none
+  given, none is."""
+  if near_to is None:
+    return False
+  lower, deeper, further = (most + tol + 1e-9 for most, tol in zip(LIFT_NEAR, POSTURE_TOL))
+  (height, pitch, turn), (height0, pitch0, turn0) = ([float(v) for v in p] for p in (posture, near_to))
+  return (height0 - height > lower or pitch - pitch0 > deeper
+          or not min(0.0, turn0) - further <= turn <= max(0.0, turn0) + further)
+
+
 #: A two-jaw grip turned half a turn round its fingers, the same grip (#493).
 HALF_TURN = np.diag([-1.0, -1.0, 1.0])
 #: What `Reach.halves` counts of it (#837), a procedure's moves alone: an empty
@@ -2107,6 +2132,12 @@ class Reach:
     #: (`_trunk`'s answer), else None.
     self.trunk_view = None
     self.trunked: dict[str, dict | None] = {s: None for s in hm.SIDES}
+    #: By side, the posture a walk's lift's last search would have taken were
+    #: it not too far (`near_to`, `_too_far`), else None; and who is told of each
+    #: lift's first (`_far_said`), else None: evidence, read by nothing that
+    #: steers.
+    self.too_far: dict[str, tuple | None] = {s: None for s in hm.SIDES}
+    self.on_too_far = None
     #: ...and the statues its trunk's walks are posed with (`_trunk`): this
     #: robot's own, set on the one shared model as `_swing` sets the planner's
     #: -- never the planner's, whose kept statues a later plan's fit starts from.
@@ -2799,7 +2830,8 @@ class Reach:
     from a procedure's pull of a hand closed on something until that hand
     lets go or is moved otherwise -- over, the pull leaves it as fast to what
     it holds -- else whole. ⚠ The loop's own pulls, a charge's and a walk's
-    lift, go whole: none fell, and none was flown paced."""
+    lift, go whole, none flown paced: a lift that bowed deep fell
+    (`LIFT_NEAR`)."""
     for s in hm.SIDES:
       st = self.pulls[s] or {}
       on = (bool(st.get("verb") and (st.get("pull") or {}).get("gripped"))
@@ -3084,7 +3116,7 @@ class Reach:
 
   def posture_for(self, side: str, pos, rot=None, onward: bool = False,
                   past=(), postures=None, judge: bool = False,
-                  deepest: tuple | None = None) -> tuple | None:
+                  deepest: tuple | None = None, near_to: tuple | None = None) -> tuple | None:
     """The least-bent posture (`CARRY_POSTURES`: the legs' and the waist's)
     from which `side`'s grip reaches `pos` -- turned to `rot`, or at any
     turn -- on the robot's model of itself as it would stand in each, its
@@ -3099,7 +3131,11 @@ class Reach:
     would meet what it saw (#763, `_trunk`) -- the first such, `trunked`.
     `deepest`: a posture asked's pitch and turn, rad: none bowed deeper than
     it AND turned other than toward square from it, each beyond its own
-    tolerance (a pull's, `pull`, #795: `_past_bound`)."""
+    tolerance (a pull's, `pull`, #795: `_past_bound`). `near_to`: none too far
+    from this one (a walk's lift's, `_too_far`): ⚠ EACH TRIED IN ITS PLACE AS
+    IT ALWAYS WAS, the first too far that reaches noted (`too_far`), and only
+    past it the others too far left untried -- so with none noted the search,
+    and the model it leaves behind, are the unbounded one's to the bit."""
     sm = self._planner_model()
     q0 = np.array([hm.stand_qpos().get(n, 0.0) for n in hm.JOINT_NAMES])
     lean, arms = self._lean(), self._arms()
@@ -3122,8 +3158,11 @@ class Reach:
     held = {here, self._in_or_got_to()} if view[0] is not None else set()
     if judge:
       self.trunked[side] = None
+    if near_to is not None:
+      self.too_far[side] = None
     for posture in order:
-      if _past_bound(posture, deepest):
+      far = _too_far(posture, near_to)
+      if _past_bound(posture, deepest) or (far and self.too_far[side] is not None):
         continue
       if not stands(sm, posture, q0) or out_of_reach(sm, side, pos, -LEAN_MOST_M):
         continue
@@ -3137,14 +3176,17 @@ class Reach:
           # ...and a procedure's, its trunk walked into it and back up (#763)
           met = (None if view[0] is None or tuple(float(v) for v in posture) in held
                  else self._trunk(posture, {**arms, **_arm(side, q)}, lean, view))
-          if met is None:
+          if met is None and not far:
             return tuple(posture)
+          if met is None:
+            self.too_far[side] = tuple(posture)
           self.trunked[side] = self.trunked[side] or met
           break
     return None
 
   def path_for(self, side: str, poses, rot=None, postures=None,
-               judge: bool = False, deepest: tuple | None = None) -> tuple | None:
+               judge: bool = False, deepest: tuple | None = None,
+               near_to: tuple | None = None) -> tuple | None:
     """A posture (`CARRY_POSTURES`, the least bent first) from which `side`'s grip
     FOLLOWS `poses` (stance frame) in turn at the turn `rot` -- or at each
     pose its own, where `rot` is a list -- the first
@@ -3162,7 +3204,8 @@ class Reach:
     over where its trunk would meet what it saw (#763, `_trunk`) -- the
     first such, `trunked`. `deepest`: a posture asked's pitch and turn, rad:
     none bowed deeper than it AND turned other than toward square from it,
-    each beyond its own tolerance (a pull's, `pull`, #795: `_past_bound`)."""
+    each beyond its own tolerance (a pull's, `pull`, #795: `_past_bound`).
+    `near_to`: none too far from this one, noted as `posture_for` notes it."""
     sm = self._planner_model()
     q0 = np.array([hm.stand_qpos().get(n, 0.0) for n in hm.JOINT_NAMES])
     poses = [np.asarray(p, dtype=float) for p in poses]
@@ -3187,8 +3230,11 @@ class Reach:
     held = {here, self._in_or_got_to()} if view[0] is not None else set()
     if judge:
       self.trunked[side] = None
+    if near_to is not None:
+      self.too_far[side] = None
     for posture in order:
-      if _past_bound(posture, deepest):
+      far = _too_far(posture, near_to)
+      if _past_bound(posture, deepest) or (far and self.too_far[side] is not None):
         continue
       # ⚠ ...AND THE ROBOT AS IT STANDS, its model posed off its senses, in
       # the posture it holds: up a lid's arc it stood 4 cm behind the
@@ -3230,8 +3276,10 @@ class Reach:
         # ...and a procedure's, its trunk walked into it and back up (#763)
         met = (None if view[0] is None or live or tuple(float(v) for v in posture) in held
                else self._trunk(posture, {**arms, **_arm(side, q)}, lean, view))
-        if met is None:
+        if met is None and not far:
           return tuple(posture)
+        if met is None:
+          self.too_far[side] = tuple(posture)
         self.trunked[side] = self.trunked[side] or met
     return None
 
@@ -3355,7 +3403,8 @@ class Reach:
     return True
 
   def pull(self, side: str, way, force: float, distance_m: float,
-           speed: float = HOLD_SPEED, give: bool = True, verb: bool = False) -> bool:
+           speed: float = HOLD_SPEED, give: bool = True, verb: bool = False,
+           near_to: tuple | None = None) -> bool:
     """A hand that is out PULLED along `way` (stance frame) -- or pushed: a
     FORCE MOVE (#525) -- with at most `force`, N, as the hand reads it,
     and at most `speed`, m/s. Across its way, GIVING, the hand yields to
@@ -3368,7 +3417,11 @@ class Reach:
     way's end, taken first; a hand held takes no other (`GO_ON_M`); a hand
     that holds nothing takes none while it reads a load, and one that comes
     is given up where it reads a load meanwhile, the body backing off until
-    it reads none (`PRESSED_SHARE`, #699).
+    it reads none (`PRESSED_SHARE`, #699). `near_to` (a walk's lift's alone): the
+    posture asked as the lift began, from which it takes none too far
+    (`_too_far`), at its start or on its way -- ⚠ never measured from one it
+    took since: two small steps would make a far one. Where none it may take
+    reaches, the hand goes as far as its arm does from where the body stands.
     False (nothing moves) for a hand that is not out. How it ends is its
     `report`."""
     if force <= 0.0:
@@ -3407,6 +3460,8 @@ class Reach:
     deepest = ((float(self.posture[1]), float(self.posture[2]))
                if verb and not gripped and kept is None else None)
     bound = {} if deepest is None else {"deepest": deepest}
+    if near_to is not None:
+      bound["near_to"], self.too_far[side] = tuple(float(v) for v in near_to), None
     posture = (None if not gripped and self._pressed(self.force[side], force)
                else kept if kept is not None
                else self.path_for(side, [h, h + float(distance_m) * w], rot=r,
@@ -3430,6 +3485,7 @@ class Reach:
                                  "past": [(0.0, 0.0)],
                                  **({"up": True} if verb and w[2] >= UP_SHARE
                                     and force <= CARRY_LIFT_N else {})}}
+    self._far_said(side, "start", posture)
     self._pull_sizes[side] = []
     self._sent(side)
     self.report[side] = None
@@ -4676,6 +4732,24 @@ class Reach:
 
   # ---- a hand that is out, carried (#493) ----
 
+  def _far_said(self, side: str, at: str, took) -> None:
+    """After a walk's lift looked for a posture (`near_to`), at its `start` or on
+    its `way`: the first it left as too far (`too_far`, which without its bound
+    it would have taken), told once a lift, AS IT HAPPENS (`on_too_far`) -- a
+    lift that ends in a fall never reaches its end -- with the posture asked as
+    the lift began (`held`) and the one that search `took` instead, if any (one
+    taken later on its way is not told). ⚠ None told is a lift its bound changed
+    nothing of."""
+    st = self.pulls[side]
+    if "near_to" not in st or st.get("told_far") or self.too_far[side] is None:
+      return
+    st["told_far"] = True
+    if self.on_too_far is not None:
+      held, left, took = ([round(float(v), 3) for v in p] if p is not None else None
+                          for p in (st["near_to"], self.too_far[side], took))
+      self.on_too_far({"t": round(float(self.d.time), 3), "hand": side, "held": held,
+                       "at": at, "left": left, "took": took})
+
   def _trunk_said(self, side: str, st: dict, posture) -> None:
     """After a procedure's replan on its way (#763): what every posture's trunk
     would have met where none was taken for it (`trunked`), kept for its
@@ -5125,8 +5199,9 @@ class Reach:
         # where it is, it reaches no further
         posture = self.posture_for(side, c.pos, rot=c.rot, onward=True, past=left_,
                                    **({"judge": True} if st.get("verb") else {}),
-                                   **({"deepest": st["deepest"]} if "deepest" in st else {}))
+                                   **{k: st[k] for k in ("deepest", "near_to") if k in st})
         self._trunk_said(side, st, posture)
+        self._far_said(side, "way", posture)
         if posture is not None and tuple(posture) != tuple(self.posture):
           left_.append(tuple(float(v) for v in self.posture))
           st.setdefault("began", self._standing_in())

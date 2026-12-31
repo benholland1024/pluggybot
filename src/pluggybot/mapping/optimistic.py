@@ -105,6 +105,34 @@ def doubted_costs(logodds: np.ndarray, old: np.ndarray, inflation_cells: int,
   return cost
 
 
+def second_costs(logodds: np.ndarray, lone: np.ndarray, inflation_cells: int,
+                 unknown_cost: float = UNKNOWN_COST) -> np.ndarray:
+  """`map_costs` for the plan made beside today's (`Navigator._second_way`):
+  the walls `lone` marks are evidence, priced as `doubted_costs` prices an
+  old one, and every other's keep-off is a cell less, that cell
+  `OLD_NEAR_COST` more: a way keeps the whole keep-off where there is room. ⚠
+  Counted in taxicab steps, as `map_costs` counts it, so shorter past a corner:
+  a way ran 0.31 m from a jamb's face in a doorway, a body 0.27 m to a side."""
+  occupied = (logodds > OCC_THRESH) & ~lone
+  cost = np.where(logodds < FREE_THRESH, 1.0, float(unknown_cost))
+  if occupied.any():
+    off = distance_transform_cdt(~occupied, metric="taxicab")
+    cost[off == inflation_cells] += OLD_NEAR_COST
+    cost[off < inflation_cells] = np.inf
+  if lone.any():                        # with none, the transform reads -1 everywhere
+    cost[distance_transform_cdt(~lone, metric="taxicab") <= inflation_cells] += OLD_NEAR_COST
+    cost[lone] += OLD_WALL_COST
+  return cost
+
+
+def way_cost(cost: np.ndarray, cells: list[tuple[int, int]], cell_m: float) -> float:
+  """What `route`'s way over the lattice `cost` costs, as its search reads it
+  (`Lattice.weigh`): each step the mean of its two cells over its length."""
+  c = np.asarray(cells)
+  at = cost[c[:, 1], c[:, 0]]
+  return float((0.5 * cell_m * np.hypot(*np.diff(c, axis=0).T) * (at[1:] + at[:-1])).sum())
+
+
 def coarsen(cost: np.ndarray, block: int = BLOCK) -> np.ndarray:
   """The lattice's cells: each `block` x `block` map cells, passing only if
   every one of them does, at the dearest of their costs. A grid whose sides

@@ -419,7 +419,8 @@ def _find(life, args: dict) -> Routine:
     out["reason"] = (
       f"stopped looking for tag {tag} by its own interrupt" if why == "interrupted"
       else f"tag {tag} marks no place in this world" if why == "not a place"
-      else f"{searched}, having looked from every place near there{looks}" if why == "not found"
+      else (f"{searched}, having {'been to' if rec.get('passed') else 'looked from'} every "
+            f"place near there{looks}") if why == "not found"
       else f"{searched}, and no walk took it anywhere else to look from{looks}{walk_why}"
       if why == "gave up"
       else f"{searched} and ran out of time{looks}" if why == "out of time"
@@ -452,7 +453,7 @@ FIND_WALKS = {"guess": "where it should be", "address": "the address",
 def find_trace(rec: dict) -> str:
   """A find's trail as one line of evidence (issue #439), the log's alone:
   each walk -- where to, and how it ended -- and each look round, a run of
-  three or more viewpoints whose walks ended alike as one; then how the
+  three or more viewpoints whose walks fell short alike as one; then how the
   find ended and where its belief stood against the truth. A failed find
   said "ran out of time (1 looks round)", and nothing in the log told a long
   walk from the house from a robot lost in the lab."""
@@ -471,12 +472,12 @@ def find_trace(rec: dict) -> str:
       i += 1
       continue
     j = i
-    while (e.get("to") == "viewpoint" and j + 1 < len(trail)
+    while (e.get("to") == "viewpoint" and e.get("why", "?") and j + 1 < len(trail)
            and trail[j + 1].get("to") == "viewpoint" and trail[j + 1].get("why") == e.get("why")):
       j += 1
     if j - i >= 2:
       longest = max(float(w.get("seconds") or 0) for w in trail[i:j + 1])
-      parts.append(f"{j - i + 1} viewpoints, each {e.get('why', '?') or 'arrived'} "
+      parts.append(f"{j - i + 1} viewpoints, each {e.get('why', '?')} "
                    f"after {longest:.0f} s at most")
     else:
       for w in trail[i:j + 1]:

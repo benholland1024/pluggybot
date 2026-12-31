@@ -55,7 +55,7 @@ class _Drive:
   _left = nav.Navigator._left
   ask_off = nav.Navigator.ask_off
   _round_unseen = nav.Navigator._round_unseen
-  sensors = "lidar"
+  sensors, making_way = "lidar", None
   PROGRESS_ALONG_ROUTE = PROGRESS_MAP_GROWTH = False
   NEW_ROUTE_M = nav.Navigator.NEW_ROUTE_M
   BACKOFF_V, PEER_CLEARANCE_M = HumanoidMission.BACKOFF_V, HumanoidMission.PEER_CLEARANCE_M
@@ -251,6 +251,113 @@ def test_no_ask_where_the_way_round_is_seen_short_or_the_robot_not_resting_near(
   drive = _Round([who], **kw)
   tick.run(STEPPER, drive.drive_to_routine(*GOAL, 30.0))
   assert drive.asked == [] and drive.steps[0] == 0.0
+
+
+class _Cut(_Round):
+  """`_Round` whose robot cuts the only way today's plan has, from `cut_at` (sim
+  s): no plan while the drive would ask first (`_ask_first`, kept in `firsts`,
+  `plans_at` when), and from then the way round it while there is one, until
+  `shut_at`. `asks` keeps when each ask was made."""
+
+  def __init__(self, others, cut_at=0.0, shut_at=math.inf, **kw):
+    super().__init__(others, **kw)
+    self.cut_at, self.shut_at = cut_at, shut_at
+    self.firsts, self.plans_at, self.asks = [], [], []
+    ask, self.ask_way = self.ask_way, lambda *way: self.asks.append(self.data.time) or ask(*way)
+
+  def _plan_to(self, wx, wy):
+    self.firsts.append(self._ask_first)
+    self.plans_at.append(self.data.time)
+    if self.data.time < self.cut_at:
+      return [(wx, wy)]
+    return None if self._ask_first or self.data.time >= self.shut_at else super()._plan_to(wx, wy)
+
+
+@pytest.mark.parametrize("says", [False, True])
+def test_with_no_lidar_a_robot_that_will_not_clear_the_way_is_gone_round(says):
+  """Asked first (#837), and then the way round: at once where it says no,
+  after `MAKE_WAY_WAIT_S` where it says yes and stays. From there every plan
+  of the drive goes round, and one ask is made in an instant: `_round_unseen`,
+  whose way round this is, asks once more, `OTHER_WAIT_S` later."""
+  drive = _Cut([_resting()], says=says)
+  assert tick.run(STEPPER, drive.drive_to_routine(*GOAL, 60.0)), drive.last_drive
+  waited = drive.steps[0]
+  assert MAKE_WAY_WAIT_S <= waited <= MAKE_WAY_WAIT_S + 2 * OTHER_WAIT_S if says else waited == 0.0
+  gone = drive.firsts.index(False)
+  assert gone and not any(drive.firsts[gone:]) and not drive._ask_first
+  assert all(b - a >= OTHER_WAIT_S - 1e-9 for a, b in zip(drive.asks, drive.asks[1:])), drive.asks
+
+
+def test_a_drive_with_no_way_round_either_ends_there_the_robot_asked_once():
+  """No way round it: the drive ends in the instant of the no, `peer`, as with
+  the LIDAR, whose one plan never waits for an ask. A later plan that finds
+  none asks it again: one no is not its last word."""
+  for sensors, firsts in (("cameras", [True, False]), ("lidar", [False])):
+    drive = _Cut([_resting()], shut_at=0.0, sensors=sensors, says=False)
+    assert not tick.run(STEPPER, drive.drive_to_routine(*GOAL, 60.0))
+    assert (drive.last_drive["why"], drive.asks, drive.firsts) == ("peer", [0.0], firsts), sensors
+  drive = _Cut([_resting()], shut_at=1.0, seen=True, says=False)
+  assert not tick.run(STEPPER, drive.drive_to_routine(*GOAL, 60.0))
+  assert drive.last_drive["why"] == "peer" and len(drive.asks) == 2 and drive.asks[1] >= 1.0
+
+
+def test_a_no_heard_in_mid_walk_turns_the_walk_round_in_that_instant():
+  """The way is cut while it walks (#837): the replan that finds it so asks, is
+  told no, and plans the way round there and then. Left to the replan after it,
+  the walk went on along its old way, towards that robot, for 2 s more."""
+  drive = _Cut([_resting()], cut_at=1.0, says=False)
+  assert tick.run(STEPPER, drive.drive_to_routine(*GOAL, 60.0)), drive.last_drive
+  assert drive.firsts[:3] == [True, True, False] and drive.plans_at[1] > 1.0, "the premise: mid-walk"
+  assert drive.asks[0] == drive.plans_at[1] == drive.plans_at[2], drive.plans_at
+
+
+def test_with_no_lidar_a_robot_making_way_finishes_that_before_its_own_walk():
+  """Its own walk begins while it steps aside, its way cut by the robot it
+  makes way for, which walks and cannot be asked (#837): it stands until the
+  step is over, past its stagnation clock too, and only then is a plan made
+  round that robot; its patience out first, it ends `peer`. With the LIDAR the
+  walk ends there at once, as it did."""
+  over = STAGNATION_S + 5.0
+
+  class Aside(_Cut):
+    making_way = property(lambda self: "r2_pluggybot" if self.data.time < over else None)
+
+  def walked(patience, **kw):
+    drive = Aside([_resting(resting=False)], **kw)
+    tick.run(STEPPER, drive.drive_to_routine(*GOAL, patience))
+    return drive, drive.last_drive["why"], drive.last_drive["seconds"]
+  drive, why, _ = walked(60.0)
+  gone = drive.firsts.index(False)
+  assert why == "" and over <= drive.plans_at[gone] == drive.steps[0] <= over + OTHER_WAIT_S, drive.plans_at
+  assert all(drive.firsts[:gone]) and drive.asks == []
+  assert walked(4.0)[1:] == ("peer", 4.0)
+  assert walked(60.0, shut_at=0.0, sensors="lidar")[1:] == ("peer", 0.0)
+
+
+def test_a_front_stop_armed_as_the_wait_wakes_is_the_step_asides_own_to_back_off_from():
+  """The same wait, the front stop armed when the walk wakes from it (#837's
+  review): the step aside backs off by itself, and a command of the walk's own
+  ended it there (13 of 415 on painted doors), so the walk stands until it is
+  over. With no step aside under way the walk backs off, as it did."""
+  over = 5.0
+
+  class Aside(_Cut):
+    steps_aside, moved = True, ()
+
+    @property
+    def making_way(self):
+      return "r2_pluggybot" if self.steps_aside and self.data.time < over and not self.moved else None
+    _backoff_routine = nav.Navigator._backoff_routine
+
+    def _nav_routine(self, v, w):
+      if v or w:
+        self.moved += (round(self.data.time, 2),)
+      yield from super()._nav_routine(v, w)
+  for steps_aside in (True, False):
+    drive = Aside([_resting(resting=False)])
+    drive.steps_aside, drive.backoff_until = steps_aside, OTHER_WAIT_S + 0.5
+    tick.run(STEPPER, drive.drive_to_routine(*GOAL, 60.0))
+    assert (drive.moved[0] >= over) is steps_aside, (steps_aside, drive.moved[:3])
 
 
 class _Stood(_Round):

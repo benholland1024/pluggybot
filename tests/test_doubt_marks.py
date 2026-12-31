@@ -20,6 +20,7 @@ from pluggybot.humanoid.mission import FIX_KEEPS, KEPT_FLOOR, LOW_OCC
 from pluggybot.humanoid.places import ADDRESS_DETOUR_M, GUESS_WALK_S_M, VIEWPOINT_PATIENCE_S
 from pluggybot.mapping import optimistic, placing
 from pluggybot.mapping.frontier import FREE_THRESH, OCC_THRESH
+from pluggybot.mapping.occupancy_grid import L_OCC, OccupancyGrid
 
 
 def _body():
@@ -666,3 +667,136 @@ def test_the_way_another_robot_is_asked_off_is_the_one_the_price_picks(mi, monke
   monkeypatch.setattr(mi, "others", [lambda: KeepClear(x, y, root="r2_pluggybot", resting=True)])
   assert mi._plan_near(*ACROSS) != known
   assert mi._route_past("r2_pluggybot", *ACROSS) == known
+
+
+# ...and beside the SECOND PLAN (`Navigator._second_way`; SimNotes, "The door
+# its own map shuts"), taken where it is 15 cheaper: priced as the plain plan
+# is (`Navigator._marks_price`), or it is cheaper than every way round a mark
+# or round floor never seen and undoes both rules above (git's merge of them).
+
+@pytest.fixture
+def yard(mi, monkeypatch):
+  """`mi` on a blank map 17 m by 20 m: the body's own 10 m have no room for a
+  way over 15 dearer than one at 2 a metre and cheaper than that one at 4."""
+  with monkeypatch.context() as m:
+    grid = OccupancyGrid(-1.0, -1.0, 16.0, 19.0, mi.grid.resolution)
+    m.setattr(mi, "grid", grid)
+    for name, blank in (("low", 0.0), ("wall_walk", -np.inf), ("forgotten", False)):
+      m.setattr(mi, name, np.full(grid.grid.shape, blank, dtype=getattr(mi, name).dtype))
+    m.setattr(mi, "_marks_layer", None)
+    yield mi
+
+
+def _routed(m, cost, goal) -> tuple[list, float]:
+  """The way over the map costs `cost` to `goal` as a plan answers it (every
+  other lattice cell, and the last), and what it costs the planner."""
+  lattice, cells, _ = m._lattice_route(cost, np.isfinite(cost), *goal, None)
+  g, side = m.grid, optimistic.BLOCK * m.grid.resolution
+  pts = [(g.x_min + (cx + 0.5) * side, g.y_min + (cy + 0.5) * side) for cx, cy in cells]
+  way = pts[2::2]
+  return way + ([] if way[-1:] == pts[-1:] else [pts[-1]]), optimistic.way_cost(lattice, cells, side)
+
+
+def _unmarked(m) -> np.ndarray:
+  """The second plan's costs as they are on a map with no mark, whatever is
+  marked on this one: floor never seen at 2, and no wall forgotten."""
+  return optimistic.second_costs(m._planning_grid(), m._lone_walls(), m.INFLATION_CELLS, 2.0)
+
+
+def test_with_a_mark_the_second_plan_never_crosses_the_floor_the_first_went_round(yard):
+  """12 m never seen on the straight way, some 43 m round it over floor it
+  knows, and one mark in a far corner: at 4 a metre the first plan goes round,
+  and the walk with it, though at 2 a second one across saves over 15."""
+  m, goal = yard, (13.5, 0.0)
+  g = m.grid.grid
+  g[...] = -5.0
+  g[:_cell(m, 0.0, 15.5)[0], _cell(m, 1.0, 0.0)[1]:_cell(m, 13.0, 0.0)[1]] = 0.0
+  corner = _cell(m, 15.5, 18.5)
+  g[corner], m.forgotten[corner] = 0.0, True
+  m._set_pose(0.5, 0.0, 0.0)
+  known, cost = _routed(m, m._plan_costs(m._planning_grid())[0], goal)
+  assert all(y > 15.4 for x, y in known if 1.2 < x < 12.8), "round, over floor it knows"
+  assert cost - _routed(m, _unmarked(m), goal)[1] > m.SECOND_SAVES, "...and across saves the toll at 2"
+  assert m._plan_optimistic(*goal) == known and m._way_by == ""
+  m.forgotten[...] = False
+  across = m._plan_optimistic(*goal)
+  assert max(y for _, y in across) < 0.2 and m._way_by == "", "with no mark the first goes across"
+
+
+def test_the_second_plan_never_crosses_the_forgotten_wall_the_first_went_round(mi):
+  """...and a wall a `doubt` fix forgot between kept floors, its door over 15 m
+  round: the first plan goes by the door, and the walk with it, though a second
+  one that knew no marks saves over 15 through the wall."""
+  _far_door(mi, door=(6.0, 7.0))
+  known, cost = _routed(mi, mi._plan_costs(mi._planning_grid())[0], BEHIND)
+  assert max(y for _, y in known) > 6.0
+  assert cost - _routed(mi, _unmarked(mi), BEHIND)[1] > mi.SECOND_SAVES, "...unmarked, through it saves the toll"
+  assert mi._plan_optimistic(*BEHIND) == known and mi._way_by == ""
+
+
+def _shut_door(m) -> tuple[float, float]:
+  """On the yard, floor all seen, a wall hit often across x = 2.0 m from the
+  grid's foot to y = 12 m, its near door (y 0 to 1) shut by one stray hit in
+  the middle of it, the robot 1.5 m before it; the goal, 1.5 m behind it. By
+  the wall's far end it is over 25 m."""
+  g = m.grid.grid
+  g[...] = -5.0
+  g[:_cell(m, 0.0, 12.0)[0], _cell(m, 2.0, 0.0)[1]] = 3.0
+  g[_cell(m, 0.0, 0.0)[0]:_cell(m, 0.0, 1.0)[0], _cell(m, 2.0, 0.0)[1]] = -5.0
+  g[_cell(m, 2.0, 0.5)] = L_OCC
+  m._set_pose(0.5, 0.5, 0.0)
+  return 3.5, 0.5
+
+
+def _through_the_door(way) -> bool:
+  return max(y for _, y in way) < 1.0
+
+
+@pytest.fixture
+def limits(monkeypatch):
+  """How far each search went, m of the planner's cost, as they come."""
+  search, out = optimistic.Lattice.search, []
+  monkeypatch.setattr(optimistic.Lattice, "search",
+                      lambda self, source, limit=np.inf: out.append(limit) or search(self, source, limit))
+  return out
+
+
+@pytest.mark.parametrize("how", ["floor", "doubt", "doubt, its last mark ended"])
+def test_with_no_mark_the_second_plan_is_what_it_was_to_the_bit(yard, monkeypatch, limits, how):
+  """Its way and how far each search went, the costs in it, for today's robot,
+  for one under `doubt` before its first fix, and once its last mark ended."""
+  m = yard
+  monkeypatch.setattr(m, "fix_keeps", how.split(",")[0])
+  goal = _shut_door(m)
+  if "ended" in how:
+    corner = _cell(m, 15.5, 18.5)
+    m.grid.grid[corner], m.forgotten[corner] = 0.0, True
+    assert m._plan_costs(m._planning_grid())[1] is not None
+    m.grid.grid[corner] = -5.0
+  planning = m._planning_grid()
+  _routed(m, optimistic.map_costs(planning, m.INFLATION_CELLS, 2.0), goal)
+  way, _ = _routed(m, _unmarked(m), goal)
+  was, limits[:] = list(limits), []
+  assert m._plan_optimistic(*goal) == way and m._way_by == "second" and limits == was
+  assert _through_the_door(way)
+
+
+def test_beside_a_mark_the_second_plan_still_opens_the_shut_door_its_search_bounded(yard, limits):
+  """A mark takes nothing from the second plan but its bad ways: the door one
+  stray hit shut is walked through as it was. Neither the mark's price nor
+  the lone cell's (some 200 a metre each) is in its search's bound, and its
+  way is the one a search of the whole lattice finds."""
+  m = yard
+  goal = _shut_door(m)
+  as_it_was = m._plan_optimistic(*goal)
+  corner = _cell(m, 15.5, 18.5)
+  m.grid.grid[corner], m.forgotten[corner] = 0.0, True
+  limits.clear()
+  way = m._plan_optimistic(*goal)
+  assert m._way_by == "second" and way == as_it_was and _through_the_door(way)
+  # ...the dearest cell left: floor it knows on the 7th cell off a wall
+  assert limits[-1] == pytest.approx((1.0 + optimistic.OLD_NEAR_COST) * 3.0 + optimistic.LIMIT_SLACK_M)
+  cost, dear = m._second_costs(m._planning_grid())
+  for cell in (corner, _cell(m, 2.0, 0.5)):
+    assert dear[tuple(v // optimistic.BLOCK for v in cell)]
+  assert _routed(m, cost, goal)[0] == way and limits[-1] > 500.0, "...by a search nothing bounds"
