@@ -537,16 +537,18 @@ there (§4's "A tag watched while the robot moves").
   go; what holds an open hand -- the counter's top under a jaw, a lid come
   down over the hand, as on 11-08 -- still holds it. A guard on the hand's
   force could not yet tell that from a blocked reach's press (SimNotes,
-  "The way home"). And the posture the way is flown in is the one it was
-  judged in only where none of the arm was ahead (#693): one with some of it
-  ahead comes home as the stand rises under it, and no timing is safe in
-  every room -- held, a crouch's side way met an opened door and a turn held
-  to the end swung the hanging arm into a table's leg; standing up, a bow's
-  straight way met a counter's top (SimNotes, "The way home flown in the
-  posture it was judged in"). The way itself is judged on the body as it goes
-  to the stand beside the arm (SimNotes, "A way home judged on the posture going
-  home beside it"). A
-  way out stops where what its arm reads
+  "The way home"). And no timing of the stand is safe in every room (#693):
+  held until the arm was home, a crouch's side way met an opened door and a turn
+  swung the hanging arm into a table's leg; asked as the arm set off, a bow's
+  straight way met a counter's top (SimNotes, "The way home flown in the posture
+  it was judged in"). So an arm with none of it ahead of the robot's front comes
+  home in the posture held, and one with some of it ahead as the stand rises
+  under it, its way judged on the body as it goes (SimNotes, "A way home judged
+  on the posture going home beside it"), but not judged again where a pressed arm
+  ends that rise. And a hand that a program's own condition stops on its way out,
+  even one on its force, counts as having touched nothing: it goes home from where
+  it is, and may go straight from against what it met, as a hand that caught never
+  does. A way out stops where what its arm reads
   would tip the body toward the hand past 20 N m (#708: a jaw caught on a
   chest's bracket as the way drew it back, the arm dragging the robot over
   its toes) -- while the body still takes its posture, once that has lasted

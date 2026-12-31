@@ -17145,8 +17145,13 @@ flights ran as without it.
 - *8 cm.* It reads 6.8-7.8 cm as it acts and the body goes on by up to 2.1; the
   least true room in the next 3 s was 5.2 cm, over the toe guard's 4.5. At 7 cm
   one of the 207 fell; at 9 cm it acted 97 times and 5 of the 18 takes were lost.
-- ⚠ It reads the gripper once a tick, as the toe guard did: a read draws noise,
-  and one more moves everything after it.
+- ⚠ The trim stands still after it too, while an arm at rest presses on
+  (`_stay_short`). The rule of the next section acts after 0.2 s and this one
+  after 0.1, so that rule found the body in its posture already, and the trim went
+  on lifting the trunk into the arm: on a stand-in 31 to 48 N of push 5 s later,
+  20 to 25 with the trim still.
+- A body that has got to the posture asked, what its legs are shown still a hair
+  short of it, is left to it, and no row tells a stop.
 - ⚠ Not for a body that gives a posture up for a load its hand came down on
   (#699): it comes up until the hand reads light. As first built this rule
   stopped it there: on a stand-in whose load grows with the bow, with 7.5 cm of
@@ -17538,9 +17543,10 @@ are #798's. None of the nine copies falls with it.
   (`TRUNK_HELD_RAD`), fell 3 times of 3 at the table: the arm goes on carrying
   the body. That rule also watches a rise alone.
 - What was under way goes on without the posture: a look takes another, a carry
-  or a pull none, and the stand of an arm on its way home is asked once more when
-  every arm is at ease. Pressed there again the robot stays bowed until the next
-  posture is asked.
+  or a pull none, and the stand of an arm on its way home is asked again when
+  every arm is at ease, and as one held on its way sets off again from its raise.
+  Pressed at the last of them the robot stays bowed until the next posture is
+  asked.
 - ⚠ The posture's own trim stands still with the body, for as long as the arm
   still reads 20 N (`Reach._pressed_on`). The trim closes the last centimetres
   between the posture asked and the trunk, so after a stop it went on lifting. In

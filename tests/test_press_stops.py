@@ -326,6 +326,31 @@ def test_the_trim_stands_still_while_the_arm_presses_on_and_comes_back_by_itself
   assert r.trim[1] == pytest.approx(-rc.TRIM_RATE * 0.05 * DT)
 
 
+@pytest.mark.parametrize("room, ends", [(0.05, False), (0.04, True)], ids=["its rise stopped", "the move ended"])
+def test_so_it_does_where_the_bodys_own_toes_ended_the_posture_first(body, monkeypatch, room, ends):
+  """Under a hand's move they end it in 0.1 s, a press in 0.2. An arm pressed since
+  half of that was read by no rule: the press found the body in its posture, and the
+  trim lifted the trunk on into the arm, 31-48 N 5 s on."""
+  r = body(STAND, BOW)
+  monkeypatch.setattr(r, "_trim", rc.Reach._trim.__get__(r))
+  monkeypatch.setattr(r, "_own_room", lambda side: room)
+  at, rot = r.self_model.grip_pose("left")
+  _out_hand(r, at, rot)
+  r.pulls["left"].update(verb=True)
+  run = round(rc.MEAN_S / DT)
+  _tick(r, run // 2)
+  r.push["right"] = _up(2 * rc.TRUNK_PRESS_N)
+  assert _tick(r, run - run // 2) == PARTWAY
+  assert (r.phase["left"] != "carry") is ends and not r.told and r.press_ended == STAND
+  # ...stood where it was ended, held 0.05 rad further bowed than that
+  monkeypatch.setattr(r, "posture_now", lambda: np.array(PARTWAY) + [0.0, 0.05, 0.0])
+  r.stand.posture, still = np.array(r.stand.goal, dtype=float), r.trim.copy()
+  assert _tick(r, 2 * RUN) == PARTWAY and (r.trim == still).all() and not r.told
+  r.push["right"] = _up(0.0)
+  _tick(r, 1)
+  assert r.trim[1] == pytest.approx(still[1] - rc.TRIM_RATE * 0.05 * DT)
+
+
 def test_the_posture_held_asked_again_is_still_one_a_press_ended(body):
   """...as another hand's next move asks it first (`posture_for`): read as
   another posture, it set the trim going against the arm still pressing, and

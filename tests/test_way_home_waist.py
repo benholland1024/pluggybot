@@ -428,6 +428,31 @@ def test_a_hand_sent_on_leaves_its_touch_behind_and_one_sent_home_takes_it(body)
   assert [w["by"] for w in r.homes_turned["ways"]] == ["touched"]
 
 
+def test_a_touch_outlives_a_stop_that_met_nothing(body):
+  """A hand held after a push, its place then out of its reach, is stopped once more:
+  what the push met is by it still. Forgotten, its way home could go straight."""
+  r, far = body.mission.reach, rc.HandGoal(np.array([1.5, 0.2, 0.9]), None, 1.0)
+  for touched in (True, False):
+    r.goal["left"], r.cmd["left"], r.phase["left"] = far, far, "hold"
+    r.touched["left"], r._off["left"] = touched, rc.BLOCKED_S
+    r._update(rc.EVERY_S)
+    assert r.phase["left"] == "blocked" and r.stopped["left"] == {"by": "reach"}, touched
+    assert r.touched["left"] is touched and not r.touched["right"]
+
+
+def test_the_scene_of_the_older_rule_answers_as_the_reach_asks(monkeypatch):
+  """`humanoid_spike.py --view way_home --stand-at-once` puts its own answer in place of
+  `Reach._ahead`, which is asked of a start too: taking none, it raised."""
+  monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+  import humanoid_spike as sp
+  was = rc.Reach._ahead
+  scene = sp.way_home_scene(NS(step=lambda: None, m=NS(opt=NS(timestep=0.005))), True)
+  next(scene)
+  assert rc.Reach._ahead(None, "left") and rc.Reach._ahead(None, "left", np.zeros(6))
+  scene.close()
+  assert rc.Reach._ahead is was
+
+
 def _without(r, refuse):
   """The way the tree under the rule gives, and what it leaves said."""
   r.kept["left"] = r.own["left"] = "before"
