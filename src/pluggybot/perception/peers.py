@@ -255,12 +255,14 @@ BELIEF_JUMP_M, BELIEF_JUMP_RAD = 0.10, math.radians(3.0)
 RETEACH_JUMP_M = SEAT_HELD_M
 #: ⚠ A HAND KEEPS OFF A ROBOT ITS LOOK CANNOT SEE WHERE ITS TRACK PLACES IT
 #: (`PeerTrack.sure`, `HumanoidMission.keep_out`) only while both robots
-#: together have walked no more than this since the lesson, m, as `walked_m`
-#: counts (the sway in it: 1.4-2.6 to one of the path): a place off by more
-#: than the other's own body (`reach.OTHER_BODY_M`, 0.28 m) refuses more good
-#: reaches than it saves bad ones. Over the camera pairs' 2.2 h of 12-31 one
-#: place in ten was off by 0.04-0.19 m or more in every step up to 60, by 0.31
-#: at 60-90 (SimNotes, "The other robot by camera").
+#: together have walked no more than this since the lesson, m: this robot's
+#: own walk as `walked_m` counts it (0.7 m a radian turned in it, about twice
+#: its path), the other's its word's path alone. A place off by more than the
+#: other's own body (`reach.OTHER_BODY_M`, 0.28 m) refuses more good reaches
+#: than it saves bad ones. Counted so over the camera pairs' 2.2 h of 12-31,
+#: one place in ten was off by 0.04-0.2 m or more in every step up to 60, and
+#: by 1.5 at 60-90, where one belief had slipped (SimNotes, "The other robot
+#: by camera").
 ARMS_PLACE_WALK_M = 60.0
 #: The other's walk is counted off its word as this robot's own is off its
 #: belief (`mission.WALK_GRAIN_M`): once over this, m, and then whole.

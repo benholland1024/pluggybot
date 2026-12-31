@@ -18370,13 +18370,29 @@ the LIDAR robot's.
 - *By the walks since, and by the other's PATH* (`word_walked`; the gate's
   width reads how far it has got). At one drawer for an hour and a half a
   robot walked 36 m to and fro, got nowhere, and its belief crept 0.7 m off
-  its body. The bound, 60 m, is read off the camera pairs' 2.2 h of 12-31, a
-  place taken every 20 s with the other within 3.3 m and carried by its word:
-  its 90th percentile error was 0.09 m by 5 m of both walks, 0.16 by 15, 0.19
-  by 30, 0.10 by 60, and 0.31 at 60-90, past the body's radius. ⚠ Those metres
-  have the sway in them, 1.4 to 2.6 to one of the path. ⚠ A belief that slips
-  with no event keeps its tracks: one slipped 1.4 m so, and the other robot's
-  place with it.
+  its body. The bound, 60 m, is read off the camera pairs' 2.2 h of 12-31, the
+  other's own place taken every 20 s with it within 3.3 m and carried by its
+  word: its 90th percentile error was 0.11 m by 5 m of walk, 0.17 by 15, 0.12
+  by 30, 0.10 by 40, 0.2 by 60 and 1.5 at 60-90. ⚠ The metres are the code's:
+  the robot's own walk has its turns in it (0.7 m a radian, about twice the
+  path), the other's is its word's path alone. ⚠ Past 30 m that is seven
+  stretches of walking: in six the place held within 0.27 m to 90 m; in the
+  seventh a belief slipped 1.5 m with no event, which keeps its tracks, and the
+  other robot's place went with it. There the error does not grow with the
+  walk: the number says where that one slip fell.
+- *Flown*, the other robot taught and standing. On a bare floor, at 13 places
+  0.6-1.3 m round this one, its word 0.36 m off its body, three targets: 14 of
+  39 reaches met it before and 7 felled it; now none, and the 24 refused are
+  the LIDAR robot's. At the served counter, a door, a drawer and a cube by their
+  references with the left hand, the other to its left: at 0.85 m the arm lay
+  on it, up to 11 s at one spot, and at 0.72 m felled it; now those reaches are
+  refused, and the job with them; at 1.19 m all go. A robot alone and the LIDAR
+  pair fly as they did, every number the same.
+- *What it costs.* At 1.0 m all three jobs are refused too, as under the LIDAR,
+  and without the rule all three pass, the arm 4.5-5.6 cm off the other's
+  hanging one. Over 12 runs of the served pairs (12-30, 12-31) the other never
+  stood nearer than 1.11 m at a hand's move (702): none would be refused, and
+  by the planner's ways none came within 0.23 m of it.
 - *Not built*: a look to that side (the neck has no joint here; the waist's
   60 deg there and back is about 4.5 s, sees a whole body out to about 80 deg
   and nothing behind, and swings a hanging hand 0.24 m toward the counter),
