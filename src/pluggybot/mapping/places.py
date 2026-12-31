@@ -19,8 +19,8 @@ is known three ways, best first (`facing`):
   the FIXTURE  the tags of one fixture -- the lab's row of plate signs --
                fitted to its drawing together: the facing off their
                baseline (#88's rule);
-  the TAG      one tag's own rotation, from looks close and oblique enough
-               that its pose is not a coin flip (`OBLIQUE_RAD`, `CLOSE_M`);
+  the TAG      one tag's own turn, off the looks that settle it
+               (`perception.plumb`: it hangs plumb);
   the VIEW     where it was last seen from: a sign is read only from in
                front of it, so its face points somewhere this side.
 """
@@ -34,14 +34,6 @@ import numpy as np
 
 #: A new look's weight never falls below this (the rover's rack finder's).
 RECENCY = 0.25
-#: One tag's own rotation is believed only off a look at least this far
-#: off its face and no further than `CLOSE_M` away. MEASURED on the lab's
-#: 120 mm signs from the nose camera: square-on the solver's pick swings
-#: +-10 deg; 20 deg off it came out mirrored in 2 of 12; 40 deg and more
-#: off, within 0.5 deg at every range to 5 m; and one look 27 deg off at
-#: 4.1 m read 38.
-OBLIQUE_RAD = math.radians(35.0)
-CLOSE_M = 3.0
 #: A fixture's facing needs its known tags this far apart, m.
 MIN_BASELINE_M = 0.5
 
@@ -67,24 +59,26 @@ class Place:
   n: int = 1
   #: The direction it was last seen FROM (tag -> camera), rad.
   view: float = 0.0
-  #: Its face's direction off its own trusted looks (`OBLIQUE_RAD`), and
-  #: how many there were.
+  #: Its face's direction off the looks that settled it (`perception.plumb`),
+  #: and how many there were.
   tag_facing: float | None = None
   facings: int = 0
 
   def as_state(self) -> dict:
     return {"tag": self.tag, "x": self.x, "y": self.y, "seenT": self.seen_t,
             "firstT": self.first_t, "n": self.n, "view": self.view,
-            "tagFacing": self.tag_facing, "facings": self.facings}
+            "plumbFacing": self.tag_facing, "plumbFacings": self.facings}
 
   @classmethod
   def from_state(cls, s: dict) -> "Place":
+    # ⚠ An older save's `tagFacing` and `facings` are never read: that turn
+    # could be mirrored or reversed, and was blended in at a quarter a look
     return cls(tag=int(s["tag"]), x=float(s["x"]), y=float(s["y"]),
                seen_t=float(s["seenT"]), first_t=float(s["firstT"]),
                n=int(s.get("n", 1)), view=float(s.get("view", 0.0)),
-               tag_facing=(None if s.get("tagFacing") is None
-                           else float(s["tagFacing"])),
-               facings=int(s.get("facings", 0)))
+               tag_facing=(None if s.get("plumbFacing") is None
+                           else float(s["plumbFacing"])),
+               facings=int(s.get("plumbFacings", 0)))
 
 
 @dataclass(frozen=True)
@@ -122,9 +116,9 @@ class Places:
   def see(self, tag: int, x: float, y: float, t: float, view: float,
           tag_facing: float | None = None) -> Place | None:
     """One sighting, in the robot's map frame: the tag at (x, y), seen from
-    the direction `view` (tag -> camera), and its face's direction off this
-    look where the look was one to trust it from (the caller's to say, on
-    `OBLIQUE_RAD` and `CLOSE_M`). None for a tag that is not a place."""
+    the direction `view` (tag -> camera), and its face's direction where this
+    look settled it (`perception.plumb`). None for a tag that is not a
+    place."""
     tag = int(tag)
     if tag not in self.ids:
       return None

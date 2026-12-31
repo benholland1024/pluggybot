@@ -225,6 +225,15 @@ tag watched (`watch.py`) too.
   Sensor noise is deterministic per physics step and per body (`senses.Noise`:
   crc32 seeds off one key, never `hash()`), and a restart saves the noise
   generators' STATE.
+- **Which way a place's tag faces is solved UPRIGHT** (`plumb.py`; SimNotes, "An
+  upright tag's turn"), never read off the detector's own rotation (`pose_R`:
+  mirrored under some 26 px a side, reversed at any size): its turn about the
+  vertical alone, by the camera's attitude as the robot BELIEVES it. ⚠ THE
+  LEVEL STAYS IN DOUBT BY A DEGREE (`LEVEL_RAD`, a walk's error; taken as
+  exact, 8 turns of 2,711 came out 10-57 deg wrong). ⚠ ONLY FOR A TAG THAT
+  HANGS PLUMB: every place's does, on nothing with a joint
+  (`tests/test_places.py` reads them all in the compiled house); a thing's tag
+  (`spot`, `watch`) is not one.
 - **The tag cameras** (`tags.py`): ⚠ THE TAG CAMERA RENDERS WITHOUT SHADOWS:
   under osmesa a 1280×720 home frame cost 1113 ms with its sixteen
   shadow-casting lights and 32 ms without (`tests/test_render_context.py`). ⚠ A

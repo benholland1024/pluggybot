@@ -392,6 +392,7 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   neither, it touched none. A record nothing reads.
 - **A place is a tag merged by identity, never by distance, in the robot's own
   map** (#419; `places.py`; the find is `humanoid/CLAUDE.md`'s): its facing off
-  its fixture's drawing (two signs of the row), else its own rotation from a
-  look >= 35 deg off and <= 3 m (square-on PnP swings +-10 deg), else where it
-  was seen from.
+  its fixture's drawing (two signs of the row), else its own turn off a look that
+  settles it (`perception/plumb.py`, its rule in `perception/`), else where it
+  was seen from. ⚠ A save's `tagFacing`, from before that solve, is never read
+  back: it could be mirrored, and a blend of looks keeps it.

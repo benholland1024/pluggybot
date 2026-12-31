@@ -10,6 +10,32 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### A found sign's facing is its own turn, or the side it was seen from (`loop-1228-facing`) — opens when this PR is deployed
+
+**What the robots read** keeps its words: no prompt or hello changes (the prompt
+stays `767f49ed…`). One number changes, `find.facing`: which way a found sign
+faces, which a procedure turns and walks by.
+
+**The change** (`perception/plumb.py`; SimNotes, "An upright tag's turn"). Off a
+sign read alone that number was one look's turn by the detector's own rotation,
+at times mirrored (60-115 deg off) or reversed (180), or, more often, the side
+the sign was seen from (some 40 deg off). It is now solved as a sign hanging
+plumb, by the level the robot believes: right to a degree or two, or, where one
+look cannot settle it, still the side it was seen from. Signs that come in rows
+of two or more (the storeroom's, the pass's, the rack's) keep the row's facing
+once two are known. ⚠ Each place keeps where it is across the restart that
+deploys this, and learns which way it faces anew, from its next look: a turn
+learned before is not carried over.
+
+**How it is read**: `find.facing` in a run's values against the sign's true
+face, first for the place card and the shelf's labels, and whether a program that
+walks round to a sign by it ends in front of it. ⚠ A find of a place found before
+walks to 1.8 m in front of its face, no longer back along the line it was seen
+on: before a shelf label that spot is inside the shelving across the aisle, so
+the walk ends at the nearest floor to it and the look is from there. ⚠ `spot.n*`
+and `watch.n*` are as they were, a reversed one now and then among them. The
+geometry, the maps and the pace do not move.
+
 ### A full hand's way out stops where it presses on what it met (#837, `loop-cam-wayout`) — DRAFT, opens when a release holds it
 
 A `reach` of a hand that holds something now stops on its way out once the arm
