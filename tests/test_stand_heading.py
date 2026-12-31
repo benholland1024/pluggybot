@@ -206,3 +206,82 @@ def test_it_rides_a_save_and_the_look_after_it_is_the_same(stood):
 
 def test_the_lidars_save_says_nothing_of_it():
   assert "takenBack" not in _body("lidar").mission.kept_state()[0]
+
+
+# ---- with its plug in --------------------------------------------------------
+
+
+def _side(deg, ahead=0.9, left=0.2, long=0.6):
+  """A thing's straight side `long` m long, its middle `ahead` and `left` m
+  off, `deg` round from the wall its station hangs on."""
+  a = math.radians(deg)
+  dx, dy = -0.5 * long * math.sin(a), 0.5 * long * math.cos(a)
+  return (ahead - dx, left - dy), (ahead + dx, left + dy)
+
+
+#: What is left in its view of the wall its station hangs on.
+STATIONS = _side(0.0)
+
+
+@pytest.fixture
+def plugged(stood, monkeypatch):
+  """`stood` with its plug in, where every look is booked: `see(k, *sides)`,
+  the `k`th of a second apart, of these sides."""
+  monkeypatch.setattr(stood.mi, "plugged_in", lambda: True)
+
+  def see(k, *sides, ran=0.0):
+    stood.mi.odo.offset += math.radians(ran)
+    stood.mi._frame_t = 10.0 + k
+    seen = stood.mi._walls_turn(_frame(segments=sides, noise=0.0))
+    return math.degrees(stood.mi.pose[2]), seen
+  stood.see = see
+  return stood
+
+
+def test_plugged_in_half_a_metre_of_its_stations_wall_holds_its_heading(plugged, monkeypatch):
+  """The balancer creeps it round until no wall is in view: its rest's hold
+  took that creep for its gyro's offset, and it stood 7.7 deg off after 25
+  minutes. Off the charger the same side is a cupboard's, or a door's."""
+  assert max(abs(plugged.see(k, STATIONS, ran=0.05)[0]) for k in range(60)) < 0.2
+  monkeypatch.setattr(plugged.mi, "plugged_in", lambda: False)
+  off, seen = plugged.see(60, STATIONS, ran=0.05)
+  assert seen.why == "short" and seen.turn == 0.0 and off > 0.04
+
+
+@pytest.mark.parametrize("sides", [
+  [_side(4.0, long=0.45)], [_side(4.0)], [_side(-7.0)], [_side(30.0)],
+  [_side(4.0, ahead=1.1, left=-0.55, long=0.9), _side(0.0, ahead=0.8, left=0.35)]],
+  ids=["the other robot's front", "a cart's side", "...another way", "...well round", "a door's leaf beside its station's wall"])
+def test_plugged_in_nothing_that_stands_beside_it_turns_it(plugged, sides):
+  """...for a minute: off the axes by more than its walls' gate, too short to
+  be a wall elsewhere, a side says nothing -- and opens no doubt, as three
+  seconds of a wall off the axes do."""
+  for k in range(60):
+    off, _ = plugged.see(k, *sides)
+    assert abs(off) < 0.05
+  assert plugged.walls.doubts == [] and "doubted" not in plugged.walls.counts
+
+
+def test_how_short_a_side_is_a_wall_with_its_plug_in():
+  sides = [W.Run(0.0, long, 0.002, 0.0, 20, (0.9, 0.2)) for long in (0.45, 0.52)]
+  assert [W.judge(r, None, least=W.PLUGGED_RUN_M) for r in sides] == ["short", "wall"]
+  assert [W.judge(r, None) for r in sides] == ["short", "short"]
+
+
+def test_a_side_too_short_for_a_wall_has_no_word_beside_one(plugged):
+  """A cart 0.9 deg askew, inside the gate, beside a wall in view: the turn is
+  the wall's alone."""
+  wall, cart = ((1.3, -1.4), (1.3, 0.05)), _side(0.9, left=0.5)
+  known = plugged.walls.kept_state()
+  _, both = plugged.see(0, wall, cart, ran=0.05)
+  assert sorted(both.verdicts) == ["short", "wall"]
+  plugged.walls.restore_kept(known)
+  plugged.mi.odo.correct(0.0, 0.0, 0.0)
+  _, alone = plugged.see(0, wall, ran=0.05)
+  assert alone.turn == pytest.approx(both.turn, abs=1e-9) and alone.turn != 0.0
+
+
+def test_a_side_too_short_for_a_wall_teaches_no_axes(plugged):
+  plugged.walls.forget()
+  _, seen = plugged.see(0, STATIONS, ran=0.05)
+  assert seen.why == "short" and not plugged.walls.taught

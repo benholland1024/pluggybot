@@ -3829,7 +3829,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     self.walls.held(self.odo.hold.bias)
     axis = None if self.walls.unit_bias is None else self._eye_axis()[1]
     ran_on = self._ran_on() if stands else 0.0
-    seen = self.walls.see(self._faces(points, axis), th, float(self._frame_t), (x, y), doubting=not stands)
+    seen = self.walls.see(self._faces(points, axis), th, float(self._frame_t), (x, y), doubting=not stands,
+                          least=walls.PLUGGED_RUN_M if self.plugged_in() else walls.RUN_MIN_M)
     if seen.turn and abs(seen.turn) <= ran_on:
       self.odo.take_back(seen.turn)
       r = self.taken_back

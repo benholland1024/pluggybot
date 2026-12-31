@@ -50,6 +50,12 @@ OFFSET_BIN_M = 0.02
 MAX_RUNS = 4
 #: THE GATES. A run shorter than this is no evidence, m...
 RUN_MIN_M = 0.8
+#: ...but one this long is a wall with its plug in, m, where no longer one is
+#: seen: the balancer creeps the body round on the charger, 10-19 deg in 25
+#: min, until all it has in view is half a metre of the wall its station hangs
+#: on (0.52-0.69 m, within 0.21 deg of the axes all the while). Within the
+#: gate alone: further off it is short, and opens no doubt...
+PLUGGED_RUN_M = 0.5
 #: ...nor one of fewer cells...
 RUN_MIN_CELLS = 15
 #: The axes are taught by no run shorter than this, m: a 0.84 m run read
@@ -342,12 +348,12 @@ def runs(f: Faces) -> list[Run]:
   return out
 
 
-def judge(run: Run, axis: float | None, gate: float = GATE_MAX_RAD) -> str:
-  """A run's verdict: `short`, `crooked` (off its line past the part's
-  noise, or bowed past its own error), `off_axis` (further than `gate` from
-  the nearest of the axes, `axis` their direction in the frame), else
-  `wall`."""
-  if run.length < RUN_MIN_M or run.cells < RUN_MIN_CELLS:
+def judge(run: Run, axis: float | None, gate: float = GATE_MAX_RAD, least: float = RUN_MIN_M) -> str:
+  """A run's verdict: `short` (of `least`, m), `crooked` (off its line past
+  the part's noise, or bowed past its own error), `off_axis` (further than
+  `gate` from the nearest of the axes, `axis` their direction in the frame),
+  else `wall`."""
+  if run.length < least or run.cells < RUN_MIN_CELLS:
     return "short"
   if run.excess > RUN_RMS_M or run.sag > RUN_SAG_M + 3.0 * run.sag_se:
     return "crooked"
@@ -545,13 +551,14 @@ class WallHeading:
     return min(max(3.0 * sd, GATE_MIN_RAD), GATE_MAX_RAD)
 
   def see(self, f: Faces, heading: float, t: float, at: tuple[float, float] | None = None,
-          doubting: bool = True) -> Seen:
+          doubting: bool = True, least: float = RUN_MIN_M) -> Seen:
     """One levelled frame's faces (`faces`), the believed heading and the
     time: the turn to believe and why. `at`: where the robot believes it
     stands, m, for what it learns of its camera (None: a new place each
     frame). `doubting`: whether its refusals may open the doubt (`_doubt`);
     a look at a hand's work may not (`HumanoidMission._hold_step`), where
-    one slanted face can be all there is to see for minutes."""
+    one slanted face can be all there is to see for minutes. `least`: how
+    long a run is a wall, m (`PLUGGED_RUN_M`)."""
     found = runs(f)
     unit = len(self.x) > 4
     share = RUN_FRAMES if unit else 1.0
@@ -564,7 +571,7 @@ class WallHeading:
              and abs(math.remainder(heading - was[2], math.tau)) < VIEW_RAD)
     self._predict(heading, t)
     gate = self.gate() if self.taught else GATE_MAX_RAD
-    verdicts = [judge(r, None) for r in found]
+    verdicts = [judge(r, None, least=least) for r in found]
     # ...each wall's direction against the axes as predicted, and its weight
     base = float(self.x[0] + self.x[1]) if self.taught else None
     if unit:
@@ -579,10 +586,18 @@ class WallHeading:
       ref = base if base is not None else heading + found[next(i for i, w in enumerate(verdicts) if w == "wall")].angle
       y = wrap_quarter(o - ref)
       if self.taught and abs(y) > (self.gate(r.lean) if unit else gate):
+        if r.length < RUN_MIN_M:
+          verdicts[n] = "short"
+          continue
         verdicts[n] = "off_axis"
         wide.append(y)
         continue
       cand.append((n, o, y, RUN_SD_RAD ** 2 / max(r.length, 0.1) + r.sd ** 2))
+    if any(found[c[0]].length >= RUN_MIN_M for c in cand):
+      # ...where a wall speaks, one too short for one elsewhere has no word
+      for n, *_ in (c for c in cand if found[c[0]].length < RUN_MIN_M):
+        verdicts[n] = "short"
+      cand = [c for c in cand if verdicts[c[0]] == "wall"]
     # ...and walls that disagree with each other: one of them is none
     for a in range(len(cand)):
       for b in range(a + 1, len(cand)):

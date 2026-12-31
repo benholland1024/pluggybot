@@ -226,6 +226,15 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   is a correction, counted. ⚠ Such a look opens no doubt (`see(doubting=)`: a
   door's leaf stood before for three seconds would turn the belief), and with
   no wall in view nothing moves: no drift is guessed.
+- ⚠ **With its plug in, and only then, a run of `PLUGGED_RUN_M` (0.5 m) is a
+  wall** (D50; `see(least=)`): the balancer creeps the body round until no
+  longer one is in view, the heading hold takes the creep for its gyro's
+  offset, and the belief stood 1.4-7.7 deg off after 25 minutes (0.1-0.4 with
+  it). ⚠ Within the gate alone (outside it it is `short`, and opens no doubt),
+  only where no run of `RUN_MIN_M` speaks, and it teaches no axes: a cart's
+  side, an open leaf or the other robot's front 4 deg askew turns nothing. ⚠
+  The gate keeps them out only while walls are taken: with none in view it is
+  4 deg wide after five minutes, 10 after ten.
 - ⚠ **It rests on an ASSUMPTION: a building's walls are square to each
   other** (every wall of the served house is, `home/world.py` `_wall_run`, so
   this world cannot refute it). A face off the axes is refused (`off_axis`,
