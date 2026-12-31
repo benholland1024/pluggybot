@@ -1755,6 +1755,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: a low flag that had outlived a free word, or by a neighbour's
     #: (`Body.low_kept`)
     self.low_kept: list[dict] = []
+    #: ...and each walk of a step asked of that memory because no look of its
+    #: wait was level (`Body.lean_walks`)
+    self.lean_walks: list[dict] = []
     #: ...and each walk or bow `OVER_SEEN_Z` answered otherwise than `OVER_Z`
     #: would have (`Body.head_kept`), read off which of `over_returns`, by its
     #: time, its D435 saw at `OVER_Z` and up (`_camera_over`)
@@ -2555,7 +2558,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     # points ended the corridor's check short of what lies past it (#837's review)
     points = _held_out(frame.points, self._held_drop(HELD_DEPTH_M))
     # ...and whether its memories kept it: a step's walk stops only on what
-    # they hold (`_Room`), so a look they did not keep sees no way for it
+    # they hold (`_Room`), so a look they did not keep lets none go -- the
+    # walk is asked of its memory of the floor instead (`_walk_routine`)
     self.look_folded = self.legs != "getup" and self.level()
     points, z, doubt = self._floor_out(points, frame.z, level=self.look_folded)
     self.look_picture = self._picture(z, points, cam, joints)

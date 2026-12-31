@@ -257,9 +257,13 @@ STEP_FACE_RAD = 0.15
 #: it saw").
 STEP_VIEW_RAD = math.radians(10.0)
 #: ...and with no LIDAR a walk's look taken leaning (`look_folded`: its
-#: memories keep none, so it sees no way) is taken again every `DEPTH_PERIOD`,
-#: standing, this long at most, s, before the walk is refused as unseen: a
-#: straight step refused so lost 10 of the hand jobs' tours (`_look_routine`).
+#: memories keep none, and the walk stops on them alone) is taken again every
+#: `DEPTH_PERIOD`, standing, this long at most, s (`_look_routine`) -- past it
+#: the walk is asked of its memory of the floor, whatever its way, never of
+#: that look (`_walk_routine`). ⚠ NO LONGER WAIT ENDS EVERY LEAN: the walker
+#: stands leaning back while its left foot stands 8 cm or more ahead, up to
+#: 5.6 s in seven of eight flights and past 15 s in one; the walk ends it
+#: (SimNotes, "A step whose every look leans").
 STEP_LEVEL_WAIT_S = 2.0
 #: ...and a step's check asks a met cell it does not know low as of when each
 #: walk is expected to begin (log entry 351's RD11), s after the check: with
@@ -710,7 +714,8 @@ class _Room:
 
   @property
   def remembered(self) -> bool:
-    """Whether its walk is one its floor memory let go past its look."""
+    """Whether its walk is one its floor memory let go: past its look, or
+    its every look taken leaning."""
     return self.keep is not None
 
   def now(self, by: str) -> float:
@@ -1686,6 +1691,10 @@ class HumanoidBody(Body):
     return list(self.mission.low_kept)
 
   @property
+  def lean_walks(self) -> list[dict]:
+    return list(self.mission.lean_walks)
+
+  @property
   def head_kept(self) -> list[dict]:
     return list(self.mission.head_kept)
 
@@ -2330,8 +2339,9 @@ class HumanoidBody(Body):
     scans taken since `since`, the step's start); else what `over` says.
     With no LIDAR a way its look did not see is "blocked" too, unless the
     step goes back the way it came in (`back_in`, `_back_the_way_in`); one
-    past what a look sees asks its memory as of `judged`, the time its step
-    judged it before its turn (`_past_look`). Returns (why, how it kept off, or None, and how it got nowhere, or None:
+    past what a look sees, or whose every look leaned, asks its memory as of
+    `judged`, the time its step judged it before its turn (`_past_look`).
+    Returns (why, how it kept off, or None, and how it got nowhere, or None:
     under `m` m along its way in a window of `s` s, `underWay` once an earlier
     window had passed -- what its legs counted, never why, #751)."""
     mi, dt = self.mission, self._m.opt.timestep
@@ -2341,19 +2351,31 @@ class HumanoidBody(Body):
     if mi.sensors != "lidar" and not mi.net:
       # ...with no LIDAR (#837), its D435's look where it stands first -- one
       # taken leaning waited out (`STEP_LEVEL_WAIT_S`) -- and only a way it
-      # saw (`_unseen`), or past what a look sees, saw before (`_remembered`):
-      # standing still, its frames are the layer's, taken a period apart, and
-      # one before its turn faced elsewhere
+      # saw (`_unseen`), or past what a look sees, or with every look
+      # leaning, saw before (`_remembered`): standing still, its frames are
+      # the layer's, taken a period apart, and one before its turn faced
+      # elsewhere
       why = yield from self._look_routine(over, wait=not back_in)
       if why is not None:
         return why, None, None
       walk = length + STEP_V * STEP_STOP_S
-      # ...a walk its memory let go keeps off what that memory held as it was
-      # judged (`_Room`)
-      keep = {} if not back_in and abs(math.atan2(uy, ux)) > STEP_VIEW_RAD else None
-      unseen = (None if back_in else {"by": "unseen", "m": 0.0} if not mi.look_folded
-                else self._remembered(ux, uy, walk, keep=keep, t=judged) if keep is not None
-                else self._unseen(ux, uy, walk + STEP_WALL_M))
+      leaned = not mi.look_folded
+      if back_in:
+        unseen = None
+      elif leaned and self.charging():
+        # ...never asked of its memory with its plug in (`_past_look`)
+        unseen = {"by": "unseen", "m": 0.0}
+      elif leaned or abs(math.atan2(uy, ux)) > STEP_VIEW_RAD:
+        # ...⚠ a look its memories did not keep lets no walk go, whatever its
+        # way, since the walk stops on them alone: its memory of the floor
+        # judges it, and it keeps off what that held as it was judged (`_Room`)
+        keep = {}
+        unseen = self._remembered(ux, uy, walk, keep=keep, t=judged)
+        if leaned:
+          mi.lean_walks.append({"t": round(float(self._d.time), 2), "deg": round(math.degrees(math.atan2(uy, ux)), 1),
+                                "m": None if unseen is None else unseen["m"]})
+      else:
+        unseen = self._unseen(ux, uy, walk + STEP_WALL_M)
       if unseen is not None:
         # ...said as what is true here: its turn, or an oblique step's first
         # walk, may already have moved it ("unseenWalk", never "did not go")

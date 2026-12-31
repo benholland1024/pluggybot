@@ -20,10 +20,10 @@ from pluggybot.humanoid import model as hm
 from pluggybot.humanoid.body import (HAND_OVER_DUE_S, HANDS_HOME_DUE_S, STEP_LEVEL_WAIT_S, STEP_LOW_M, STEP_NEARER_M,
                                      STEP_OWN_M, STEP_SEEN_HALF_M, STEP_STOP_S, STEP_V, STEP_VIEW_RAD, STEP_WALL_M,
                                      TURN_STOP_RAD, seen_before)
-from pluggybot.humanoid.mission import (_DISC, FLOOR_FREE_S, FLOOR_KEEP_M, FLOOR_RING_LOW, KNEE_JUMP_M, KNEE_JUMP_RAD,
-                                        KNEE_M, KNEE_S, KNEE_Z, LOW_MIN_Z, OVER_Z, STEP_SEEN_CELL_M, STEP_SEEN_TOL_M,
-                                        FloorMemory, _cell_centres, _cell_keys, _ring_at, _seen_past, seen_columns,
-                                        wall_floor)
+from pluggybot.humanoid.mission import (_DISC, DEPTH_PERIOD, FLOOR_FREE_S, FLOOR_KEEP_M, FLOOR_RING_LOW, KNEE_JUMP_M,
+                                        KNEE_JUMP_RAD, KNEE_M, KNEE_S, KNEE_Z, LOW_MIN_Z, OVER_Z, STEP_SEEN_CELL_M,
+                                        STEP_SEEN_TOL_M, FloorMemory, _cell_centres, _cell_keys, _ring_at, _seen_past,
+                                        seen_columns, wall_floor)
 from pluggybot.perception.depth import MAX_Z, MIN_Z, NOISE_K, SHEET_K, DepthPicture
 from pluggybot.procedure import steps
 from test_hands import _Life, _stub
@@ -2226,16 +2226,17 @@ def test_a_restore_keeps_the_flags_time():
   assert old.met.any() and not old.low.any()
 
 
-def test_a_walks_look_taken_leaning_waits_for_a_level_one_and_at_its_bound_refuses(
+def test_a_walks_look_taken_leaning_waits_for_a_level_one_and_at_its_bound_asks_its_memory(
     bare, monkeypatch):
   """A walk's look its memories did not keep (off level) is taken again,
-  standing, until one is level -- then the walk goes -- or until
-  `STEP_LEVEL_WAIT_S`, then refused as before ("unseenWalk")."""
+  standing, until one is level -- then that look judges it, its memory never
+  asked -- or until `STEP_LEVEL_WAIT_S`: then its memory is asked, and one
+  that does not hold the way refuses it ("unseenWalk")."""
   b = bare
   b.start_at(0.0, 0.0, 0.0)
   b.run(b.hold_routine(0.3))
   mi = b.mission
-  look, leaning = mi._camera_look, []
+  look, leaning, asked = mi._camera_look, [], []
 
   def lean():
     look()
@@ -2243,11 +2244,128 @@ def test_a_walks_look_taken_leaning_waits_for_a_level_one_and_at_its_bound_refus
       leaning.pop()
       mi.look_folded = False
   monkeypatch.setattr(mi, "_camera_look", lean)
+  monkeypatch.setattr(b, "_remembered",
+                      lambda *a, **kw: asked.append(float(b._d.time)) or {"by": "unseen", "m": 0.25})
   leaning[:] = [1, 1, 1]
   rep = b.run(b.step_routine(0.2, 0.0, 0.0))
-  assert rep["why"] == "stepped" and not leaning
+  assert rep["why"] == "stepped" and not leaning and not asked
   leaning[:] = [1] * 1000
   t0 = float(b._d.time)
   rep = b.run(b.step_routine(0.2, 0.0, 0.0))
-  assert rep["why"] == "blocked" and rep["keptOff"]["by"] == "unseenWalk"
-  assert STEP_LEVEL_WAIT_S - 0.01 <= float(b._d.time) - t0 <= STEP_LEVEL_WAIT_S + 2.0
+  assert rep["why"] == "blocked" and rep["keptOff"]["by"] == "unseenWalk" and rep["keptOff"]["m"] == 0.25
+  assert len(asked) == 1 and STEP_LEVEL_WAIT_S - 0.01 <= asked[0] - t0
+  assert float(b._d.time) - t0 <= STEP_LEVEL_WAIT_S + 2.0
+
+
+def _leans(b, monkeypatch, gone=(), met=()) -> list:
+  """`b` where it starts, its IMU reading it off level from now on (`level`:
+  none of its frames is kept), over floor its memory holds seen free but for
+  the cells at `gone`, and a low thing met at `met` (floor points from its
+  pelvis); its wait for a level look one more look long. Returns the walks
+  its row marks (`lean_walks`)."""
+  mi = b.mission
+  b.start_at(0.0, 0.0, 0.0)
+  b.run(b.hold_routine(0.3))
+  x, y, yaw = (float(v) for v in mi.pose)
+  c, s = math.cos(yaw), math.sin(yaw)
+
+  def laid(pts):
+    q = np.reshape(np.asarray(pts, dtype=float), (-1, 2))
+    return np.stack([x + c * q[:, 0] - s * q[:, 1], y + s * q[:, 0] + c * q[:, 1]], axis=1)
+  t = float(b._d.time)
+  mem = _mem((_without(DISC + (x, y), laid(gone)), False, t), (laid(met), True, t))
+  mem.seen = mi.odo.corrected.copy()
+  monkeypatch.setattr(mi, "seen_floor", mem)
+  monkeypatch.setattr(mi, "lean_walks", [])
+  monkeypatch.setattr(mi, "level", lambda: False)
+  monkeypatch.setattr(B, "STEP_LEVEL_WAIT_S", DEPTH_PERIOD)
+  return mi.lean_walks
+
+
+def _never(what):
+  def asked(*a, **kw):
+    raise AssertionError(what)
+  return asked
+
+
+def test_a_step_whose_every_look_leans_goes_where_its_memory_holds_the_way(bare, monkeypatch):
+  """A LOOK TAKEN LEANING IS NO LOOK (#837; SimNotes, "A step whose every
+  look leans"): its wait out, the walk is asked of its memory of the floor --
+  straight ahead, to the side, and each half of a split step -- and never of
+  that look, and the flight's row marks each (`leanWalks`)."""
+  b = bare
+  acts = _leans(b, monkeypatch)
+  monkeypatch.setattr(b, "_unseen", _never("a leaning look was taken at its word"))
+  for way, degs in (((0.2, 0.0), [0.0]), ((0.0, 0.2), [90.0]), ((0.05, -0.1), [0.0, -90.0])):
+    acts.clear()
+    rep = b.run(b.step_routine(*way, 0.0))
+    assert rep["why"] == "stepped", (way, rep)
+    assert [(a["deg"], a["m"]) for a in acts] == [(d, None) for d in degs], (way, acts)
+  assert b.lean_walks == acts and b.lean_walks is not acts, "a copy"
+
+
+def test_a_step_whose_every_look_leans_is_refused_where_its_memory_does_not_hold_the_way(bare, monkeypatch):
+  """...and where that memory does not hold a cell of the way, 0.45 m on, it
+  is refused there, in the same words as at any look, whatever the leaning
+  look saw; the row has how far on."""
+  b = bare
+  acts = _leans(b, monkeypatch, gone=[(0.45, y) for y in np.arange(-0.1, 0.101, CELL)])
+  monkeypatch.setattr(b, "_unseen", lambda *a, **kw: None)
+  at = b.true_pose()
+  rep = b.run(b.step_routine(0.2, 0.0, 0.0))
+  assert rep["why"] == "blocked" and rep["keptOff"]["by"] == "unseenWalk", rep
+  assert steps.STEP_KEPT_OFF["unseenWalk"].format(**rep["keptOff"]) == (
+    "your step stopped before walking on: the look your depth camera took where you stood had not "
+    "seen all of the way you would walk")
+  ahead = 0.45 - b.mission.head_origin()[0]
+  assert [a["deg"] for a in acts] == [0.0] and acts[0]["m"] == pytest.approx(ahead, abs=2 * CELL), acts
+  assert rep["keptOff"]["m"] == acts[0]["m"]
+  assert math.dist(at[:2], b.true_pose()[:2]) < 0.03
+
+
+def test_a_step_whose_every_look_leans_stops_at_a_thing_its_memory_holds(bare, monkeypatch):
+  """...and the walk it lets go, straight ahead, keeps off what that memory
+  met as it was judged (`_Room(keep=)`), its knees' memory holding none."""
+  b = bare
+  acts = _leans(b, monkeypatch, met=[(0.5, y) for y in np.arange(-0.1, 0.101, CELL)])
+  monkeypatch.setattr(b.mission.knee, "near", lambda *a, **kw: np.zeros((0, 2)))
+  at = b.true_pose()
+  rep = b.run(b.step_routine(0.6, 0.0, 0.0))
+  assert acts and acts[0]["m"] is None, acts
+  assert rep["why"] == "blocked" and rep["keptOff"]["by"] == "low" and rep["keptOff"]["keepM"] == STEP_LOW_M, rep
+  assert 0.1 < math.dist(at[:2], b.true_pose()[:2]) < 0.5 - STEP_LOW_M + 0.05
+
+
+def test_a_level_look_and_every_other_step_are_judged_as_before(bare, monkeypatch):
+  """Only a leaning look is no look: a walk ahead whose look is level is that
+  look's alone to judge, to the last digit; one with its plug in is refused
+  at a leaning look, and the way back in goes unseen; and with a LIDAR none
+  is taken. None of these asks its memory; and none, nor a sidestep whose
+  look is level, is in the row."""
+  b = bare
+  acts = _leans(b, monkeypatch)
+  monkeypatch.setattr(b, "_remembered", _never("its memory was asked"))
+  with monkeypatch.context() as m:
+    m.setattr(b, "charging", lambda: True)
+    rep = b.run(b.step_routine(0.2, 0.0, 0.0))
+    assert rep["why"] == "blocked" and rep["keptOff"]["by"] == "unseenWalk" and rep["keptOff"]["m"] == 0.0, rep
+    m.setattr(b.mission, "plugged_by", "dock")
+    assert b.run(b.step_routine(-0.2, 0.0, 0.0, way_in=True))["why"] == "stepped"
+  monkeypatch.setattr(b.mission, "level", lambda: True)
+  asked, word = [], [{"by": "unseen", "m": 0.123456789}, None]
+  monkeypatch.setattr(b, "_unseen", lambda *a, **kw: asked.append((a, kw)) or word.pop(0))
+  rep = b.run(b.step_routine(0.2, 0.0, 0.0))
+  assert rep["why"] == "blocked" and rep["keptOff"] == {"by": "unseenWalk", "m": 0.123456789}, rep
+  assert b.run(b.step_routine(0.2, 0.0, 0.0))["why"] == "stepped"
+  assert asked == [((1.0, 0.0, 0.2 + STEP_V * STEP_STOP_S + STEP_WALL_M), {})] * 2
+  # ...and one past what a level look sees is its memory's, as ever, no lean
+  monkeypatch.setattr(b, "_remembered", lambda *a, **kw: None)
+  assert b.run(b.step_routine(0.0, 0.1, 0.0))["why"] == "stepped"
+  assert acts == []
+  lidar = _floor_body(sensors="lidar")
+  lidar.start_at(0.0, 0.0, 0.0)
+  lidar.run(lidar.hold_routine(0.3))
+  monkeypatch.setattr(lidar.mission, "level", lambda: False)
+  for name in ("_remembered", "_look_routine", "_unseen"):
+    monkeypatch.setattr(lidar, name, _never(f"{name} with a LIDAR"))
+  assert lidar.run(lidar.step_routine(0.2, 0.0, 0.0))["why"] == "stepped" and lidar.lean_walks == []
