@@ -26,11 +26,13 @@ until the hand was behind the robot, and the way home from there shoved it over:
 **How it is read**: the `fall` rows of a `withdraw` at a door, above all where
 the robot stood with its side to the counter and pulled the door past itself, and
 the doors opened there. A pull that would draw the hand past the robot's side
-ends "could reach no further" sooner, as it did before the period below. The
-chests and the drawers are worked ahead of the line, and their numbers should not
-move by it. Nothing in the log or in the rows of the served world says where it
-acted (only a flown job's row does, `solvesBeside`). The geometry and the maps do
-not move.
+ends "could reach no further" sooner, as it did before the period below. The next
+pull may still turn the waist and take the hand a few centimeters behind the feet,
+as it did then: expect the doors and the falls of the time before that period, not
+a hand that stays in front. The chests and the drawers are worked ahead of the
+line, and their numbers should not move by it. Nothing in the log or in the rows
+of the served world says where it acted (only a flown job's row does,
+`solvesBeside`). The geometry and the maps do not move.
 
 ### A body coming up under an empty hand stops short of its toes (`loop-1228-arm`) — opens when this PR is deployed
 

@@ -308,10 +308,12 @@ def test_its_runs_reach_the_rows_both_flyers_write_and_only_where_there_was_one(
 
 
 def _asked_beside(r, h, rot, x):
-  """The slide's solve with the hand's command `x` m ahead of the soles' middle:
-  what the loop's one place sent, and the kind of the run it was told in."""
+  """The slide's solve with the hand's command `x` m ahead of the soles' middle,
+  the hand itself held 0.2 m ahead of that: what the loop's one place sent, and
+  the kind of the run it was told in."""
   r.d.time += 0.01
   r.cmd["right"].pos[0] = x
+  r.sensed_grip["right"] = np.array([x + 0.2, *h[1:]])
   r.self_model._set_arm("right", SLIDE)
   out = r._follow("right", h + RIGHT, rot)
   return out, "solver" if r.told[-1].get("beside") else "again"
@@ -329,6 +331,13 @@ def test_a_hand_beside_its_body_is_solved_as_the_solver_has_it():
   assert r.self_model.q[r.self_model.arm["right"]].tobytes() == q.tobytes()
   got, kind = _asked_beside(r, h, rot, rc.BESIDE_M + rc.BESIDE_BAND_M)
   assert kind == "again" and got[1] < 0.01 < 0.05 < ep
+  assert _asked_beside(r, h, rot, -0.2)[1] == "solver", "three of the four falls began behind it"
+  # a fall's hand stood at 0.07, on the door's lever; the chests' pulls that need
+  # the arm solved again have their command 0.36 ahead and more, a drawer's 0.20
+  assert 0.07 < rc.BESIDE_M and rc.BESIDE_M + rc.BESIDE_BAND_M < 0.19
+  # ...and where the solver's own answer stands, nothing is told as left to it
+  sm._set_arm("right", SLIDE)
+  assert sm.follow("right", h, rot, TURN, plain=True)[3] is None
 
 
 def test_a_command_about_the_line_changes_solver_once_and_not_each_tick():
@@ -338,4 +347,8 @@ def test_a_command_about_the_line_changes_solver_once_and_not_each_tick():
     line + 0.001, line - 0.001, line + 0.001, line - 0.001, line + band - 0.001, line + band,
     line + 0.001)]
   assert kinds == ["again"] + ["solver"] * 4 + ["again"] * 2
+  # ...and the other hand, beside the body, moves no line of this one's
+  r.cmd["left"] = HandGoal(np.array([0.0, 0.25, 0.9]), None, 1.0)
+  r._follow("left", r.cmd["left"].pos)
+  assert _asked_beside(r, h, rot, line + 0.001)[1] == "again"
   assert "at_side" in rc.Reach.KEPT, "a restart would change solver in the middle of a move"
