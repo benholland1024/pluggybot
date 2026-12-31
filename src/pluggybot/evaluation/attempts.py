@@ -463,8 +463,12 @@ def rises_stopped(stops) -> dict:
 def solved_again(runs) -> dict:
   """What a row says of `Body.solves_again`: `solvesAgain`, its runs as they
   are -- and nothing at all where there was none, an arm's loop that did as
-  it did before the rule (its first `t` is where a flight parts from there)."""
-  return {"solvesAgain": [dict(r) for r in runs]} if runs else {}
+  it did before the rule (its first `t` is where a flight parts from there) --
+  and apart from them `solvesBeside`, the runs it left to the solver for a hand
+  beside its body (`humanoid.reach.BESIDE_M`), only where there was one."""
+  again = {"solvesAgain": [dict(r) for r in runs if not r.get("beside")],
+           "solvesBeside": [dict(r) for r in runs if r.get("beside")]}
+  return {k: v for k, v in again.items() if v}
 
 
 def presses_stopped(stops) -> dict:

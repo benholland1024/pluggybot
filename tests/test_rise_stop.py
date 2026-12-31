@@ -168,14 +168,14 @@ def test_that_move_takes_no_other_posture_and_the_next_may(move):
   asked.clear()
   _runs(r, DT)
   # ...its arm out of reach from there
-  r.self_model.follow = lambda side, pos, rot, turn: (np.zeros(len(hm.ARM)), 2 * rc.REPLAN_M, 0.0, None)
+  r.self_model.follow = lambda side, pos, rot, turn, plain: (np.zeros(len(hm.ARM)), 2 * rc.REPLAN_M, 0.0, None)
   _runs(r, 3 * RUN_S)
   assert asked == [] and r.postures == [GOT_TO]
   assert r.pulls["left"] is None or r.pulls["left"]["given"]
   r = _rising(move, OUT)
   r.posture_for = lambda side, pos, **_: asked.append("way") or ASKED
   r.pulls["left"]["fixed"], r.room = False, ENOUGH
-  r.self_model.follow = lambda side, pos, rot, turn: (np.zeros(len(hm.ARM)), 2 * rc.REPLAN_M, 0.0, None)
+  r.self_model.follow = lambda side, pos, rot, turn, plain: (np.zeros(len(hm.ARM)), 2 * rc.REPLAN_M, 0.0, None)
   _runs(r, 3 * RUN_S)
   assert asked, "the premise: without it that arm asks for one"
 

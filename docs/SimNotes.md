@@ -21037,7 +21037,10 @@ left the stopped joint out of every solve, a plan's too, and on 256 runs of the
 robots' own door and chest programs it passed 243 where the code before it
 passed 255, and fell 13 times for 1. This one acts in the loop's solves alone,
 tick by tick: no plan takes another posture for it, and it turns no joint far in
-a tick (0.05 rad a solve; below). It has not been flown on those 256 runs.
+a tick (0.05 rad a solve; below). Flown on those 256 runs since, on the LIDAR
+robot, it fell in 4 for none, and by the door job's own grade passed 52 for 66
+(243 and 255 count the runs that ended with no fall). It no longer acts where
+that came from ("A hand beside its body, solved as it was", below).
 
 **The rule** (`SelfModel.follow`, `Reach._follow`: every solve the loop makes in
 a tick). Where the solver's answer has a joint on its stop, misses (2 mm, 0.02
@@ -21108,6 +21111,110 @@ posture in one tick, once the solver finds it. Of 300 random slides and pulls
 A row says where it acted: `solvesAgain`, a run of ticks an entry (when it
 began and ended, the hand, its phase, how many solves, in how many the arm was
 kept). No such key: the loop did what it did before the rule.
+
+## A hand beside its body, solved as it was (issue #837, lane A, A138)
+
+**What went wrong.** The rule above made a fall that the robots did not have. On
+256 runs of the robots' own door program, by LIDAR, the robot fell in 4, where
+the code before it fell in none, and passed 52 for 66. In each fall one hand was
+low in the shop's doorway, its jaws between the door, its frame and the counter,
+as its `withdraw` began. The way home pressed on what the hand was caught on and
+shoved the body back or aside over still feet. The watch on that way home held
+the arm, and the body went over 0.4 to 2 seconds later.
+
+*Where the hand was tells them apart.* The robot stands with its side to the
+counter there, and the program pulls the door toward it and past its left side.
+As the 179 ways home of an arm that was out began, the hand's command stood:
+
+| m ahead of the soles' middle | ways home | held | held at over 3 degrees of lean | over 5 | falls |
+|---|---|---|---|---|---|
+| under 0 (behind it) | 67 | 48 | 19 | 8 | 3 |
+| 0 to 0.05 | 14 | 9 | 4 | 0 | 0 |
+| 0.05 to 0.10 | 6 | 6 | 3 | 1 | 1 |
+| 0.10 to 0.15 | 4 | 3 | 2 | 0 | 0 |
+| 0.15 to 0.20 | 5 | 3 | 1 | 0 | 0 |
+| from 0.20 | 83 | 13 | 7 | 0 | 0 |
+
+(The code before the rule: 162 ways home, none held at over 5 degrees anywhere,
+56 of them begun under 0.10.)
+
+*Two things put it there and kept it there.*
+- **The pulls.** Before, a joint on its stop made the solver miss by over 3 cm
+  and ended the pull "out of reach", the hand mostly 5 to 20 cm ahead of the
+  soles' middle (64 of 103 flights). Solved again the miss is a true one, small,
+  and the pull goes on, the waist turned for it, until the hand is behind the
+  body: the last pull of a flight left it there in 47 of 96 flights, for 15 of
+  103. That alone is the loss of passes. With the hand left behind, 40 % passed
+  on both; with it ahead, 68 and 67 %.
+- **The back-out.** A `withdraw` first draws the hand back 8 cm. With a joint on
+  its stop the old solve threw the arm 10 to 20 cm up and ahead in those 0.4 s,
+  which happened to take the hand off what held it. Solved again the hand stays
+  on its line, caught, and the way home begins from there.
+
+*Copies of one moment*, the flight forked 1.1 to 1.5 s before the `withdraw`,
+each with other sensor noise from there on (falls of flights):
+
+| | the rule above | the solver of before from there on | ...in the back-out alone |
+|---|---|---|---|
+| hand 0.07 m ahead, on the lever | 5 of 9 | 0 of 9 | 0 of 9 |
+| hand 0.12 m behind, low on the counter | 6 of 6 | 0 of 6 | 0 of 6 |
+| hand 0.16 m behind, in the doorway | 6 of 6 | 6 of 6 | not flown |
+| hand 0.15 m behind, low beside the counter | 6 of 6 | 6 of 6 | 6 of 6 |
+
+The last two are the place alone: no solve was made again after the fork, and only
+a pull that ends sooner spares them.
+
+**The rule** (`reach.BESIDE_M`, `BESIDE_BAND_M`; `Reach._follow`). A hand whose
+command stands less than 0.10 m ahead of the soles' middle, beside the body or
+behind it, has its arm solved as `solve` has it, as before the rule above. Ahead
+of that line the arm is solved again off its stop as it was. It is the command
+that decides, whatever place is asked, so one tick's solves are all of one kind;
+and a hand that has gone under the line is solved so until its command stands
+0.12 m ahead.
+- *At the line* the hand does not jump. On a copy begun 7 s before it (a door
+  pulled, at 68 degrees as the command went under 0.10 m) and flown twice, no joint
+  was told to turn more than 0.086 rad in a tick beside the body and 0.083 ahead
+  of the line; with the solver of before all the way it was 0.100. The hand slowed
+  and stood 0.08 to 0.13 m ahead, the eight pulls after it were over in 2 to 7 s
+  each, the door went on to 75 degrees, and the hand came home with nothing
+  holding it. The command crossed the line 9 times in the first copy's 62 s and the
+  solver changed 3 times: the 2 cm are for that. Solved again past the line, the
+  same copy pulled for 15 s, 27 s and on, the hand went behind the middle of the
+  feet, and the door went to 89 degrees and back to 73.
+- *0.10 m.* At 0.05 the fall with the hand on the lever stays (0.07 m). 0.15
+  would take in 4 more ways home, none of them held at over 5 degrees.
+- ⚠ *The line is the feet's, not the trunk's.* Upright the shoulder stands over
+  the soles' middle. Bowed 17 degrees, as the door program bows, it is 7 cm
+  ahead, and bowed 45 and crouched 10 cm, 16: a hand 0.10 to 0.16 m ahead is
+  then behind its shoulder and its arm is solved again there. Of the 56 ways
+  home begun bowed over 9 degrees 3 were held, none at over 3 degrees of lean.
+
+**What it does not touch.** The robots' own chest program lives by the rule
+above: of its 80 pairs of runs that rule won 37 and lost 5, and in all 37 the arm
+was solved again for 2 s or more inside a `pull`, begun with the hand 0.33 m or
+more ahead. Of its 2,738 stretches of such solves one lies behind the line, and
+of the drawer program's 72 two, 1 and 8 ticks long; those three runs passed. *So
+"never in a pull", which would have ended the door's trouble too, was not taken.*
+No plan's solve and no judge of a way home moves (`_turning_home`): they ask
+`solve`.
+
+**What it leaves.**
+- A hand can still get behind the body by moves and pulls whose joints are off
+  their stops, as it did before (15 of 103 flights), and a way home from there
+  can still shove the body.
+- The force a way home reads is far off for a hand at the body's side: with 72 N
+  down and 13 outward, 0.48 m to its left, the arm read 53 down and 18 toward the
+  body, and the tip away from the hand came out at 10 N m for 47. The watch
+  (`HOME_TIP_NM`, 15) never saw it, and the trunk's roll held that arm at 7.6
+  degrees.
+- A press down on something that does not give (a picture frame on its board,
+  0.6 m ahead) still has its arm solved again as its command goes on: in 0.9 s
+  with the hand still, the shoulder rolled 33 degrees and the elbow bent 37, and
+  then the hand sprang up 7 cm. Not this rule's: it is well ahead of the line.
+
+A row says where it acted: `solvesBeside`, the runs of ticks the arm would have
+been solved again in and was not, in the shape of `solvesAgain`'s, each with
+`beside` true. No such key: the loop did what it did without the line.
 
 ## A hand's place carried through the turn (issue #837)
 

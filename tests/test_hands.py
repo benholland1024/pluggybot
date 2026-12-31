@@ -580,6 +580,8 @@ def _bare_reach():
   r.q_to = {s: np.zeros(len(hm.ARM)) for s in hm.SIDES}
   r.q_cmd = {s: np.zeros(len(hm.ARM)) for s in hm.SIDES}
   r.miss, r._off = {s: 0.0 for s in hm.SIDES}, {s: 0.0 for s in hm.SIDES}
+  # ...nor a hand beside its body (`BESIDE_M`)
+  r.at_side = {s: False for s in hm.SIDES}
   # ...nor a hand stopped on its way, nor a run behind a stop (#743)
   r.stopped = {s: None for s in hm.SIDES}
   r._pushes = {s: (0, 0, 0.0) for s in hm.SIDES}
@@ -2344,7 +2346,7 @@ def test_a_hand_stopped_on_a_push_out_of_reach_of_its_turn_eases_nothing(miss):
   drove = np.linspace(0.1, 0.6, len(hm.ARM))
   calls = []
 
-  def solve(side, pos, rot=None, iters=None):
+  def solve(side, pos, rot=None, turn=None, plain=False):
     calls.append((np.array(pos, dtype=float), r.self_model.q[arm].copy()))
     if len(calls) == 2:
       return np.zeros(len(hm.ARM)), off[0], off[1], None

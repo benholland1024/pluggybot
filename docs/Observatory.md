@@ -10,6 +10,29 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### A hand beside its body is solved as it was (`loop-1228-heldhome`) — opens when this PR is deployed
+
+**What the robots read** does not move: no prompt, hello, verdict or sentence
+changes (the prompt stays `767f49ed…`).
+
+**The change** (`reach.BESIDE_M`; SimNotes, "A hand beside its body, solved as
+it was"). An arm on its stop is solved again with the stopped joint left out (a
+period below), but no longer where the hand's command stands less than 0.10 m
+ahead of the middle of the feet, beside the body or behind it. There the arm is
+solved as it was before that period. Solved again there, a door's pulls went on
+until the hand was behind the robot, and the way home from there shoved it over:
+4 falls in 256 runs of the robots' own door program on the LIDAR robot, for none
+before.
+
+**How it is read**: the `fall` rows of a `withdraw` at a door, above all where
+the robot stood with its side to the counter and pulled the door past itself, and
+the doors opened there. A pull that would draw the hand past the robot's side
+ends "could reach no further" sooner, as it did before the period below. The
+chests and the drawers are worked ahead of the line, and their numbers should not
+move by it. Nothing in the log or in the rows of the served world says where it
+acted (only a flown job's row does, `solvesBeside`). The geometry and the maps do
+not move.
+
 ### A found sign's facing is its own turn, or the side it was seen from (`loop-1228-facing`) — opens when this PR is deployed
 
 **What the robots read** keeps its words: no prompt or hello changes (the prompt
