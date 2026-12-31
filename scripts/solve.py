@@ -88,6 +88,7 @@ from pluggybot.economy.ledger import Ledger
 from pluggybot.economy.tasks import TaskBoard
 from pluggybot.evaluation.attempts import (
   arrivals_eased,
+  postures_led,
   presses_stopped,
   replans_refused,
   rises_stopped,
@@ -427,6 +428,7 @@ def hand_job(feature: str, start: str, draw: int | None, view: bool = False,
            "touches": said.touches, "touchesMore": said.more, "commit": flown,
            "trunkWaited": trunk_waited(body.trunk_waits), **toes_stopped(body.toe_stops),
            **rises_stopped(body.rise_stops), **replans_refused(body.replans_refused),
+           **postures_led(body.postures_led),
            **solved_again(body.solves_again),
            **presses_stopped(body.press_stops), **arrivals_eased(body.eased_arrivals),
            "sensors": sensors, "head": head, "halfTurns": body.half_turns, "fullOuts": body.full_outs,

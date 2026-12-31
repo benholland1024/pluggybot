@@ -1456,6 +1456,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: ...and every posture a move's look found and did not take, above the one
     #: asked for its end (`Reach._back_up`), kept so too: `Body.replans_refused`.
     self.replans_refused: list[dict] = []
+    #: ...and every posture a move's ask found for its end and did not take, its arm
+    #: unable to follow the body there (`Reach._led`), kept so too: `Body.postures_led`.
+    self.postures_led: list[dict] = []
     #: ...and every run of ticks it solved an arm again in (`Reach._follow`),
     #: kept so too: `Body.solves_again`.
     self.solves_again: list[dict] = []
@@ -1747,7 +1750,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     `keep_out` -- alone, no look at all), and each told to `draw_ins`, as each wait for a
     trunk held down is to `trunk_waits`, each move ended on its toes to `toe_stops`,
     each rise given up before them to `rise_stops`, each posture a look
-    found above the one asked and did not take to `replans_refused`, each lift that left a posture as
+    found above the one asked and did not take to `replans_refused`, each an ask found
+    and the arm could not follow to `postures_led`, each lift that left a posture as
     too far to `lifts_near`, each run of ticks an arm was solved again in to
     `solves_again`, each posture ended for a pressed arm to
     `press_stops` and each hand eased as it arrived to `eased_arrivals`."""
@@ -1757,6 +1761,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     self.reach.on_toe_stop = self.toe_stops.append
     self.reach.on_rise_stop = self.rise_stops.append
     self.reach.on_replan_refused = self.replans_refused.append
+    self.reach.on_posture_led = self.postures_led.append
     self.reach.on_press_stop = self.press_stops.append
     self.reach.on_arrival_eased = self.eased_arrivals.append
     self.reach.on_too_far = lambda said: self.lifts_near.append({**said, "up": None, "kept": False})

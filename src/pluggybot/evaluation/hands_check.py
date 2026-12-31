@@ -959,6 +959,7 @@ def fly(job: str, k: int, info: dict | None = None, noise: str | None = None,
     # (each the body's own list, filled as it flies)
     out["trunkWaits"], out["toeStops"] = body.trunk_waits, body.toe_stops
     out["riseStops"], out["replansRefused"] = body.rise_stops, body.replans_refused
+    out["posturesLed"] = body.postures_led
     out["solvesAgain"] = body.solves_again
     out["pressStops"], out["easedArrivals"] = body.press_stops, body.eased_arrivals
     try:
@@ -982,6 +983,7 @@ def fly(job: str, k: int, info: dict | None = None, noise: str | None = None,
   row.update(at.toes_stopped(out.get("toeStops", ())))
   row.update(at.rises_stopped(out.get("riseStops", ())))
   row.update(at.replans_refused(out.get("replansRefused", ())))
+  row.update(at.postures_led(out.get("posturesLed", ())))
   row.update(at.solved_again(out.get("solvesAgain", ())))
   row.update(at.presses_stopped(out.get("pressStops", ())))
   row.update(at.arrivals_eased(out.get("easedArrivals", ())))

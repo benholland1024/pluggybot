@@ -161,7 +161,8 @@ def test_every_solve_of_the_arms_loop_goes_through_the_one_place_and_no_plans_do
           calls.setdefault(c.func.attr, []).append(f.name)
   assert sorted(set(calls["solve"])) == ["_home_from", "_ranked", "_reaching", "_swing", "path_for",
                                          "posture_for"]
-  assert calls["follow"] == ["_follow"]
+  # ...but the ask that judges what that place would do on the robot's model of itself
+  assert sorted(calls["follow"]) == ["_follow", "_follows"]
   assert sorted(calls["_follow"]) == ["_eased_stop", "_eased_stop", "_held", "_pulled", "_reaching",
                                       "_straight_up", "_update", "_update"]
 
@@ -290,7 +291,7 @@ def test_its_runs_reach_the_rows_both_flyers_write_and_only_where_there_was_one(
   r, h, rot = _slid("hold")
   m = NS(reach=r, draw_ins=[], trunk_waits=[], toe_stops=[], hand_eased={}, press_stops=[],
          eased_arrivals=[],
-         rise_stops=[], replans_refused=[], solves_again=[])
+         rise_stops=[], replans_refused=[], postures_led=[], solves_again=[])
   HumanoidMission._wire_draw(m)
   _, fly = both_flyers(monkeypatch, solves_again=HumanoidBody.solves_again.fget(NS(mission=m)))
   assert not any("solvesAgain" in row for row in fly())
