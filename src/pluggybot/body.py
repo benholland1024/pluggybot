@@ -1138,8 +1138,10 @@ class Body(abc.ABC):
   #: first (one over 3 m off, once the walk is near it), whether or not one had a
   #: way -- and past the first 40 how many more (`secondWaysMore`); and
   #: `secondPlans`, how many plans were one or the other, those no drive made
-  #: among them (`Navigator.second_plans`). A record for rows: no save carries
-  #: it, no robot is told.
+  #: among them (`Navigator.second_plans`). Beside them `tollPlans`: how many
+  #: plans had a wall's unseen end to pay for on their map, and how many of
+  #: their ways passed one (`Navigator.toll_plans`). A record for rows: no save
+  #: carries it, no robot is told.
   second_ways: dict
   #: Every hand hanging at rest its arm drew in for a push it read, or did
   #: not (#798, `humanoid.reach.Reach._draw_in`), in the order they came: each

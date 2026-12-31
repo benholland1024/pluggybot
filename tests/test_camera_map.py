@@ -176,7 +176,8 @@ def _law(m, gx: float, gy: float):
 
 
 def _priced(m, cost, gx: float, gy: float):
-  lattice, cells, _ = m._lattice_route(cost, np.isfinite(cost), gx, gy, None)
+  tolls = m._end_tolls(m._planning_grid())               # as each of its plans pays them
+  lattice, cells, _ = m._lattice_route(cost, np.isfinite(cost), gx, gy, None, tolls=tolls)
   side = optimistic.BLOCK * m.grid.resolution
   return lattice, cells, None if cells is None else optimistic.way_cost(lattice, cells, side)
 
@@ -551,6 +552,7 @@ def test_the_straight_line_a_second_plan_is_weighed_by_begins_at_the_robot(mi, m
   _paint(m, 6.5, 7.0, 10.0)
   _stray(m, 2.0, 6.0)
   monkeypatch.setattr(type(m), "pose", property(lambda s: (1.2, 6.0, 0.0)))
+  monkeypatch.setattr(m, "_end_tolls", lambda planning: None)   # its price is this wall's length alone
   today, door = _law(m, 3.2, 6.0), _second(m, 3.2, 6.0)
   assert today[2] - door[2] >= m.SECOND_SAVES and today[2] - m.SECOND_SAVES < math.hypot(3.2, 6.0)
   assert m._plan_optimistic(3.2, 6.0) == _waypoints(m, door[1])
@@ -691,9 +693,12 @@ def test_two_robots_face_to_face_at_a_door_both_get_through_where_one_makes_way(
   assert [m.last_drive["why"] for m in (a, b)] == ["", ""], (a.last_drive, b.last_drive)
 
 
-def _no_marks(m, monkeypatch) -> None:
-  for mark, none in (("second_ways", ()), ("second_ways_more", 0), ("second_plans", 0)):
+def _no_marks(m, monkeypatch, tolls: bool = False) -> None:
+  """None so far; and none of a wall's end unless `tolls`: the second plans' alone."""
+  for mark, none in (("second_ways", ()), ("second_ways_more", 0), ("second_plans", 0), ("toll_plans", (0, 0))):
     monkeypatch.setattr(m, mark, none)
+  if not tolls:
+    monkeypatch.setattr(m, "_end_tolls", lambda planning: None)
 
 
 def test_a_row_says_asked_where_the_robot_in_the_way_is_still_too_far_off_to_ask(cams, mi, monkeypatch):
@@ -759,6 +764,80 @@ def test_a_row_says_when_the_second_plan_was_taken_and_when_another_robot_was_to
     plan_again()
   assert cams.second_ways == {"secondWays": [*want, [17.0, "second"]], "secondWaysMore": 2,
                               "secondPlans": 7}
+
+
+# ---- a wall goes on past its seen end (`_end_tolls`) ----
+
+GATE = (1.2, 2.2)                       # ...in a fence along x = 2.0, seen from y = -0.7 on
+
+
+def _fence(m) -> None:
+  """The fence before the research building as its first plan had it: seen for
+  2 m beside the gate and not to its end, everything else unseen."""
+  m.walked_m = 10.0
+  _paint(m, -0.7, GATE[0], 10.0)
+  _paint(m, GATE[1], 5.0, 10.0)
+
+
+def test_a_fence_is_passed_by_the_gate_it_has_seen_and_not_past_the_end_it_has_not(cams, mi, monkeypatch):
+  """THE FAILURE (#837): 484 of the camera robot's 599 first walks to the
+  storeroom went round the research building, two minutes each. The way past the
+  fence's seen end, floor nobody has seen, was a metre cheaper than the gate
+  beside it; the robot followed the fence and its end moved ahead of it. The
+  plan pays for a wall that may go on, and takes the gate. Once floor is seen
+  past each end nothing is paid. It is a price and never a wall: a gap priced
+  right across is walked through. A flight's row counts those plans and ways."""
+  m, past = mi, -0.7 - 0.35
+  _no_marks(m, monkeypatch, tolls=True)
+  _fence(m)
+  with monkeypatch.context() as today:
+    today.setattr(m, "_end_tolls", lambda planning: None)
+    assert _crossing(m._plan_optimistic(4.0, 0.0)) < past, "the premise"
+  assert cams.second_ways == {}
+  assert GATE[0] < _crossing(m._plan_optimistic(4.0, 0.0)) < GATE[1]
+  assert cams.second_ways == {"tollPlans": [1, 0]}
+  for y in (*np.arange(-1.2, -0.7, 0.02), *np.arange(5.0, 5.5, 0.02)):
+    cx, cy = m.grid.world_to_cell(2.0, y)
+    if m.grid.grid[cy, cx] == 0.0:
+      m.grid.grid[cy, cx] = -5.0
+  assert m._end_tolls(m._planning_grid()) is None
+  assert _crossing(m._plan_optimistic(4.0, 0.0)) < past and m.toll_plans == (1, 0)
+  m.grid.grid[...] = 0.0
+  _paint(m, -3.0, -1.4, 10.0)
+  _paint(m, 0.5, 7.0, 10.0)                             # 1.9 m apart: wider than a doorway
+  assert -1.4 < _crossing(m._plan_optimistic(4.0, 0.0)) < 0.5
+  assert cams.second_ways == {"tollPlans": [2, 1]}
+
+
+def test_each_of_a_plans_three_searches_pays_the_same_at_a_walls_end(mi, monkeypatch):
+  """Today's, the second and the doubting one (`_plan_optimistic`): a way one
+  of them took past the end because it alone was not told would be the walk
+  round the building again."""
+  m, paid = mi, []
+  _fence(m)
+  tolls = m._end_tolls(m._planning_grid())
+  monkeypatch.setattr(m, "_lattice_route", lambda cost, floor, x, y, bodies, *, dear=None, tolls=None:
+                      paid.append(tolls) or (np.ones(1), None, False))
+  monkeypatch.setattr(m, "_doubted_costs", lambda planning: np.ones(planning.shape))
+  assert m._plan_optimistic(4.0, 0.0) is None and len(paid) == 3
+  assert tolls is not None and all((t == tolls).all() for t in paid)
+
+
+def test_with_the_lidar_no_wall_goes_on_and_its_search_reads_todays_numbers_to_the_bit(mi, monkeypatch):
+  """Its map holds a wall's whole length at once. Nothing is laid on its
+  lattice, its search is bounded as it was, and the toll is never computed."""
+  m, read = mi, []
+  _no_marks(m, monkeypatch, tolls=True)
+  _fence(m)
+  monkeypatch.setattr(m, "sensors", "lidar")
+  monkeypatch.setattr(optimistic, "end_tolls", None)
+  route = optimistic.route
+  monkeypatch.setattr(optimistic, "route", lambda graph, lattice, *a, **kw: read.append((lattice.tobytes(), kw))
+                      or route(graph, lattice, *a, **kw))
+  way = m._plan_optimistic(4.0, 0.0)
+  costs = optimistic.map_costs(m._planning_grid(), m.INFLATION_CELLS, m.UNKNOWN_COST)
+  assert read == [(optimistic.coarsen(costs).tobytes(), {"dearest": None})]
+  assert _crossing(way) < -0.7 - 0.35 and m.toll_plans == (0, 0)
 
 
 def test_the_walls_walks_ride_a_save():

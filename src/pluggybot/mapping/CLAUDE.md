@@ -372,7 +372,7 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   of price); nothing else reads them (the frontier's choice,
   `seen_floor_lattice`, `reachable`), and the plain plan still counts as
   every wall law. ⚠ The search's bound leaves out the cells a mark prices
-  (`optimistic.route`'s `dear`): one mark at about 200 a metre made every
+  (`optimistic.dearest_of`): one mark at about 200 a metre made every
   plan search the whole lattice. ⚠ The marks' layer is worked out again
   round the marks that ended, afresh only where one is new (`_layer_of`; a
   test holds it equal to a fresh one): afresh, a plan paid 16-17 ms more.
@@ -421,6 +421,23 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   when a walk's plans turned to it (`secondWays`, `Body.second_ways`) and how
   many plans it made or held back, those no walk made too (`secondPlans`): with
   neither, it touched none. A record nothing reads.
+- ⚠ **With no LIDAR a wall may go on past its seen end, and a plan pays to
+  pass there** (#837; `optimistic.end_tolls`, `END_TOLL_M` 2, `END_REACH_M` 1.2;
+  SimNotes, "A wall goes on past its seen end"): unpriced, 81 % of first walks
+  to the storeroom followed a fence away from its open gate and went round the
+  building. Laid once a plan on the lattice all three of its searches read
+  (`Navigator._lattice_route`): a search it did not reach would take that way
+  again. A price, never a wall, and never in the map or a save. ⚠ The reach
+  stands between two harms: at 1 m a way steps past the priced cells, at 1.5 a
+  door already seen beats the next one along its wall (35 of 180 first walks
+  looked into the lab before the storeroom). ⚠ A doorway is judged by the two
+  walls beside it, never by what was seen between them. Under the LIDAR
+  `_end_tolls` is None. What else prices a way pays none (`walks_m`, a search's
+  order). A flight's row counts it (`tollPlans`).
+  ⚠ A cell may hold a `doubt` mark too (above): each is paid once, the mark in
+  the map's costs, the toll on the lattice after the search's bound is read
+  (`optimistic.dearest_of`), and `_lattice_route` takes the two lattices
+  (`dear`, `tolls`) by name alone, for they are of one shape.
 - **A place is a tag merged by identity, never by distance, in the robot's own
   map** (#419; `places.py`; the find is `humanoid/CLAUDE.md`'s): its facing off
   its fixture's drawing (two signs of the row), else its own rotation from a

@@ -473,7 +473,7 @@ def test_a_mark_across_the_near_way_is_walked_round_and_the_walk_reads_the_way_r
   _far_door(mi, door=(3.525, 4.525))
   planning = mi._planning_grid()
   cost, dear = mi._plan_costs(planning)
-  _, cells, stand_in = mi._lattice_route(cost, np.isfinite(cost), *BEHIND, None, dear)
+  _, cells, stand_in = mi._lattice_route(cost, np.isfinite(cost), *BEHIND, None, dear=dear)
   marks = optimistic.coarsen(np.where(mi._marked(), 1.0, 0.0)) > 0
   assert not stand_in and not any(marks[cy, cx] for cx, cy in cells), "round, by the door"
   way = _plain_m(mi, cells)
@@ -800,3 +800,32 @@ def test_beside_a_mark_the_second_plan_still_opens_the_shut_door_its_search_boun
   for cell in (corner, _cell(m, 2.0, 0.5)):
     assert dear[tuple(v // optimistic.BLOCK for v in cell)]
   assert _routed(m, cost, goal)[0] == way and limits[-1] > 500.0, "...by a search nothing bounds"
+
+
+# ...and beside THE TOLL at a wall's unseen end (`Navigator._end_tolls`; SimNotes,
+# "A wall goes on past its seen end"): after a fix the robot sees a piece of a
+# wall again, and the rest of it, marked and unseen, is where the toll lies too.
+
+def test_a_cell_both_marked_and_tolled_is_paid_for_once_by_each_rule_in_every_plan(yard, monkeypatch):
+  """The mark decides there: some 20 m of floor to cross the cell, the toll 2
+  more. Today's plan and the second pay both and floor never seen at 4, the
+  doubting plan both and that floor at 2. No search's bound counts the toll, nor
+  today's or the second's a mark. ⚠ The marks' lattice and the tolls' are of one
+  shape: this fails wherever one is taken for the other."""
+  m, planned = yard, []
+  (seen, c), (end, _), (last, _) = _cell(m, 2.0, 0.0), _cell(m, 2.0, 2.0), _cell(m, 2.0, 5.0)
+  m.grid.grid[seen:end, c], m.forgotten[end:last, c] = 3.0, True
+  m._set_pose(0.5, 1.0, 0.0)
+  planning, n = m._planning_grid(), m.INFLATION_CELLS
+  marks, tolls = optimistic.doubt_layer(m._marked(), n), m._end_tolls(planning)
+  monkeypatch.setattr(optimistic, "route", lambda graph, lattice, start, goal, dearest:
+                      planned.append((lattice.copy(), dearest)) or (None, False))
+  assert m._plan_optimistic(4.0, 1.0) is None
+  costs = (optimistic.map_costs(planning, n, 4.0) + marks,
+           optimistic.second_costs(planning, m._lone_walls(), n, 4.0) + marks,
+           optimistic.doubted_costs(planning, m._old_walls() | m._marked(), n, 2.0))
+  for (lattice, _), cost in zip(planned, costs, strict=True):
+    assert np.array_equal(lattice, optimistic.coarsen(cost) + tolls)
+  both = tuple(i // optimistic.BLOCK for i in _cell(m, 2.0, 2.5))
+  assert [lattice[both] for lattice, _ in planned] == [4.0 + 204.0 + 20.0] * 2 + [2.0 + 204.0 + 20.0]
+  assert [dearest for _, dearest in planned] == [4.0, 4.0 + optimistic.OLD_NEAR_COST, 2.0 + 204.0]

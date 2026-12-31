@@ -1607,7 +1607,8 @@ class HumanoidBody(Body):
     m = self.mission
     return ({"secondWays": [list(w) for w in m.second_ways]} if m.second_ways else {}) | (
       {"secondWaysMore": m.second_ways_more} if m.second_ways_more else {}) | (
-      {"secondPlans": m.second_plans} if m.second_plans else {})
+      {"secondPlans": m.second_plans} if m.second_plans else {}) | (
+      {"tollPlans": list(m.toll_plans)} if m.toll_plans[0] else {})
 
   def grip_gap(self, side) -> float:
     return self.reach.grippers[side].read()[0]
