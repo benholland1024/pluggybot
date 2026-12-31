@@ -30,11 +30,14 @@ STOOD_S = 0.5
 #: A look reads the frame taken in the step before it, or none, s: a body on
 #: its way into a bow is 1 cm or more from where an older one was taken.
 FRAME_S = 0.01
-#: A run is read only where its middle lies this near, along it, the point of
-#: its line nearest the robot, m: a line fitted 1 deg off is 1.7 cm off a
-#: metre along. At the datasheet's error a reading's sd is 1-4 mm to here and
-#: 17 past 1.5 m, where both walls of a lobby walked a stand 2.4 cm off.
-ALONG_M = 1.0
+#: A run is read only where its near END, of what this one frame saw of it,
+#: lies this near, along it, the point of its line nearest the robot, m: a
+#: line fitted 1 deg off is 1.7 cm off a metre along. What it lets in reads
+#: 0.7-1.7 mm off (sd) at any of the camera's errors; what it refuses, both
+#: walls of a lobby, their ends over 1 m off, 10-11 at the datasheet's, and
+#: they walked a stand 2.4 cm off. ⚠ Never by its MIDDLE: a counter's front
+#: 2.2 m long, its end beside the robot, was refused for 48 s of a pull.
+END_M = 0.6
 #: A run is a face held where its direction is within this of the face's,
 #: rad (`FaceHold.yaw`), and it lies within this of where the belief puts the
 #: face, m: the belief slid 5.6 cm at most with a face out of view, and no two
@@ -105,7 +108,7 @@ class FaceHold:
       d = a * run.mid[0] + b * run.mid[1]
       if d < 0.0:
         a, b, d = -a, -b, -d
-      if abs(a * run.mid[1] - b * run.mid[0]) > ALONG_M:
+      if abs(a * run.mid[1] - b * run.mid[0]) - run.length / 2.0 > END_M:
         continue
       nx, ny = c * a - s * b, s * a + c * b
       near = [(abs(f[0] * x + f[1] * y + d - f[2]), k) for k, f in enumerate(self.faces)

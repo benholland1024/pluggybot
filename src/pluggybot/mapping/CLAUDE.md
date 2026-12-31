@@ -275,9 +275,13 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   hand's pull, up to 13 cm a stand, and no leg counts it. ⚠ It asks for no
   frame and draws no noise -- it reads the one the step before took, before
   the hooks a save is taken in -- so a flight it never moved is the flight
-  without it. ⚠ A run is read only sound (`walls.judge`), to 1 m along
-  (`ALONG_M`), within 4 deg and 6 cm of a face held, that face's first three
-  looks moving nothing: loosened, each let a wrong word move the belief. ⚠ A
+  without it. ⚠ A run is read only sound (`walls.judge`), its near END, of
+  what this frame saw of it, within 0.6 m along it of the point nearest the
+  robot (`END_M`: 0.7-1.7 mm off there, 10-11 at the datasheet's error where
+  it is over 1 m), within 4 deg and 6 cm of a face held, that face's first
+  three looks moving nothing: loosened, each let a wrong word move the
+  belief. ⚠ Never by its middle: a counter's front beside the robot was
+  refused for 48 s of a pull, and nothing held the belief. ⚠ A
   face is known by the hold's own heading (`FaceHold.yaw`), never the
   belief's, which nothing turns while a hand works (12 deg off in four
   minutes). ⚠ A step asked, a fall, a place put right by anything else and a

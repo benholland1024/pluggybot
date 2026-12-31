@@ -89,13 +89,21 @@ def test_a_run_that_is_no_face_held_moves_nothing_and_is_a_new_one(off, taken):
   assert len(hold.faces) == (1 if taken else 2)
 
 
-def test_a_run_seen_far_along_it_is_not_read():
+def test_a_run_whose_near_end_is_far_along_it_is_not_read():
   """A line fitted 1 deg off reads its distance 1.7 cm wrong a metre along:
   both walls of a lobby walked a stand 2.4 cm off (the datasheet's error)."""
-  hold = _held(_run(1.0, along=0.95), _run(1.0, way=180.0, along=-1.05))
+  hold = _held(_run(1.0, along=0.95, length=0.8), _run(1.0, way=180.0, along=-1.05, length=0.8))
   assert len(hold.faces) == 1
-  assert _see(hold, [_run(0.97, along=-0.95)])[0] == pytest.approx(0.01)
-  assert _see(hold, [_run(0.97, along=1.05)]) == (0.0, 0.0)
+  assert _see(hold, [_run(0.97, along=-0.95, length=0.8)])[0] == pytest.approx(0.01)
+  assert _see(hold, [_run(0.97, along=1.05, length=0.8)]) == (0.0, 0.0)
+
+
+@pytest.mark.parametrize("along,read", ((1.65, True), (-1.65, True), (1.75, False), (-1.75, False)))
+def test_a_long_face_is_read_by_its_near_end_never_its_middle(along, read):
+  """A counter's front 2.2 m long, its end beside the robot and its middle
+  past a metre, was the one face in view for 48 s of a drawer's pull:
+  refused, nothing held the belief, and the feet slid 4 cm."""
+  assert (_see(_held(_run(1.0)), [_run(0.97, along=along, length=2.2)]) != (0.0, 0.0)) == read
 
 
 def test_of_two_faces_of_one_way_the_one_held_longest_speaks():
@@ -204,8 +212,9 @@ def stood(cams, monkeypatch):
   monkeypatch.setattr(mi, "latest_depth", asked)
   monkeypatch.setattr(mi.depth, "frame", asked)
 
-  def look(t, wall=1.0, late=0.002, half=1.2):
-    points = _frame(segments=(((wall, -half), (wall, half)),), noise=0.0)
+  def look(t, wall=1.0, late=0.002, half=1.2, ends=None, heading=0.0):
+    y0, y1 = ends or (-half, half)
+    points = _frame(segments=(((wall, y0), (wall, y1)),), noise=0.0, heading=heading)
     mi._frame = DepthFrame(z=np.zeros((1, 1)), points=points, self_fraction=0.0)
     mi._frame_t = float(t)
     mi.data.time = t + late
@@ -220,6 +229,19 @@ def _three(s, t=10.0):
     assert s.look(t + k) == 0.0
   assert len(s.hold.faces) == 1 and s.hold.faces[0][3] == H.FIRST_LOOKS
   return t + H.FIRST_LOOKS
+
+
+def test_a_faces_near_end_is_the_end_of_what_this_look_saw_of_it(stood):
+  """A long wall beside it, held whole; then an arm hides its near part. What
+  is left is read by its OWN near end, never the wall's as first seen."""
+  turned = dict(heading=math.radians(45.0))
+  for k in range(H.FIRST_LOOKS):
+    stood.look(10.0 + k, 1.0, ends=(-1.0, 3.0), **turned)
+  assert len(stood.hold.faces) == 1 and stood.hold.times == 0
+  stood.look(13.0, 0.97, ends=(0.75, 3.0), **turned)
+  assert len(stood.hold.faces) == 1 and stood.hold.times == 0, "its far part alone moves nothing, and is no face of its own"
+  stood.look(14.0, 0.97, ends=(0.45, 3.0), **turned)
+  assert stood.hold.times == 1 and stood.hold.took_m == pytest.approx(0.01, abs=1e-3)
 
 
 def test_a_standing_robot_is_put_back_where_its_feet_slid_to(stood):
