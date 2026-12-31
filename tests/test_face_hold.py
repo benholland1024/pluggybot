@@ -15,6 +15,7 @@ import numpy as np
 import pytest
 
 from pluggybot.mapping import facehold as H
+from pluggybot.mapping import placing
 from pluggybot.mapping import walls as W
 from pluggybot.perception.depth import DepthFrame
 from pluggybot.perception.peers import PeerTrack
@@ -368,7 +369,7 @@ def _put_aside(s, t):
 @pytest.mark.parametrize("ended", [
   _asked_a_step, _asked_one_between_two_frames, _put_elsewhere, _put_aside,
   lambda s, t: s.monkeypatch.setattr(s.mi, "maps", lambda: False),
-  lambda s, t: s.monkeypatch.setattr(s.mi, "placing", object()),
+  lambda s, t: s.monkeypatch.setattr(s.mi, "placing", placing.Window(s.mi.grid, (0.0, 0.0), 1.0, t, s.mi.walked_m)),
   lambda s, t: s.monkeypatch.setattr(s.mi, "plugged_in", lambda: True),
   lambda s, t: s.body.start_at(0.0, 0.0, 0.0)],
   ids=["a step asked", "a step between two frames", "put elsewhere", "put aside", "off its feet", "being placed", "plugged in",

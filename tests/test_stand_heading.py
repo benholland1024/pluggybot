@@ -15,6 +15,7 @@ import numpy as np
 import pytest
 
 from pluggybot.humanoid import mission as ms
+from pluggybot.mapping import placing
 from pluggybot.mapping import walls as W
 from pluggybot.perception import imu
 from pluggybot.perception.depth import DepthFrame
@@ -97,7 +98,8 @@ def test_a_frame_a_booked_look_has_read_is_not_read_again(stood):
 
 @pytest.mark.parametrize("no_stand", [
   lambda s, mp: setattr(s.mi, "last_motion_t", 9.8), lambda s, mp: mp.setattr(s.mi, "maps", lambda: False),
-  lambda s, mp: mp.setattr(s.mi, "placing", object()), lambda s, mp: mp.setattr(s.mi, "plugged_in", lambda: True)],
+  lambda s, mp: mp.setattr(s.mi, "placing", placing.Window(s.mi.grid, (0.0, 0.0), 1.0, 9.0, s.mi.walked_m)),
+  lambda s, mp: mp.setattr(s.mi, "plugged_in", lambda: True)],
   ids=["a step asked", "off its feet", "being placed", "plugged in"])
 def test_only_as_it_stands(stood, monkeypatch, no_stand):
   no_stand(stood, monkeypatch)
@@ -261,6 +263,45 @@ def test_it_rides_a_save_and_the_look_after_it_is_the_same(stood):
 
 def test_the_lidars_save_says_nothing_of_it():
   assert "takenBack" not in _body("lidar").mission.kept_state()[0]
+
+
+# ---- what a hand's work, which books no step, left unread ----------------------
+
+
+def test_a_placing_window_ends_at_its_bound_through_a_hands_work_too(stood):
+  """Its end was read where a booked look fits a frame to it, and there alone:
+  up from a fall and straight to a long reach, it stood open all through it,
+  and neither the heading nor the place was held."""
+  mi = stood.mi
+  mi.placing = placing.Window(mi.grid, (0.0, 0.0), 1.0, 11.5 - placing.BOUND_S, mi.walked_m)
+  off = [stood.look(10.0 + k, ran=0.05) for k in range(4)]
+  assert off[:2] == pytest.approx([0.05, 0.10]), "being placed until then"
+  assert max(map(abs, off[2:])) < 0.05
+  assert mi.placing is None and mi.placing_log[-1]["why"] == "bound"
+
+
+def test_no_look_after_a_warp_reads_a_picture_taken_before_it(stood):
+  """An admin's reset within 0.2 s of a hand's work, whose last picture no look
+  had read: read from the start pose, the wall the robot worked at, 3 deg
+  askew here, taught the building's axes, forgotten a moment before. The
+  room's own walls were refused then, and the heading turned to fit it."""
+  mi = stood.mi
+  mi._frame = DepthFrame(z=np.zeros((1, 1)), points=ASKEW, self_fraction=0.0)
+  mi._frame_t, mi._frame_level, mi.data.time = 10.0, True, 10.1
+  stood.body.start_at(0.0, 0.0, 0.0)
+  stood.body.forget_world()
+  mi._layer_step()
+  assert stood.walls.axis is None
+  assert mi._frame_t == mi._frame_used_t == 10.1, "one taken where it stands, at once"
+
+
+def test_the_lidar_robots_picture_is_as_it_was_after_a_warp():
+  """...where one picture is no obstacle (its layer asks for three), and a new
+  one now would draw its noise again."""
+  body = _body("lidar")
+  body.mission._frame, body.mission._frame_t = "a picture", 10.0
+  body.start_at(0.0, 0.0, 0.0)
+  assert (body.mission._frame, body.mission._frame_t) == ("a picture", 10.0)
 
 
 # ---- with its plug in --------------------------------------------------------

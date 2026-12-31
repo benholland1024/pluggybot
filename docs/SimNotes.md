@@ -18459,7 +18459,11 @@ forget the axes with the map (`Body.forget_world`); a true death also puts
 the gyro's offset and scale back to the datasheet's, a new robot's; a
 station's fix that drops the map keeps both when it agrees with them within
 three of its and their deviations, and forgets the axes when it does not
-(`wallAxes` on its row).
+(`wallAxes` on its row). A warp (`fresh_drivers`: a stand-up's, an admin's
+reset) drops the last picture too. A hand's work books no step and may leave
+one no look has read; read from the start pose just after the axes went, the
+wall the robot had worked at taught them askew, and in a made room the
+heading stood 5.2 and 8.7 deg off from the fourth second on.
 
 **What it refuses, and what it cannot.** A round room's wall bows past its
 gate (`crooked`); a face of stepped boxes too. A slanted wall alone after a
@@ -19000,7 +19004,10 @@ corridor fixes its width, never its length -- as a `relocated` belief event.
 A turn of the heading by the walls turns the points gathered so far with
 it. It closes once both ways are fixed, at a station's look (agreeing, or
 the fix that drops the map), at its bound (10 m walked or 60 s), or at a
-second fall, which opens another; and the map is laid again. None opens
+second fall, which opens another; and the map is laid again. ⚠ The bound is
+read as the robot stands too (`_hold_step`): a hand's work books no step and
+fits no frame, and up from a fall and straight to it, the window stood open
+all through, with neither the place nor the heading held. None opens
 where the map round the robot holds fewer than 50 wall cells (a fix just
 dropped it): nothing there to fit to.
 

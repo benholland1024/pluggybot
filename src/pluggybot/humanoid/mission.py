@@ -3171,6 +3171,11 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     self.knee.forget()
     self.swing.forget()
     self.seen_floor.forget()
+    if self.sensors != "lidar":
+      # ...nor its last picture: a hand's work books no step, so no look may
+      # have read it yet. Read from here, the wall it worked at taught the
+      # building's axes askew, and turned the heading with them (#837)
+      self._frame, self._frame_t = None, -math.inf
 
   def waist_read(self) -> dict:
     """The waist's angle as its driver last read it, bare name -> rad: the
@@ -3817,6 +3822,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     if self._frame_t <= hold.read_t:
       return
     hold.read_t = float(self._frame_t)
+    if self.placing is not None and self.placing.ends(hold.read_t, self.walked_m):
+      # ...a window's end too: read where its frames are fitted alone, it
+      # stood open all through a hand's work, which books no step
+      self._close_placing("bound")
     t = float(self.data.time)
     if (t - self.last_motion_t < facehold.STOOD_S or not self.maps()
         or self.placing is not None or self.plugged_in()):
