@@ -44,7 +44,8 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
 
 - ⚠ **Under `sensors="cameras"` there is no matcher and no scan** (#837;
   SimNotes, "The switch"): the belief is the legs' and the IMU's, corrected
-  by a station's fix and, in heading alone, by the walls (below); the D435
+  by a station's fix, in heading alone by the walls and, as it stands, in
+  place alone by the faces it sees (both below); the D435
   maps, each level frame a scan from its eye into this update
   (`HumanoidMission._fold_map`, `MAP_BIN_RAD`): a wall only from
   `wall_floor` up (`humanoid/CLAUDE.md`), it
@@ -211,8 +212,8 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
 - ⚠ **Under `sensors="cameras"` alone, once a level frame, BEFORE its points
   reach the layer or the map** (`HumanoidMission._walls_turn`, in
   `_layer_step` ahead of `_fold_low` and `_fold_map`): it turns the belief's
-  heading and never its place. Under the LIDAR `HumanoidMission.walls` is
-  None and nothing of it runs.
+  heading and never its place (`facehold.py`'s, below). Under the LIDAR
+  `HumanoidMission.walls` is None and nothing of it runs.
 - ⚠ **It rests on an ASSUMPTION: a building's walls are square to each
   other** (every wall of the served house is, `home/world.py` `_wall_run`, so
   this world cannot refute it). A face off the axes is refused (`off_axis`,
@@ -265,6 +266,25 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   `matched` as `walls_<why>`); a turn of `WALLS_TOLD_RAD` (1 deg) or more is a
   `walls` belief event, a `drift` row. Its state rides `kept_state`
   (`wallHeading`).
+
+## The place held while it stands (`facehold.py`, #837 lane C; SimNotes, "The place held while it stands")
+
+- ⚠ **Under `sensors="cameras"` alone, once a second while the robot stands,
+  the faces its D435 sees hold its PLACE, along their normals**
+  (`HumanoidMission._hold_step`, `FaceHold`): planted feet creep under a
+  hand's pull, up to 13 cm a stand, and no leg counts it. ⚠ It asks for no
+  frame and draws no noise -- it reads the one the step before took, before
+  the hooks a save is taken in -- so a flight it never moved is the flight
+  without it. ⚠ A run is read only sound (`walls.judge`), to 1 m along
+  (`ALONG_M`), within 4 deg and 6 cm of a face held, that face's first three
+  looks moving nothing: loosened, each let a wrong word move the belief. ⚠ A
+  face is known by the hold's own heading (`FaceHold.yaw`), never the
+  belief's, which nothing turns while a hand works (12 deg off in four
+  minutes). ⚠ A step asked, a fall, a place put right by anything else and a
+  plug in its port drop the faces: plugged in, its dock and its unplug read
+  the creep by the station. ⚠ What reads a move of the belief as a step of
+  its feet takes `odo.corrected` off first (`HumanoidBody._held_routine`).
+  Its state rides `kept_state` (`faceHold`).
 
 ## Placed again after a fall (`placing.py`, #837 lane C; SimNotes, "Placed again after a fall")
 

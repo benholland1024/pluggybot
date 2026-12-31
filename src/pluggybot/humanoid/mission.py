@@ -3414,8 +3414,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     anything else moves its place (a station's fix, a stand-up:
     `odo.corrected`). With its plug in its place is its station's: its dock
     and its unplug read the creep of a charge by it (`HumanoidBody._fix_at`),
-    and nothing is held. ⚠ What the last look read and left is let go with
-    the faces, LEFT_OVER."""
+    and nothing is held. ⚠ What the last look read and left, up to two
+    thirds of the slide it saw, is let go with the faces: 0.6 mm at the mean
+    of 69 stands' ends, 6 at the worst."""
     hold = self.face_hold
     if self._frame_t <= hold.read_t:
       return
