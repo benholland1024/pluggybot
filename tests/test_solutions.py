@@ -330,8 +330,8 @@ def test_the_clear_aims_a_cup_its_hover_s_look_missed_0_6_cm_to_the_right(monkey
   """#837: where the look from over the cup reads nothing, the hand goes where the reach's reckoning puts the cup;
   the feet turn left until it sets off down, and a jaw came down on the lid. So there, over the cup and on the way
   down alike, it is aimed 0.6 cm to the robot's right, once, whether the look from the stance had read it or not -- and
-  nowhere else: a cup whose look reads, the fork whatever its look does and a plate go where they went, to the last
-  bit. The reference's own source, run by the language."""
+  nowhere else: a cup whose look reads, the fork whatever its look does (its own 2.5 cm back along its handle) and a
+  plate go where they went, to the last bit. The reference's own source, run by the language."""
   from types import SimpleNamespace
   from pluggybot.procedure import axes
   moved = {"reach.dx": 0.006, "reach.dy": -0.004, "reach.turn": math.radians(-1.5), "left.z": 0.90}
@@ -354,8 +354,8 @@ def test_the_clear_aims_a_cup_its_hover_s_look_missed_0_6_cm_to_the_right(monkey
     return [(got["x"], got["y"]) for v, got in made if v in ("go", "move_hand")]
 
   for g, n in ((1, 1), (2, 2)):
-    assert aims(g, [first, hover]) == [(hover["x"], hover["y"])] * n, g
-  assert aims(1, [first, None]) == [reckoned(first["x"], first["y"])]
+    assert aims(g, [first, hover]) == [(hover["x"] - 0.025 * (g == 1), hover["y"])] * n, g
+  assert aims(1, [first, None]) == [reckoned(first["x"] - 0.025, first["y"])]
   assert aims(0, None) == [reckoned(card["x"], card["y"] + 0.066)] * 2
   for looks, at in (([first, None], first), ([None], card)):  # neither look reads: off the card
     x, y = reckoned(at["x"], at["y"])
@@ -365,6 +365,66 @@ def test_the_clear_aims_a_cup_its_hover_s_look_missed_0_6_cm_to_the_right(monkey
                      refuse={"close_hand": {0}})
   verbs = [v for v, _ in made]  # closed on nothing, the hand closes again where it is: a plate's alone moves first
   assert verbs[verbs.index("close_hand"):] == ["close_hand", "open_hand", "close_hand", "pull"], verbs
+
+
+def _clear_run_calls(name: str, env: dict) -> list:
+  """The run's calls of its def `name`, wherever it makes them, in order, each argument worked out with `env`."""
+  from types import SimpleNamespace
+  from pluggybot.procedure import lang
+  proc, facts = _clear_procedure("clear_table")
+  calls = []
+
+  def find(node):
+    if isinstance(node, tuple) and len(node) > 2 and node[:2] == ("call", name):
+      calls.append({k: lang._eval(v, env, SimpleNamespace(), facts) for k, v in node[2].items()})
+    elif isinstance(node, (tuple, list)):
+      for part in node:
+        find(part)
+  find(proc.body)
+  return calls
+
+
+def test_the_clear_s_open_fingers_come_down_clear_of_the_place_card(monkeypatch):
+  """#837: the left hand comes down over the fork with its jaws open, its fingers tilted ahead, and the place card
+  stands upright with its end 3.5-4.5 cm to the fork's left. Aimed at the fork's own tag, the finger on that side
+  came down on the card -- at 529 of 600 set-outs by their geometry alone --, and where it caught there the hand
+  stayed 6 cm too high and closed on nothing, twice: 5 forks of 200 clears, and a fall. So the fork is taken 2.5 cm
+  behind its middle, along its handle, where both open fingers keep 0.5 cm off the card wherever the set-out's draw
+  can put the fork (2.0 cm keeps 0.2), and the hand lays it where it did before, the fork as much deeper in the tray.
+  Off the reference's own source, run by the language."""
+  from types import SimpleNamespace
+  import numpy as np
+  from pluggybot.activity import dishware as dw
+  from pluggybot.evaluation import counter as ct
+  from pluggybot.humanoid import parts
+  from pluggybot.procedure import axes
+  over = ct.TABLE_H + 0.11
+  monkeypatch.setitem(axes.SENSORS, "left.z", SimpleNamespace(read=lambda life: over))
+  a0 = 1.55
+  card = {"x": 0.50, "y": 0.02, "z": 0.775, "nx": -1.0, "ny": 0.0, "ex": math.cos(a0), "ey": math.sin(a0)}
+  (x0, y0), (dx, dy), most = ct.CLEAR_SOURCES["fork"]
+  half, grid = parts.GRIPPER.pad_half, np.linspace(-1.0, 1.0, 9)
+  finger = np.array([(u * half[0], v * half[1], w * half[2]) for u in grid for v in grid for w in grid])
+  for a in (-most, 0.0, most):
+    look = {"x": 0.47, "y": -0.01, "z": ct.TABLE_H + 2 * dw.HANDLE[2], "ex": math.cos(a), "ey": math.sin(a)}
+    made = _clear_walk(monkeypatch, "take", (1, 0.0, 0.0, 0.0, a0), [card], until="close_hand", tags={92: [look]})
+    reach, go, down = (next(got for v, got in made if v == verb) for verb in ("reach", "go", "pull"))
+    aim = np.array([go["x"] - look["x"], go["y"] - look["y"], over - down["distance"] - ct.TABLE_H])
+    # the hand's frame (`steps._grip_turn`): the jaws slide along x, the fingers point along -z
+    x = np.array([reach["jx"], reach["jy"], reach["jz"]])
+    z = -np.array([reach["fx"], reach["fy"], reach["fz"]])
+    turn = np.array([x, np.cross(z, x), z])
+    for jaw in (1, -1):  # each open jaw's finger, off the grip's middle
+      at = aim + (finger + (jaw * (half[0] + parts.GRIPPER.stroke / 2), 0.0, 0.0)) @ turn
+      for fx in (x0 - dx, x0 + dx):
+        for fy in (y0 - dy, y0 + dy):
+          p = np.abs(at + (fx - ct.CARD_IN, fy, -dw.CARD[2])) - (dw.CARD[1], dw.CARD[0], dw.CARD[2])
+          near = float(np.linalg.norm(np.maximum(p, 0.0), axis=1).min())
+          assert near >= 0.005, f"the fork at {fx:.3f}, {fy:.3f} turned {a:.3f}: {100 * near:.2f} cm off the card"
+    assert np.allclose(aim[:2], (-0.025 * math.cos(a), -0.025 * math.sin(a))), (a, aim)
+  env = {k: 0.0 for k in ("tx", "ty", "f")}
+  # ...and the hand lays it where it did when it held the middle (sent nearer, a sidestep was refused by camera)
+  assert [c["u"] for c in _clear_run_calls("put", env) if c["g"] == 1] == [0.0]
 
 
 def test_the_clear_takes_the_can_again_a_step_right_where_its_descent_is_refused(monkeypatch):

@@ -2143,7 +2143,15 @@ def _clear_approach() -> str:
 #: a plate's aim ran 0.3-0.4 cm a degree off, and every fork taken with the
 #: stance turned past 15 deg failed, 15 of 15, 4 falling. ⚠ The napkin is
 #: aimed 1.1 cm to the robot's left of where it reads: its grip's own bias
-#: is 1.6 cm right. ⚠ The reckoning's move reads the reach's bow as the feet
+#: is 1.6 cm right. ⚠ THE FORK IS TAKEN 2.5 CM BEHIND
+#: ITS MIDDLE, along its handle: aimed at its tag, the open left finger came
+#: down on the place card beside it, the hand stayed 6 cm high and both closes
+#: met nothing (5 of 200, and a fall). 2.0 cm would leave that finger 0.2 cm
+#: off the card at the worst set-out, 2.5 leaves 0.7 (`test_solutions`). ⚠ THE
+#: HAND STILL LAYS IT WHERE IT DID, the fork 2.5 cm deeper in the tray: the
+#: hand sent 2.5 cm nearer for the lay, the camera robot's sidestep back to
+#: plate 94 was refused for floor not seen in 27 of 98 clears, not 5 of 97.
+#: ⚠ The reckoning's move reads the reach's bow as the feet
 #: moving (0.6 cm ahead at the median, #803), yet corrected by its turn alone
 #: 22 passed where 25 (A14's round 4). ⚠ THE CUP, ONLY WHERE THE LOOK OVER IT
 #: READ NOTHING, IS AIMED 0.6 CM TO THE ROBOT'S RIGHT OF WHERE IT IS RECKONED
@@ -2329,6 +2337,9 @@ CLEAR_TAKE = '''def take(g, x, y, z, a0):
         a = a + 1.571
       c = cos(a)
       e = sin(a)
+  s = 0.025 * (g == 1)
+  x = x - s * c
+  y = y - s * e
   move("left_shoulder_roll", 0.9)
   move("left_elbow", 1.4)
   open_hand("left")
@@ -2342,8 +2353,8 @@ CLEAR_TAKE = '''def take(g, x, y, z, a0):
   w = ok
   if ok * (g > 0) > 0:
     if spot(93 - g):
-      x = read("spot.x")
-      y = read("spot.y")
+      x = read("spot.x") - s * c
+      y = read("spot.y") - s * e
       w = 0
   if w > 0:
     t = read("reach.turn")
