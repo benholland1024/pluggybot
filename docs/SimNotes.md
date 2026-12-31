@@ -17603,7 +17603,8 @@ bow; it docks by the station's tags, finds the other robot in its depth
 picture ("The other robot by camera"), and refuses what it cannot check (the
 pressed step reads `unjudged`). Its belief is the legs' and the IMU's,
 counted exactly with the planted sole held at its centre of pressure,
-turned in heading by the walls, held in place while it stands by the faces
+turned in heading by the walls, as it stands too ("The heading held while it
+stands"), held in place while it stands by the faces
 it sees ("The place held while it stands"), put right by a station's fix
 and, after a fall, by the placing window ("Placed again after a fall"); as
 it walks its place is the legs', so a long walk lays walls where a drifted
@@ -18279,9 +18280,8 @@ section); s_park k0 ran out of time 11 m short.
 
 **What is true now:** under "cameras" a level frame's walls hold the
 heading within about a degree wherever one was in view in the last seconds,
-and through a charge's stand -- ⚠ never while a hand works: a pull books no
-step, so no wall is read, and the heading runs off by up to 3 deg a minute
-until the hand's end. The place is the legs' as it walks (next section) and
+through a charge's stand and, once a second, while a hand works ("The heading
+held while it stands"). The place is the legs' as it walks (next section) and
 the faces' as it stands ("The place held while it stands"). Under the LIDAR
 nothing is built.
 
@@ -18472,8 +18472,9 @@ right by anything else and a plug in its port end the stand. Its faces go
 then, with what the last look had read and not taken out: 0.6 mm at the mean
 of 69 stands' ends, 6 at the worst.
 
-**A face is known by a heading of the hold's own.** Nothing turns the
-belief's while a hand works (a pull books no step), and over the seven chest
+**A face is known by a heading of the hold's own.** Nothing turned the
+belief's while a hand worked in these flights (the walls do now: "The heading
+held while it stands"), and over the seven chest
 stands it ran 0.8 to 12.1 deg off, up to 2.9 a minute, to be turned back by
 the walls within seconds of the hand's end. Known by the belief's, a wall
 that came back into view after two minutes was a new one, and the 5.6 cm the
@@ -18501,9 +18502,86 @@ the drawer no side wall is, and y slides on.
 
 **What is true now:** under "cameras" the faces a robot sees hold its place
 while it stands, to about a centimetre along their normals and never its
-heading; a flight's row says what they did (`faceHeld`, `Body.face_held`).
+heading (the walls' turn does, next section); a flight's row says what they
+did (`faceHeld`, `Body.face_held`).
 With its plug in, its place is its station's. Under the LIDAR nothing is
 built.
+
+## The heading held while it stands (issue #837, lane D, D50)
+
+With no LIDAR a heading is the gyro's between two walls taken, and the walls
+were read at a booked step's look. A hand's work books none, so for as long
+as a hand worked the gyro's offset ran on alone. In 15 flights of the robots'
+own chest and drawer programs (12 keys, three of them again at the
+datasheet's error) the ten working stands of a minute or more, to 280 s,
+ended with the belief 3.7 deg off the body at the median and 11.9 at the
+worst.
+
+**What the jump at the end cost.** The first look booked after the work took
+it all out in one turn. That turn was right, and it emptied what the robot
+remembers of the near floor (`KneeMemory`, `FloorMemory`: what they hold goes
+once the belief has been corrected by 3 deg or 10 cm since it was laid), in 3
+of the 12 flights by the heading alone. The step back each program ends with
+then had no floor it had seen, and was refused.
+
+**The rule.** Once a second while it stands, at the place hold's look
+(`HumanoidMission._hold_step`), the walls of the newest level frame turn the
+heading, as a booked look's do; a frame a booked look took is not read twice.
+It asks for no frame and draws no noise. Two things differ from a booked
+look:
+
+- **A small turn is a drift taken back, and no correction** (`_ran_on`,
+  `StanceOdometry.take_back`). Small is what the gyro's offset can have run up
+  since a wall, a fix or a start last put the heading right, or since the last
+  step asked: 0.1 deg/s of it (`imu.BIAS_MAX`, twice the part's bound), 1 deg
+  at most (`RAN_ON_MAX_RAD`). It goes where the heading hold's share at a rest
+  goes, into `odo.offset`. A larger turn is a correction, counted, as before.
+- **It opens no doubt.** The walls' doubt lets three seconds of a slanted face
+  reopen the heading, and a robot at work may stand before an open door's leaf
+  for minutes.
+
+⚠ **THE TRAP: the near memories forget on the SUM of the corrections since
+they laid a thing (`odo.corrected`), never on a jump.** Turned back a little a
+second and counted, the belief is right and the memories empty all the same,
+at the same 3 deg. The robot's feet have not turned and what it saw has not
+moved; only the gyro's word did, and that is what is taken back. The same
+holds for whatever reads `corrected` to tell a turn of the belief from a turn
+of the feet: a hand's place carried through the turn, the other robot's
+track.
+
+A drift also swings the believed pelvis round the planted corner. A
+correction tells the corner the new frame and keeps that swing; a drift taken
+back leaves the corner where it was laid, so the pelvis swings back with it.
+
+**What it did**, beside the same 12 flights without it:
+
+| | without | with |
+|---|---|---|
+| heading off at the end of a stand of a minute or more (8), median and worst, deg | 2.8, 11.9 | 0.13, 0.18 |
+| near memories emptied by the heading | 3 flights | 0 |
+| the program's step back at its end refused | 6 | 3 |
+| verdicts, falls | 10 of 12, 0 | 11 of 12, 0 |
+
+The three refusals left are a lost grip's, not the heading's. The verdict
+gained is chance: the flight without the rule lost it to one slip of a lid it
+was lowering. The largest turn a look took back was 0.31 deg. The rule
+switched off in its own code path, two of the flights are the flights without
+it to the last digit; a world saved in the middle of a stand and restored
+goes on the same to the last digit.
+
+**What it does not do.** With no wall in view nothing turns the heading, and
+it runs on as it did, by up to 3 deg a minute: nothing is guessed from the
+drift before. In the working stands the longest gap between two walls taken
+was 11 s; in 7 of all 27 stands of ten seconds or more no wall was in view at
+all, each the half minute before a flight's first walk. After such a gap a
+turn past what the offset explains, or past 1 deg, is a correction and may
+empty the memories, as before.
+
+**What is true now:** under "cameras" the walls in view hold the heading of a
+robot that stands to a few tenths of a degree, a hand at work or not, and what
+it remembers of the near floor stays; a flight's row says what was taken back
+(`faceHeld`'s `turns`, `deg`, `mostDeg`, `corrected`). Under the LIDAR nothing
+of it runs.
 
 ## A step stops by the height's count (issue #837, lane B, B69 and B70)
 
