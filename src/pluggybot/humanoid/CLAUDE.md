@@ -523,6 +523,13 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   count it (`risesStopped`).
 - ⚠ A procedure's pull of a hand that holds nothing takes no posture both bowed
   deeper than the posture asked before it and turned other than toward square
+- ⚠ A procedure's plain move asks its posture for its END, and its look on the way
+  for where the command IS (`Reach._held`): a posture found there ABOVE the one
+  asked (higher or less bowed, neither lower nor more bowed) is not taken in the
+  4 s that one is given to come (`Reach._back_up`; "A body sent down is not called
+  back up"): it is the one the body has just left. ⚠ Not only while the body is
+  still coming: the next look, once it had come, found it again. ⚠ Never out of a
+  posture a look asked, nor the loop's own moves. Rows tell each (`replansRefused`).
   from it (further round, or past square), at its ask and in its onward replans
   (#795, `Reach.pull`'s `deepest`, `_past_bound`; "A pull's bow out of a
   shelf"). ⚠ A deeper bow square, or turned back toward square, it takes:

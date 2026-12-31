@@ -20372,6 +20372,48 @@ A row says where it acted: `solvesAgain`, a run of ticks an entry (when it
 began and ended, the hand, its phase, how many solves, in how many the arm was
 kept). No such key: the loop did what it did before the rule.
 
+## A body sent down is not called back up (issue #837, lane A, E5)
+
+**What went wrong.** A procedure's plain move (`move_hand`, no way through) asks
+its posture for its END, the least bent that reaches it, and its command waits
+at the START until the body is there. Sent down 30 cm, the body crouches and
+bows, and from there the arm no longer reaches the start: it misses its waiting
+command by more than 1.5 cm, which asks a look for another posture, and a look
+asks for where the command IS. The least bent that reaches the start is, as a
+rule, the stand the body has just left. So the body was sent back up with the
+hand held out in front of it, and the move ended there, 28 to 40 cm short, on
+the toes' rule or on the floor.
+
+**What it did.** 14 random moves of an empty hand on a bare floor, from 0.92 to
+1.00 m up down to 0.55 to 0.82 m, by the LIDAR robot. In 4 the arm never missed
+and all arrived; in 3 the looks found the posture already asked and the arm did
+not follow its command (4.5 to 11.8 cm short: another fault, not mended here). In the
+other 7 a look called the body back up, and each was flown again from that look:
+
+| arrived, of 7 | |
+|---|---|
+| as it was | 1 (2 fell) |
+| the look's answer refused while the body is still coming | 5 |
+| ...and for as long as the posture asked is given to come, 4 s | 7 |
+| the posture asked for the whole line, its start too (`path_for`) | 2 |
+
+**The rule** (`Reach._back_up`). In the time the posture asked for a move's end is
+given to come (`POSTURE_WAIT_S`), a posture a look finds that would stand the body
+up out of it -- higher or less bowed, and neither lower nor more bowed -- is not
+taken: the command is on its way into reach. ⚠ Not only while the body is still
+coming: in the two lost so, the next look came once it had come to rest and
+found the stand again. After those 4 s a look is what it was.
+
+- Only a procedure's plain move that asked for a posture as it began, and only
+  out of that posture: never out of one a look asked, made for where the command
+  was, nor of a body held where it stood by a load on its hand (#699), whose end
+  may be reached from higher.
+- A posture lower, or more bowed, is taken as before, and so is one that is higher
+  and more bowed at once: which way that takes the hand is not known.
+
+A row says where it acted: `replansRefused`, each as [sim s, the hand, the posture
+asked, the one refused]. No word a robot reads says so.
+
 ## A hand's place carried through the turn (issue #837)
 
 **What goes wrong.** A procedure tells a hand a place in front of the body, and

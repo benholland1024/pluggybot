@@ -1178,6 +1178,12 @@ class Body(abc.ABC):
   #: back in, room: read as it was given up, m, at: the posture held there}.
   #: Evidence for the instruments' rows alone (`attempts.rises_stopped`).
   rise_stops: list
+  #: Every posture a program's move found for its arm on its way and did not take:
+  #: above the one asked for the move's end, in the time that one is given to come
+  #: (`humanoid.reach.Reach._back_up`), in the order they came: each {t, side, to:
+  #: the one asked, not: the one refused}. Evidence for the instruments' rows
+  #: alone (`attempts.replans_refused`).
+  replans_refused: list
   #: Every run of ticks the solve of an arm that is out was made again in, the
   #: joints on their stops left out (`humanoid.reach.Reach._follow`), in the
   #: order they came: each {t, to: when it began and its last, s, side, phase:
@@ -1340,6 +1346,8 @@ class StubBody(Body):
   toe_stops = ()
   #: (nor a rise)
   rise_stops = ()
+  #: (nor a posture to refuse)
+  replans_refused = ()
   #: (nor an arm to solve again)
   solves_again = ()
   #: (nor an arm to press)

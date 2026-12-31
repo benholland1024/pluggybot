@@ -480,7 +480,7 @@ def test_both_records_are_in_the_rows_both_flyers_write(monkeypatch, moved):
     return run
   body = NS(falls=0, step_hooks=[], run=ran, close=lambda: None, pose=(0.0, 0.0, 0.0),
             true_pose=lambda: (0.0, 0.0, 0.0), mission=NS(last_find=None), trunk_waits=[],
-            toe_stops=[], rise_stops=[], solves_again=[], press_stops=[], eased_arrivals=[],
+            toe_stops=[], rise_stops=[], replans_refused=[], solves_again=[], press_stops=[], eased_arrivals=[],
             hand_eased={}, half_turns={}, full_outs={}, homes_turned={}, second_ways={},
             lifts_kept=[],
             lifts_near=[], floor_share=None, low_kept=[], places_carried=carried, moves_carried=moved)

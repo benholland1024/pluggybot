@@ -290,7 +290,7 @@ def test_its_runs_reach_the_rows_both_flyers_write_and_only_where_there_was_one(
   r, h, rot = _slid("hold")
   m = NS(reach=r, draw_ins=[], trunk_waits=[], toe_stops=[], hand_eased={}, press_stops=[],
          eased_arrivals=[],
-         rise_stops=[], solves_again=[])
+         rise_stops=[], replans_refused=[], solves_again=[])
   HumanoidMission._wire_draw(m)
   _, fly = both_flyers(monkeypatch, solves_again=HumanoidBody.solves_again.fget(NS(mission=m)))
   assert not any("solvesAgain" in row for row in fly())

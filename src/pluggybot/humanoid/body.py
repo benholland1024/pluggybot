@@ -983,6 +983,7 @@ class HumanoidBody(Body):
   trunk_waits = property(lambda self: self.mission.trunk_waits)
   toe_stops = property(lambda self: self.mission.toe_stops)
   rise_stops = property(lambda self: self.mission.rise_stops)
+  replans_refused = property(lambda self: self.mission.replans_refused)
   solves_again = property(lambda self: self.mission.solves_again)
   press_stops = property(lambda self: self.mission.press_stops)
   eased_arrivals = property(lambda self: self.mission.eased_arrivals)

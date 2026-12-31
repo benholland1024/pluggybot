@@ -460,6 +460,14 @@ def rises_stopped(stops) -> dict:
                            for s in stops]} if stops else {}
 
 
+def replans_refused(told) -> dict:
+  """What a row says of `Body.replans_refused`: `replansRefused`, each posture a
+  move's look found and did not take, as [sim s, side, the one asked for the move's
+  end, the one refused] -- and nothing at all where there was none."""
+  return {"replansRefused": [[s["t"], s["side"], s["to"], s["not"]]
+                             for s in told]} if told else {}
+
+
 def solved_again(runs) -> dict:
   """What a row says of `Body.solves_again`: `solvesAgain`, its runs as they
   are -- and nothing at all where there was none, an arm's loop that did as
