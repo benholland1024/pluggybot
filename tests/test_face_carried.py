@@ -10,6 +10,7 @@ import pytest
 
 from pluggybot.evaluation.attempts import face_carried
 from pluggybot.humanoid import model as hm
+from pluggybot.humanoid import odometry as od
 from pluggybot.humanoid.mission import (FACE_AGAIN_M, FACE_AGAIN_RAD, FACE_AGAIN_TURN_RAD,
                                         FACE_CARRIED_M, FACE_CAUGHT_RAD, FACE_HELD_S,
                                         FACE_LEANT_RAD, FACE_WALK_LEAST_M, SETTLE_MORE_S,
@@ -38,7 +39,7 @@ def _turning(at=lambda k: (0.0, 0.0), start=(3.0, -2.0), rise=0.0, arms=lambda k
   m = NS(legs="stand" if rise else "walk",
          model=NS(opt=NS(timestep=DT)), data=NS(time=5.0), pose=(*start, 0.0), steps=0,
          FACING_TOLERANCE=HumanoidMission.FACING_TOLERANCE, face_turns=[],
-         _ended_turn=None, _walk_asked=False, _shift_asked=False, _handing_over=False,
+         _ended_turn=None, _walk_asked=False, _shift_asked=False, _handing_over=False, sensors="lidar",
          last_motion_t=0.0, reckoned=(0.0, 0.0, 0.0), true_pose=lambda: pytest.fail("the truth was read"))
   began = 1 if rise else 0
   m.reach = NS(arm_errors=lambda: arms(m.steps) if m.steps > began else _arms(),
@@ -193,6 +194,53 @@ def test_the_belief_is_what_is_read():
   m = _turning(lambda k: (0.0, 0.0))
   assert _ran(HumanoidMission.verb_face_routine(m, -math.pi / 2)) is True
   assert m.face_turns[0]["m"] == 0.0
+
+
+def _placed(at, by, sensors="cameras", went=lambda k: (0.0, 0.0), **kw):
+  """A body whose belief is moved `by` (x, y) in one step, `at` steps in, as a
+  placing after a get-up moves it (`_placing_step`: its real booking), beside
+  what its legs count (`went`); one joint 0.06 rad off all along. Its belief
+  had been corrected before."""
+  odo = od.StanceOdometry(NS(soles=[0, 1]), NS(yaw=lambda: 0.0))
+  odo.correct(0.5, -0.4, 0.2)
+
+  def pelvis(k):
+    if k == at:
+      HumanoidMission._set_pose(NS(odo=odo), odo.x + by[0], odo.y + by[1], 0.2)
+    (x, y), (dx, dy) = (odo.x - 0.5, odo.y + 0.4), went(k)
+    return x + dx, y + dy
+  m = _turning(pelvis, arms=lambda k: _arms(right_elbow=0.06), **kw)
+  m.sensors, m.odo = sensors, odo
+  return m
+
+
+@pytest.mark.parametrize("rise", [0.0, 0.16])
+@pytest.mark.parametrize("sensors, squared", [("cameras", True), ("lidar", False)])
+def test_with_no_lidar_a_belief_moved_in_one_step_carries_nobody(sensors, squared, rise):
+  """Up from a fall, the camera robot's frames are fitted to its map and its
+  belief moved there, the body where it stands: 30 cm of it end no turn, and
+  its row reads none of them. The LIDAR robot's distance is its belief's, whose
+  matcher takes back what the legs count wrong."""
+  m = _placed(40, (0.3, 0.0), sensors, rise=rise)
+  assert _ran(HumanoidMission.verb_face_routine(m, 2.0)) is squared
+  [turn] = m.face_turns
+  assert turn["rad"] == pytest.approx(0.06) and (turn["ended"] is None) is squared
+  assert turn["m"] == pytest.approx(0.0 if squared else 0.3)
+
+
+def test_with_no_lidar_a_body_carried_as_its_belief_is_moved_back_ends():
+  """...a correction hides no carry: its legs count the 18 cm that its belief,
+  moved back as far, no longer reads."""
+  far = FACE_CARRIED_M + 0.001
+  m = _placed(40, (0.0, -far), went=lambda k: (0.0, far) if k >= 40 else (0.0, 0.0))
+  assert _ran(HumanoidMission.verb_face_routine(m, 2.0)) is False
+  assert m.face_turns[0]["ended"]["by"] == "carried" and m.face_turns[0]["m"] == pytest.approx(far)
+
+
+def test_with_no_lidar_a_row_reads_no_belief_moved_as_the_turn_stands_still():
+  m = _placed(20, (0.3, 0.0))
+  assert _ran(HumanoidMission.verb_face_routine(m, 0.0)) is True
+  assert m.steps == round(0.5 / DT) and m.face_turns[0]["m"] == pytest.approx(0.0)
 
 
 # ---- the arms ----

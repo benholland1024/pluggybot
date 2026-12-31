@@ -999,7 +999,9 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   ended ordinary turns whose flights then lost their pass. Read off the drivers'
   replies (`Reach.arm_errors`), never the waist. ⚠ The verb's alone, never the
   loop's own turns nor a `step`'s; the start is after the hand-over (a bow's way
-  up is no carry); not read once the heading is reached. ⚠ A turn ended so
+  up is no carry); with no LIDAR the distance is less what corrections moved the
+  belief by (a placing after a fall moves no body), under the LIDAR never; not
+  read once the heading is reached. ⚠ A turn ended so
   is not begun again where it was: until the walks since have moved its stance
   5 cm or turned it 0.5 rad, or a program has sent an arm somewhere
   (`FACE_AGAIN_M`, `FACE_AGAIN_TURN_RAD`, `FACE_AGAIN_RAD`,

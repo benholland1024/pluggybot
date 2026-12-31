@@ -19497,6 +19497,12 @@ on the camera robot):
   far out, the hand, its joint and what that read.
 - The turn begins once the walking legs have it: the hand-over's way up out of a
   bow (up to 16 cm) is no carry.
+- With no LIDAR what corrections moved the belief by is no carry either
+  (`StanceOdometry.corrected`): up from a fall the robot fits its frames to its
+  map and moves its believed place in one step, the body where it stands, and 30
+  cm of that with a joint 0.06 rad off ended the turn (on a made-up body, never
+  seen flown). The LIDAR robot's distance keeps them: its matcher takes back
+  what the legs count wrong.
 - ⚠ Where it saves anything it saves a fall, not a job: the robot is left between
   the leg and the bin with its turn not made. Eight of the 24 keys stand and make
   their turn with no line, and it ends theirs too.

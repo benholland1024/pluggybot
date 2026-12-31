@@ -3133,7 +3133,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     """A procedure's `face`: `face_routine`'s turn, ended, not squared up, once
     a hanging hand is caught (`FACE_CAUGHT_RAD`), or leans on something with
     the pelvis `FACE_CARRIED_M` from where the turn began, straight, by the
-    belief. The arms are read by their drivers' replies (`Reach.arm_errors`),
+    belief -- with no LIDAR less what corrections moved that by. The arms are
+    read by their drivers' replies (`Reach.arm_errors`),
     each joint by how much further off it is than as the turn began. ⚠ That is
     this turn's own zero: a hand caught before it began ends none. It begins
     once the walking legs have it: the hand-over's way up out of a bow, inside the first
@@ -3142,7 +3143,14 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     stance or an arm was sent elsewhere (`_leave_ended_turn`), any heading is
     answered not squared up at once, with no step taken. A walk not yet come
     to rest is read as it is then, and read again at its rest."""
-    x, y, since = *self.pose[:2], float(self.data.time)
+    def place() -> tuple[float, float]:
+      x, y = self.pose[:2]
+      if self.sensors == "lidar":
+        return x, y
+      # ...a placing after a get-up moves the belief in one step, and no body
+      return x - float(self.odo.corrected[0]), y - float(self.odo.corrected[1])
+
+    (x, y), since = place(), float(self.data.time)
     handed = self.legs == "walk"
     turn = {"t": round(float(self.data.time), 3), "m": 0.0, "rad": 0.0, "ended": None}
     self.face_turns.append(turn)
@@ -3160,9 +3168,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     def carried() -> bool:
       nonlocal x, y, since, handed
       if not handed and self.legs == "walk":
-        (x, y), handed, since = self.pose[:2], True, float(self.data.time)
+        (x, y), handed, since = place(), True, float(self.data.time)
         turn["m"] = 0.0
-      far = math.hypot(self.pose[0] - x, self.pose[1] - y)
+      far = math.dist(place(), (x, y))
       turn["m"] = max(turn["m"], far)
       if self.legs != "walk":     # ...a fall's torques are no commands to be off
         for was in read.values():
@@ -3185,7 +3193,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       return False
     squared = yield from self.face_routine(heading, carried=carried)
     # ...and where it stood still after it
-    turn["m"] = max(turn["m"], math.hypot(self.pose[0] - x, self.pose[1] - y))
+    turn["m"] = max(turn["m"], math.dist(place(), (x, y)))
     return squared
 
   def _sent(self) -> dict[str, np.ndarray]:
