@@ -82,6 +82,14 @@ MAX_POINTS = 4000
 #: only over a field holding as many wall cells: with fewer it ends at its
 #: bound, the map held for nothing (`HumanoidMission._open_placing`).
 MIN_ON_WALLS = 50.0
+#: ...AND THE LEAST SHARE of its points there, its score, at every fit: a window
+#: that has stood and walked holds 500-1500 points, and by the count alone one in
+#: ten fixed a way. MEASURED by geometry (r2_fall's review, C148): over a map of
+#: 72-215 wall cells, none within 3 m, a belief 0.1-0.3 m off went 1.3-1.7 m off
+#: in 5 of 63 tries, the highest wrong share 0.16; the lowest right one, of 177
+#: second looks, 0.33. ⚠ Held to the second look alone it is not enough: refused
+#: there, a first fit made the same move in 3 of the 5.
+MIN_SHARE = 0.25
 #: A fit at most once in this, s (one is ~10-30 ms: nine FFT correlations).
 FIT_EVERY_S = 1.0
 #: THE BOUND: a window not placed by this much walk, m, is closed and the map
@@ -352,7 +360,7 @@ class Window:
       sd = float(math.sqrt(max(float(e @ cov @ e), 0.0)))
       rival = bool(len(rivals) and np.any(np.abs(rivals @ e) > RIVAL_AXIS_M))
       ways.append((e, sd, rival, sd < TIGHT_SD_M and not rival and not edge
-                   and best * n >= MIN_ON_WALLS))
+                   and best * n >= MIN_ON_WALLS and best >= MIN_SHARE))
     return Fit(at, turn, best, n, ways, edge)
 
   def kept_state(self) -> tuple[dict, dict]:

@@ -19025,8 +19025,9 @@ the fall left (a correlation over offsets on the map's cells and headings
 within 2 deg, each wall point weighted by its distance to a wall cell). The
 belief moves only along a way the fit fixes: the peak's spread along it
 under 0.10 m, no second peak at 0.8 of the best further than 0.20 m along
-it, at least 50 points on walls, the best not on the search's edge -- a
-corridor fixes its width, never its length -- as a `relocated` belief event.
+it, at least 50 points on walls and a quarter of all it holds, the best not on
+the search's edge -- a corridor fixes its width, never its length -- as a
+`relocated` belief event.
 A turn of the heading by the walls turns the points gathered so far with
 it. It closes as its second look places it (below), at a station's look
 (agreeing, or the fix that drops the map), at its bound of 10 m walked, or at a
@@ -19072,6 +19073,19 @@ While the window is open the standing robot's place and heading are held as ever
 as long as one stood open. ⚠ What it costs: after every fall the map takes nothing in
 until 4 m have been walked, where two ways fixed at the first look had closed the
 window within seconds.
+
+**A quarter of its points on walls, at every fit (lane C, C148).** Fifty points on
+walls were asked for and no share: a window that has walked holds 500 to 1,500, so one
+in ten was enough. Where the map holds little wall that is a thing standing there,
+fitted onto the nearest wall: by geometry over the saved maps, at 2 of 16 places
+(72 and 215 wall cells in the search, none within 3 m), 5 of the 63 tries that began
+within 0.3 m of the truth ended 1.3 to 1.7 m off it, on 11 to 19 % of the points. With
+the share 0 of 63 did, and none of 89 right second looks there was refused, nor any of
+177 on the made falls above and before them (the lowest 0.33). Asked of the second look
+alone it did not hold: a first fit made the same move in 3 of the 5. ⚠ Its price: three
+first fits that brought the belief nearer along one way, by 0.09, 0.14 and 0.62 m and
+none to the right place, are no longer taken; and a place whose map holds little of what
+stands there is not searched to an answer, the window ending at its 10 m.
 
 **A wall in view stops it in a window too (lane C, C148).** With no window open
 the front stop reads the map's walls by themselves, those a frame hit in the last

@@ -572,6 +572,31 @@ def test_a_frame_of_a_corner_places_the_belief_and_its_second_look_closes_the_wi
   assert math.hypot(mi.pose[0] - truth[0], mi.pose[1] - truth[1]) <= 0.051
 
 
+@pytest.mark.parametrize("again", [False, True], ids=["a first fit", "the second look"])
+def test_a_wall_under_a_tenth_of_its_points_moves_no_belief(mi, again):
+  """A window that stood and walked, over a map that holds one short wall, an
+  end of it turned (100 cells, twice `MIN_ON_WALLS`): 800 points, and 100 of
+  them a thing of that shape 1.4 m off that wall. ⚠ By the count alone, a tight
+  peak on a hundred points, a belief that was right went the 1.4 m; a hundred
+  of 370 still move it."""
+  x, y, th = mi.pose
+  cx, cy = mi.grid.world_to_cell(x, y)
+  short = [(i, j) for i in range(25) for j in (0, 1)] + [(i, -j) for i in (0, 1) for j in range(1, 26)]
+  for i, j in short:
+    mi.grid.grid[cy + 60 + j, cx + i] = 3.0
+  thing = np.array([_cell_middle(mi, (cy + 60 + j, cx + i - 28)) for i, j in short])
+  ground = np.array([_cell_middle(mi, (cy - 40 - j, cx + i)) for i in range(35) for j in range(20)])
+  for others, goes in ((700, 0.0), (320, 0.0), (270, 1.4)):
+    mi._set_pose(x, y, th)
+    mi.placing = placing.Window(mi.grid, (x, y), placing.WIDE_HALF_M, mi.walked_m)
+    mi.placing.add(np.concatenate([thing, ground[:others]]))
+    assert mi._placing_look(1.0, again=again) == bool(goes)
+    fit = mi.placing_log[-1]
+    assert fit["n"] == 100 + others and fit["n"] * fit["score"] > 1.9 * placing.MIN_ON_WALLS
+    assert fit["offset"] == pytest.approx([1.4, 0.0], abs=0.051), "found, to a cell"
+    assert (mi.pose[0] - x, mi.pose[1] - y) == pytest.approx((goes, 0.0), abs=0.051 if goes else 1e-9)
+
+
 def test_a_narrow_windows_fit_on_its_edge_widens_it_and_the_next_places(mi):
   """`_placing_step`: the belief 0.6 m off the frame's truth in a typical
   window: the first fit widens it, fixing nothing; a second later the wide

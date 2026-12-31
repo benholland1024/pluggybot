@@ -364,8 +364,10 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   by the IMU alone.
 - ⚠ **The belief moves only along a way the fit fixes** (`Window._judge`:
   the peak's spread under `TIGHT_SD_M`, no rival over `RIVAL_SHARE` further
-  than `RIVAL_AXIS_M` along it, `MIN_ON_WALLS` points on walls, the best not
-  on the search square's edge, whatever way is judged), as a `relocated`
+  than `RIVAL_AXIS_M` along it, `MIN_ON_WALLS` points on walls ⚠ and
+  `MIN_SHARE` of all it holds, at the first fits as at the second look (one in
+  ten of 800 points on a thing the map lacks moved a right belief 1.3-1.7 m),
+  the best not on the search square's edge, whatever way is judged), as a `relocated`
   belief event -- the LIDAR's word on the wire, never a new one; the heading
   is the walls' (`walls.py`), never the fit's, so its turns are tried about
   where the belief stands (`Window.fit`'s `about`: about the window's centre,
