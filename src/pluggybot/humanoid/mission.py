@@ -1074,7 +1074,8 @@ class FloorMemory:
   are not clear of it there). Forgotten where the belief jumps
   (`KNEE_JUMP_M`), no leg counts how the body moved (a get-up, a warp, new
   drivers) or a hand lost what it held (`Body.lost_grip`). What a step's
-  walk past its look reads (`body.seen_before`). Held in a ring (`_RING`):
+  walk past its look, or with its every look leaning, reads
+  (`body.seen_before`). Held in a ring (`_RING`):
   a fold writes in place."""
 
   def __init__(self) -> None:

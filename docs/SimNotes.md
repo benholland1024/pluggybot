@@ -20759,7 +20759,7 @@ stand: the cube lost 9 of its 40 such flights, and 8 of its other 289.
 copy stood on and looked for 15 s, the other went on with the rule below as a
 hook. Asked for nothing after a turn on the spot (the step's own, or the `face`
 before it), the walker stands with its left foot 10-13 cm ahead of the right, and
-its trunk leans back 0.37 deg for each cm of that (correlation 0.96), so over
+its trunk leans back, 0.37 deg more for each cm of that (correlation 0.96), over
 2 deg while the feet are more than about 8 cm apart. As they creep together the
 lean ends by itself, 2.0 to 5.6 s after the wait began in seven of the eight; in
 the other it read 2.8 deg after 15 s. The walk ends it, within 0.7-1.5 s of its

@@ -1293,8 +1293,8 @@ def test_under_the_lidar_or_its_net_nothing_is_remembered():
 
 
 def test_past_what_a_look_sees_only_a_step_of_its_own_is_remembered(bare, monkeypatch):
-  """Inside `STEP_VIEW_RAD` a step never asks its memory; past it, a step
-  the unplug asks (`remember` false) or one taken with its plug in is
+  """Inside `STEP_VIEW_RAD` a step whose look is level never asks its memory;
+  past it, a step the unplug asks (`remember` false) or one taken with its plug in is
   refused whatever the memory holds -- the unplug's step back is its own
   rule -- and any other goes where its memory holds it."""
   b = bare
@@ -1390,8 +1390,8 @@ def test_a_remembered_sidestep_keeps_off_what_its_floor_memory_met_with_its_knee
 def test_only_a_walk_its_floor_memory_let_go_keeps_off_what_that_memory_met(bare, monkeypatch):
   """Past `STEP_VIEW_RAD` a walk its memory judged reads what that memory met
   as its knees' -- the very keep its judgement filled (`_Room(keep=)`); a
-  walk inside the cone, one back the way in, and any under the LIDAR never
-  do -- and a room that does stops a walk `STEP_LOW_M` off a point the
+  walk inside the cone whose look is level, one back the way in, and any under
+  the LIDAR never do -- and a room that does stops a walk `STEP_LOW_M` off a point the
   knees' memory does not hold, by `_Room`'s own rule: begun nearer, along
   but no nearer."""
   made = []
@@ -2408,43 +2408,57 @@ def test_a_level_look_and_every_other_step_are_judged_as_before(bare, monkeypatc
 class _Shown(_Legs):
   """...and holding at its knees' and at its head's height what is given it,
   from where it starts: (ahead, left), and for the head's whether it stands at
-  `OVER_Z` and up."""
+  `OVER_Z` and up; its head `head` (ahead, left) of its pelvis, its heading
+  `yaw` as it starts."""
 
-  def __init__(self, low=(), high=()):
+  def __init__(self, low=(), high=(), head=(0.0, 0.0), yaw=0.0):
     super().__init__()
+    self.head, self.yaw0 = head, yaw
+    self.pose[2] = yaw
     self.knee = KneeMemory()
-    self.knee.pts, self.knee.t = np.reshape(np.array(low, dtype=float), (-1, 2)), np.zeros(len(low))
+    self.knee.pts, self.knee.t = self.world(low, 2), np.zeros(len(low))
     self.sensors, self.net, self.head_kept, self.data = "cameras", False, [], types.SimpleNamespace(time=0.0)
-    self.high = np.reshape(np.array(high, dtype=float), (-1, 3))
+    self.high = self.world(high, 3)
     self.look_scan()
+
+  def world(self, pts, n):
+    """Points from where it starts on its world's floor plan."""
+    q, c, s = np.reshape(np.array(pts, dtype=float), (-1, n)), math.cos(self.yaw0), math.sin(self.yaw0)
+    return np.column_stack((q[:, :2] @ np.array([[c, s], [-s, c]]), q[:, 2:]))
 
   def look_scan(self):
     c, s = math.cos(self.pose[2]), math.sin(self.pose[2])
-    q = (self.high[:, :2] - self.pose[:2]) @ np.array([[c, -s], [s, c]])
-    self.over_returns = (self.data.time, np.arctan2(q[:, 1], q[:, 0]), np.hypot(q[:, 0], q[:, 1]), (0.0, 0.0))
+    q = (self.high[:, :2] - self.pose[:2]) @ np.array([[c, -s], [s, c]]) - self.head
+    self.over_returns = (self.data.time, np.arctan2(q[:, 1], q[:, 0]), np.hypot(q[:, 0], q[:, 1]), self.head)
 
   def tall_seen(self):
     return self.high[:, 2] > 0.0
 
   def head_origin(self):
-    return 0.0, 0.0
+    return self.head
 
 
-def _goes(mi, keep, way=(0.0, 1.0), far=1.0, turn_at=None) -> tuple[float, str | None, str | None]:
+def _goes(mi, keep, way=(0.0, 1.0), far=1.0, turn_at=None, later=None,
+          carry=0.05) -> tuple[float, str | None, str | None]:
   """How far a walk `way` goes, a centimeter at a time, before its room stops
-  it, m (`far`: it never did), and by what (`kept`'s, and which of its leaning
-  look's)."""
-  room = B._Room(mi, *way, 0.0, 0.0, {"corrected": mi.odo.corrected.copy(), **keep})
+  it, its stride's `carry` walked, m (`far`: it never did), and by what
+  (`kept`'s, and which of its leaning look's); `later` (step, points): what a
+  frame of the walk shows at its head's height."""
+  room = B._Room(mi, *way, 0.0, 0.0, {"corrected": mi.odo.corrected.copy(), **{k: mi.world(v, 2) for k, v in keep.items()}})
   for i in range(int(round(far / 0.01))):
-    got = room.kept(0.01, i * 0.01)
+    if later is not None and later[0] == i:
+      mi.high = mi.world(later[1], 3)
+      mi.data.time += 1.0
+      mi.look_scan()
+    got = room.kept(carry, i * 0.01)
     if got is not None:
       # ...its settle's scan first, as its report is read
       mi.data.time += 1.0
       mi.look_scan()
       assert room.now(got["by"]) == pytest.approx(got["m"], abs=0.011), "what its report says"
-      return i * 0.01, got["by"], room.shown_by
+      return i * 0.01 + carry, got["by"], room.shown_by
     if turn_at == i:
-      mi.correct(0.05, 0.0, math.radians(20.0))
+      mi.correct(-0.05, 0.0, math.radians(20.0))
     mi.walk(0.01 * way[0], 0.01 * way[1])
   return far, None, room.shown_by
 
@@ -2481,15 +2495,21 @@ def test_what_a_leaning_look_shows_is_counted_with_what_it_remembers_and_only_st
     assert _goes(_Shown(**holds), {})[1] is None and _goes(_Shown(), {k: one})[1] is None, "premise: neither is three"
     far, _, by = _goes(_Shown(**holds), {k: one})
     assert by == k and far == pytest.approx(0.6 - keep, abs=0.011), (k, far)
+  # ...and the walk's start holds for a board its first level frame shows it, 0.26 m
+  # off (`_shown_near`): its memory's own, read only there, lets it go nearer
+  near = [(a / 50, 0.46, 0.0) for a in range(-3, 4)]
+  own, walks = (_goes(_Shown(), k, later=(20, near), carry=0.01) for k in ({}, {"high": wall, "tall": wall}))
+  assert own[0] > 0.225 and walks == (pytest.approx(0.21), "head", "high"), (own, walks)
 
 
 def test_what_a_leaning_look_shows_rides_the_legs_through_a_correction_of_its_belief():
   """...and it is held as the rest is (`_Room._hold`): a correction of its
   belief by 5 cm and 20 deg in mid-walk leaves the stop where the thing stands
-  against the body."""
+  against the body -- against its head, at its head's height, 5 cm behind its
+  pelvis or ahead of it as it leans."""
   across = np.array([(0.6, a / 50) for a in range(-3, 4)])
   for k in ("low", "high", "tall"):
-    for turn_at in (None, 10):
-      far, by, shown = _goes(_Shown(), {k: across}, way=(1.0, 0.0), turn_at=turn_at)
-      keep = STEP_LOW_M if k == "low" else STEP_WALL_M
+    for turn_at, head, yaw in ((None, -0.05, 2.0), (10, 0.05, 0.0)):
+      far, by, shown = _goes(_Shown(head=(head, 0.0), yaw=yaw), {k: across}, way=(1.0, 0.0), turn_at=turn_at)
+      keep = STEP_LOW_M if k == "low" else STEP_WALL_M + head
       assert shown == k and far == pytest.approx(0.6 - keep, abs=0.011), (k, turn_at, far)

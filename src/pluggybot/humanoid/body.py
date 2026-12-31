@@ -150,8 +150,9 @@ STEP_FRONT_M, STEP_FRONT_HALF_M = HumanoidMission.FRONT_STOP_RANGE, HumanoidMiss
 #: pelvis within `STEP_LOW_M` of what its depth camera has seen at its
 #: knees' height, remembered where its belief placed it (`mission.KNEE_Z`,
 #: `KneeMemory`: up close the camera sees none of a counter's face, and a
-#: thigh pressed on it at 0.15-0.17 m) -- and, on a walk past its look over
-#: floor its D435 saw before, of what that memory met (`FloorMemory`,
+#: thigh pressed on it at 0.15-0.17 m) -- and, on a walk its memory of the
+#: floor let go (past its look, or its every look taken leaning), of what that
+#: memory met (`FloorMemory`,
 #: `seen_before`: the knees' forget in `KNEE_S`, and the clear's bin, seen
 #: once, stood 0.09-0.13 m past where its walks would stop). MEASURED: the
 #: references' work spots kept 0.15 m clear of the first (the door's) and
@@ -611,7 +612,8 @@ class _Room:
   at `walk_t`); and what its depth camera
   has seen at its knees' height, remembered where its belief placed it
   (`HumanoidMission.knee`), from its pelvis -- on a walk its memory of the
-  floor let go past its look (`keep`, `seen_before`'s), with what that
+  floor let go, past its look or with its every look leaning (`keep`,
+  `seen_before`'s), with what that
   memory met and counted as the walk was judged, held for the walk, and the
   one point its way was cut at, kept off alone -- each moved with every
   correction of the belief since by the same rigid motion about the pelvis
@@ -622,8 +624,9 @@ class _Room:
   `_shown`). Its way (`ux`, `uy`) in the trunk's frame as the walk began."""
 
   #: What a leaning look shows, by `look_shows`'s keys: what a stop there is
-  #: said `by`, and how near a step lets it, m.
-  SHOWN = {"low": ("low", STEP_LOW_M), "high": ("head", STEP_WALL_M), "tall": ("head", STEP_WALL_M)}
+  #: said `by`, how near a step lets it, m, and the start (`began`) of what its
+  #: memories hold there.
+  SHOWN = {"low": ("low", STEP_LOW_M, "low"), "high": ("head", STEP_WALL_M, "wall"), "tall": ("head", STEP_WALL_M, "tall")}
 
   def __init__(self, mission, ux: float, uy: float, since: float, walk_t: float,
                keep: dict | None = None) -> None:
@@ -695,7 +698,9 @@ class _Room:
     # thing come into its way since its last level frame, a shelf last seen
     # past its arms' memory's minute. It can only stop the walk: what it
     # remembers was judged alone first
-    for k, (by, keep) in self.SHOWN.items():
+    for k, (by, keep, _) in self.SHOWN.items():
+      if not self._shown_near(k, carry):
+        continue
       now, then = self._shown(k, went - self.went_at, carry)
       if self._nearer(f"shown {k}", now, then, keep):
         self.shown_by = k
@@ -816,6 +821,26 @@ class _Room:
       if known is not None:
         known = (known[self.mi.tall_seen()] if k == "tall" else known) - [at * self.ux, at * self.uy]
     return _ahead_of(q if known is None else np.concatenate((q, known)), self.ux, self.uy, 0.0, carry)
+
+  def _shown_near(self, k: str, carry: float) -> bool:
+    """Whether what its leaning look showed at one height (`SHOWN`'s `k`) can
+    stop it now: the walk begins, its start still to be read, or one of those
+    points lies within the keep-off of where the stride's `carry` ends.
+    Elsewhere `_shown` would lay out and search all its memories hold there for
+    nothing, every physics step: the nearest three are then the memories', and
+    judged alone they had stopped it already -- ⚠ but where their own start was
+    read later in the walk, from nearer, a frame having shown them first."""
+    held = None if self.keep is None else self._hold(k)
+    if held is None or not len(held):
+      return False
+    _, keep, alone = self.SHOWN[k]
+    start = self.began.get(f"shown {k}")
+    if start is None or self.began.get(alone, math.inf) < start:
+      return True
+    (x, y, yaw), (hx, hy) = self.mi.pose, (0.0, 0.0) if k == "low" else self.mi.head_origin()
+    ax, ay, c, s = hx + carry * self.ux, hy + carry * self.uy, math.cos(yaw), math.sin(yaw)
+    d = np.hypot(held[:, 0] - (x + c * ax - s * ay), held[:, 1] - (y + s * ax + c * ay))
+    return bool(d.min() < keep + 1e-6)
 
   def _nearer(self, by: str, now: float, then: float, keep: float) -> bool:
     began = self.began.setdefault(by, now)
