@@ -535,7 +535,9 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   follow, from where it is commanded, the body there and then the hand's line
   (`Reach._led`, `_follows`; "The arm comes in before the body comes up"): else the one
   held, else the soonest got to from which it can, its trunk judged (#763), else as
-  found. ⚠ A posture search tries fresh arms, and the hand may be round the thing it
+  found. ⚠ The first that ends within 5 mm (`LED_END_M`), else the nearest within a
+  plan's 1 cm: at 5 mm alone, the one posture a frame's let-go had was passed over.
+  ⚠ A posture search tries fresh arms, and the hand may be round the thing it
   has let go of: stood up 16 cm out of its bow, it pushed a frame 1.5 cm on its shelf.
   ⚠ Its asks write nothing a plan reads (`_led_model`): one that falls back is the
   flight it was, to the digit. ⚠ `LED_TRIES` postures and `LED_STEPS` steps at most:

@@ -711,11 +711,12 @@ HOLD_POSTURES = ((0.0, 0.0), (0.0, 0.15), (0.0, 0.3), (-0.08, 0.0), (-0.08, 0.15
 #: A procedure's plain move of an empty hand whose posture would stand the body UP
 #: out of the one it holds (`Reach._led`): the arm followed on the robot's model of
 #: itself every `LED_S`, s, of the body's way there, then every `LED_M`, m, of the
-#: hand's line; the line's end kept to `LED_END_M`, half what a move arrives within
-#: (`ARRIVE_M`), its arm sagging by the rest; and at most `LED_TRIES` postures, the
-#: one found among them, and `LED_STEPS` steps an ask: at the worst 1.6 s of the one
-#: physics thread in a new process, which works each posture's statue out once (20
-#: postures passed 2 s).
+#: hand's line; the first that ends within `LED_END_M` of it, half what a move arrives
+#: within (`ARRIVE_M`), its arm sagging by the rest, else the nearest of those as near
+#: as a plan reaches (`REACH_POS_TOL`); and at most `LED_TRIES` postures, the one found
+#: among them, and `LED_STEPS` steps an ask: at the worst 1.6 s of the one physics
+#: thread in a new process, which works each posture's statue out once (20 postures
+#: passed 2 s).
 LED_S, LED_M, LED_END_M, LED_TRIES, LED_STEPS = 0.1, 0.01, 0.005, 18, 200
 #: How fast a posture's height, pitch and turn are walked, m/s and rad/s.
 RAMPS = np.array([HEIGHT_RATE, PITCH_RATE, WAIST_RATE])
@@ -2971,29 +2972,32 @@ class Reach:
     holds: that one only where the arm follows the body there from where it is,
     and then its line (`_follows`); else the posture soonest got to from which it
     does, the one held first, told (`on_posture_led`); else, or past `LED_TRIES` of
-    them, the one found, as if never asked. ⚠ THAT
+    them, the one found, as if never asked. ⚠ One that ends within `LED_END_M` is
+    taken at once, else the nearest to its end of those as near as a plan reaches:
+    kept to the first alone, the one posture a frame's let-go had, 5.3 mm off its
+    end, was passed over, and the body stood up into it as before. ⚠ THAT
     SEARCH TRIES FRESH ARMS (`SEEDS`), AND THE HAND MAY BE ROUND A THING: from the
     let-go of a frame on a shelf the body stood up 16 to 22 cm with the open jaws
     still about it, the arm could not get from where it was to the arm found, and
-    the frame was pushed 1.5 and 1.6 cm; 0.2 and 0.0 with this (SimNotes, "The arm
+    the frame was pushed 1.5 and 1.6 cm; 0.1 and 0.0 with this (SimNotes, "The arm
     comes in before the body comes up")."""
     now, lean, left = np.array(self._in_or_got_to()), self._led_lean(), [LED_STEPS]
-    if self._follows(side, posture, h, r, end, lean, left):
-      return posture
-    held = tuple(float(v) for v in self.posture)
+    found, held = tuple(posture), tuple(float(v) for v in self.posture)
     others = [tuple(float(v) for v in p) for p in CARRY_POSTURES]
-    others = sorted((p for p in others if p not in (held, tuple(posture))),
+    others = sorted((p for p in others if p not in (held, found)),
                     key=lambda p: float((np.abs(np.array(p) - now) / RAMPS).max()))
-    for p in [held, *others][:LED_TRIES - 1]:
-      if left[0] <= 0:
+    took, off = found, REACH_POS_TOL
+    for p in [found, held, *others][:LED_TRIES]:
+      if left[0] <= 0 or off <= LED_END_M:
         break
-      if self._follows(side, p, h, r, end, lean, left, judge=p != held):
-        if self.on_posture_led is not None:
-          self.on_posture_led({"t": round(float(self.d.time), 3), "side": side, "held": p == held,
-                               "found": [round(float(v), 3) for v in posture],
-                               "took": [round(v, 3) for v in p]})
-        return p
-    return posture
+      ends = self._follows(side, p, h, r, end, lean, left, judge=p not in (found, held))
+      if ends is not None and ends < off:
+        took, off = p, ends
+    if took != found and self.on_posture_led is not None:
+      self.on_posture_led({"t": round(float(self.d.time), 3), "side": side, "held": took == held,
+                           "found": [round(float(v), 3) for v in found],
+                           "took": [round(v, 3) for v in took]})
+    return took
 
   def _led_lean(self) -> "Lean | None":
     """`_lean`, posed on the trunk's own model (`trunk_model`), as `_follows` is."""
@@ -3008,15 +3012,15 @@ class Reach:
     return sm
 
   def _follows(self, side: str, posture: tuple, h, r, end, lean: "Lean | None", left: list,
-               judge: bool = False) -> bool:
-    """Whether `side`'s arm, from where it is commanded, keeps its grip within a
-    look's bar (`REPLAN_M`, `REPLAN_ROT`) of `h`, turned `r`, while the body goes
-    from where it reads itself into `posture` on the ramps' clocks, and then of the
-    line from there to `end`, ending within `LED_END_M` of it: solved step by step
-    as its loop solves it (`SelfModel.follow`), each step one off `left`'s count,
-    none left a no. `judge`: nor where the trunk would meet what it saw (#763,
-    `_trunk`). Posed on the trunk's model of itself (`trunk_model`): nothing a plan
-    reads is posed or kept."""
+               judge: bool = False) -> float | None:
+    """How far off `end` `side`'s arm ends, m, where from where it is commanded it
+    keeps its grip within a look's bar (`REPLAN_M`, `REPLAN_ROT`) of `h`, turned `r`,
+    while the body goes from where it reads itself into `posture` on the ramps'
+    clocks, and then of the line from there to `end`, turned there as a plan has it:
+    solved step by step as its loop solves it (`SelfModel.follow`), each step one off
+    `left`'s count. None where it does not, or none is left; or, `judge`, where the
+    trunk would meet what it saw (#763, `_trunk`). Posed on the trunk's model of
+    itself (`trunk_model`): nothing a plan reads is posed or kept."""
     sm = self._led_model()
     d = sm.d
     q0 = np.array([hm.stand_qpos().get(n, 0.0) for n in hm.JOINT_NAMES])
@@ -3026,14 +3030,14 @@ class Reach:
     a = b = self.self_model.d.qpos.copy()
     if not stays:
       if not stands(sm, posture, q0):
-        return False
+        return None
       statue(sm, posture, q0, arms, lean, fast=True)
       b = d.qpos.copy()
     went = np.abs(to - at) / RAMPS                    # ...each ramp's own time, s
     n, m = math.ceil(went.max() / LED_S - 1e-9), math.ceil(float(np.linalg.norm(end - h)) / LED_M)
     for k in range(1, n + max(m, 1) + 1):
       if left[0] <= 0:
-        return False
+        return None
       left[0] -= 1
       if k <= n:
         # the body on its way, its pelvis walked as `_trunk` walks it
@@ -3055,11 +3059,12 @@ class Reach:
       sm._set_arm(side, q)
       q, ep, er, _ = sm.follow(side, pos, r, RAISE_RATE * LED_S)
       if ep > REPLAN_M or er > REPLAN_ROT:
-        return False
-    if ep > LED_END_M or er >= REACH_ROT_TOL:
-      return False
+        return None
+    if er >= REACH_ROT_TOL:
+      return None
     view = self._trunk_view() if judge else (None, None)
-    return view[0] is None or self._trunk(posture, {**arms, **_arm(side, q)}, lean, view) is None
+    met = view[0] is not None and self._trunk(posture, {**arms, **_arm(side, q)}, lean, view)
+    return None if met else float(ep)
 
   def _back_up(self, side: str, st: dict, posture) -> bool:
     """Whether `posture`, found on a program's plain move for where its command
