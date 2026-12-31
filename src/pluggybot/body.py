@@ -749,8 +749,9 @@ class Body(abc.ABC):
     from a step nearer), no deeper than leaves its head clear of what stands
     in front of it (#717). Returns once still there: None where it turned as
     asked, else how it was held -- the turn `asked` and the one taken
-    (`bow`, rad), how far in front of its head that thing stands (`m`), and
-    `pressed` where an arm it carried into something ended it."""
+    (`bow`, rad), how far in front of its head that thing stands (`m`, `bow`
+    then the one it leaves), and `pressed` where an arm it carried into
+    something ended it."""
 
   @abc.abstractmethod
   def depth_cloud(self, width: int, height: int, min_z: float, frames: int = 1,

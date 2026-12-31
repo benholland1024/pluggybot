@@ -704,7 +704,7 @@ def _bow_said(held: dict) -> str:
   """How a look's bow was held (`Body.gaze_routine`, #717), as the robot
   reads it."""
   m = max(0.0, float(held["m"]))
-  if held["bow"] <= 0.0 and not held.get("pressed"):
+  if held["bow"] <= 0.0:
     return (f"your LIDAR reads something {m:.2f} m in front of your head, too near for you to "
             "bow at all")
   return (f"your LIDAR reads something {m:.2f} m in front of your head, so you bowed only "

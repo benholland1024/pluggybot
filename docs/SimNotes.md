@@ -17230,6 +17230,19 @@ are #798's. None of the nine copies falls with it.
   at that table and in all 123 at a shelf, where an arm on its way home is under
   a board as the body rises, half a second or more before each; and in none of
   the 413 copies that stood.
+- Flown at that shelf, the nine copies of one flight fell 8 times without the
+  rule and once with it. In that one a jaw had stood against the cart's leg for
+  half a second when the rule acted, and the robot went over 0.7 s later.
+- ⚠ An arm that hangs straight down hardly feels a push up or down on its hand:
+  the push runs along its bones, and its motors carry almost none of it. On a
+  bare floor its hand had to be pushed up, as a table's top pushes it, with 86 N
+  (the robot upright or crouched), 118 N (bowed 17 deg), 75 N (32 deg) or 52 N
+  (46 deg) before the arm read 20 N. Pushed down, as by a board the robot rises
+  under, the arm read 1 N of 320 upright, and 20 N from 87 N on only bowed 46
+  deg. A hand held out in front reads right (29.5-30.3 N of 30 in most postures).
+  So a hand that comes straight down on a flat top is mostly not caught: of 64
+  crouches onto one, each flown with the rule and without, 32 fell without it and
+  30 with it.
 - ⚠ Ended, never waited out. Standing the ramps still, a held trunk's answer
   (`TRUNK_HELD_RAD`), fell 3 times of 3 at the table: the arm goes on carrying
   the body. That rule also watches a rise alone.
@@ -17245,10 +17258,16 @@ are #798's. None of the nine copies falls with it.
   went over backward in 14 of 20 runs: 12 in the arm's next move, a withdrawal
   or a step back, two on the way home itself. With the trim still it stood in all
   20 of the same draws. The trim runs again by itself the moment the arm reads
-  less, or as another posture is asked.
+  less, or as another posture is asked. The one held, asked again as another
+  hand's next move begins, is no other: read as one, it set the trim going, and
+  the push of a hand held under a board rose from 42-51 N to 56-58.
 - ⚠ The stand a walk asks is ended by none: a posture ended reads as settled, and
   the walker would take a bowed body. There an arm held under something can
   still be lifted into it.
+- A waist that turns alone is not covered: the rule acts only while the legs take
+  a posture. And a charge is not fenced off: a posture its reach takes may be
+  ended as any other. The plug docked and taken out again three times with the
+  rule in had no stop.
 - ⚠ It reads arms alone. In the loop of 12-21, with another way of solving the
   arm (#820), a door program's falls were of two kinds. In one the body, bowed
   over a counter, met the counter's edge with its pelvis as it rose: no arm
@@ -17268,15 +17287,20 @@ reach with other sensor noise.
 A reach that arrives pushing on along its fingers past 33 N is now held where
 its senses put the hand, as a hand is before its jaws shut
 (`reach.ARRIVED_EASE_N`, `Reach._arrived`, `ease`). The hand does not move: its
-command walks back to it, up to 2 cm, so that the arm's spring stops driving it
-on. The reach has arrived all the same. The push fell from about 40 N to about
-20, and none of nine copies falls.
+command walks back to it, so that the arm's spring stops driving it on. The reach
+has arrived all the same. The push fell from about 40 N to about 20, and none of
+nine copies falls.
 
 - 33 N is the middle of a gap: the 24 arrivals at a table that ended in no fall
   came in at 14-28 N. From 10 N on, where a close begins to ease, the rule acted
   in 16 of 56 copies of the table cleared with nothing wrong in them and changed
   the rest of each: 4 passes lost, 3 won. ⚠ One tick's reading swings by a few
   newtons: over the two ticks before it arrived the fall's hand read 30-41.
+- Its command walks back as far as the hand was held off its place: 2.7, 3.6 and
+  4.6 cm for a hand let down onto a box, 6.9 cm with the arm at 0.4 of its
+  stiffness. A procedure's reach whose hand still presses more than 7 cm off its
+  place 0.3 s after its command arrived is stopped short instead (`FAR_M`); the
+  loop's own reaches have no such line.
 - ⚠ Along the fingers alone, and only as a reach arrives. A push across them, one
   that begins later, a pull's end and a carry are left as they are; 30 N for 0.15
   s on the way in still stops the hand short.

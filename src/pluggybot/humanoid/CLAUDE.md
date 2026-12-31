@@ -382,13 +382,17 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   for a pressed arm"): an arm at rest, on its way home or left held whose
   drivers read its hand pushing 20 N THE WAY THE TRUNK GOES, up in a rise and
   down in a crouch or a bow, for 0.2 s running, not on its own body
-  (`_on_itself`). ⚠ Never by the push's size alone, nor waited out as a held
-  trunk is: each was tried. ⚠ What was under way takes no such posture again: a
-  look another (`left`), a carry or a pull none (`given`), a way home its stand
-  once more as every arm is at ease (`stand_home`). ⚠ Its trim stands still with
-  it while that arm still reads 20 N (`_pressed_on`): trimmed on, the trunk was
-  lifted into the arm and the arm's next move tipped the robot over. ⚠ NEVER THE
-  STAND A WALK ASKS (`posture_must`, `HumanoidMission._walk_stand`: a hand-over's, a step
+  (`_on_itself`). ⚠ Blind along a hanging arm: its hand must really be pushed up
+  with 52-118 N before it reads 20, and pushed down it reads less still, so one
+  that comes straight down on a flat top is mostly not caught (of 64 such
+  crouches 32 fell without the rule, 30 with it). ⚠ Never by the push's size
+  alone, nor waited out as a held trunk is: each was tried. ⚠ What was under way
+  takes no such posture again: a look another (`left`), a carry or a pull none
+  (`given`), a way home its stand once more as every arm is at ease
+  (`stand_home`). ⚠ Its trim stands still with it while that arm still reads 20
+  N (`_pressed_on`): trimmed on, the trunk was lifted into the arm and the arm's
+  next move tipped the robot over. ⚠ NEVER THE STAND A WALK ASKS
+  (`posture_must`, `HumanoidMission._walk_stand`: a hand-over's, a step
   aside's): a posture ended reads as settled, and the walker would take a bowed
   body. ⚠ An arm's alone: a hand at work has rules of its own, and a pelvis that
   meets a counter's edge as the body rises has none. ⚠ No word a robot reads
