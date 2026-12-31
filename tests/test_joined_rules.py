@@ -6,6 +6,7 @@ import json
 import numpy as np
 import pytest
 
+import test_let_go as lg
 from pluggybot.body import body_for
 from pluggybot.humanoid import reach as rc
 from test_caught_hand import HOME, _sent_out, _stopped
@@ -59,10 +60,11 @@ def test_a_rise_a_press_ended_is_not_told_again_as_one_short_of_the_toes(reach, 
 
 
 def test_a_save_carries_what_the_arms_the_presses_and_the_caught_hand_keep(reach):
-  """A touch, a hand with no line in behind it, a press so far, the posture it ended
-  and the stand a walk asked: one left out of `KEPT`, a restart parts from the
-  day it saved."""
+  """A touch, a hand with no line in behind it, one that let go of what it pulled, a
+  press so far, the posture it ended and the stand a walk asked: one left out of
+  `KEPT`, a restart parts from the day it saved."""
   was = {"touched": {"left": True, "right": False}, "lineless": {"left": False, "right": True},
+         "gave": {"left": True, "right": False},
          "_trunk_push": {"left": 0.0, "right": 0.15}, "press_ended": (-0.16, 0.0, 0.0),
          "posture_must": True}
   for name, value in was.items():
@@ -75,3 +77,22 @@ def test_a_save_carries_what_the_arms_the_presses_and_the_caught_hand_keep(reach
     assert {**got, "press_ended": tuple(got["press_ended"])} == was
   finally:
     other.close()
+
+
+@pytest.mark.parametrize("name", ["its waist turned further", "bowed too"])
+def test_the_arms_judge_does_not_send_a_hand_that_has_just_let_go_home_by_the_side(name):
+  """Two rules choose a way home (`Reach._judged`): elbow first for a hand that let
+  go of what it pulled (`gave`), and the judge on the body coming up beside the
+  arm (`_turning_home`). That judge knows straight and the side way alone, and at a
+  shut lid the side way, its pick here, carries the open hand on through the lid's
+  handle: whatever it reads, only a straight way it finds clear keeps the elbow's
+  from being taken."""
+  judged = lg._pulled(lg._at_the_lid(name))
+  judged.gave = lg._Never(judged.gave)
+  way, q0 = lg._home(judged)
+  assert judged.turned[lg.SIDE]["by"] == "turning" and not lg._elbow_first(way, q0), \
+    "the premise: unmarked, the judge has the last word here"
+  assert len(way) > 1, "...and it is no straight way home"
+  r = lg._pulled(lg._at_the_lid(name))
+  way, q0 = lg._home(r)
+  assert lg._elbow_first(way, q0) and r.turned[lg.SIDE] is None
