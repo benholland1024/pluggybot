@@ -1070,7 +1070,8 @@ class Body(abc.ABC):
     "walk", its walks measured from the floor the robot can get to (`at`) and
     not from the address's own, which none of them led out of (`was`). For a
     flight's row (`searchesOpened`): one with none is the flight as without
-    them. No robot is told it."""
+    them -- but for a way on exactly `SEARCH_STEP_M` off its building's rectangle,
+    whose mark rounding can miss. No robot is told it."""
     return []
 
   @abc.abstractmethod

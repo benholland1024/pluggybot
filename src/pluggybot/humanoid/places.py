@@ -280,7 +280,11 @@ def own_floor(passes: np.ndarray, reached: np.ndarray, stand: tuple[int, int] | 
   the mall's address than the dining room's floor, no walk led out of it, and
   with every walk "no way" nothing counted as new, unseen floor 3 m in front
   of the robot neither: out of its 600 s. ⚠ THE LARGER ALONE: the robot itself
-  may stand in such a hole."""
+  may stand in such a hole. ⚠ NOT AT A HOLE ALONE: ground nobody has seen
+  passes too, so the robot's floor is as a rule the larger, and where the map
+  shuts the address's own room (a false square in its doorway) with the robot
+  outside, those of the building's places on the robot's side come first and
+  that room's last."""
   from scipy import ndimage
   if stand is None or reached[stand[1], stand[0]]:
     return None
@@ -710,7 +714,9 @@ class HumanoidPlaces:
     one, each edge down a corridor is in sight of the last one's, and none is
     a way on. ⚠ AND ONE MADE THERE AFTER ALL SHUTS NONE: it is the look that
     uncovers the way on, and shut by it the robot turned back one door short
-    of the shop, out of its 600 s."""
+    of the shop, out of its 600 s. Nor does one made after all where the
+    robot's own interrupt had stopped its walk to any viewpoint: resumed, the
+    find goes on from there as from a way on."""
     in_sight = self._sight()
 
     def looked_at(x: float, y: float, by) -> bool:

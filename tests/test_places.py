@@ -1742,6 +1742,7 @@ def _stubbed_find(world, monkeypatch, frontier, *, lidar=False, pick=None, short
     if cut_look and cut_look[0] == stood[0]:
       cut_look.clear()
       due.append("look")
+      at[0] = (at[0][0], at[0][1] + 0.1)      # ...and it sways while its mind is asked
     return tick.result(bool(due))
 
   def wall(x, y):
