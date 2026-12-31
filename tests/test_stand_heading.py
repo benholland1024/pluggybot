@@ -303,18 +303,10 @@ def test_plugged_in_half_a_metre_of_its_stations_wall_holds_its_heading(plugged,
   assert seen.why == "short" and seen.turn == 0.0 and off > 0.04
 
 
-def _front(wide=0.52, r=0.75, ahead=0.9, left=0.2, parts=10):
-  """The other robot's front, `wide` across and as round as its breast (its
-  points 11-18 mm off their line): its chords."""
-  half = math.asin(0.5 * wide / r)
-  at = [(ahead + r - r * math.cos(a), left + r * math.sin(a)) for a in np.linspace(-half, half, parts + 1)]
-  return list(zip(at, at[1:]))
-
-
 @pytest.mark.parametrize("sides", [
-  [_side(4.0, long=0.45)], _front(), [_side(4.0)], [_side(-7.0)], [_side(30.0)],
+  [_side(4.0, long=0.45)], [_side(4.0)], [_side(-7.0)], [_side(30.0)],
   [_side(4.0, ahead=1.1, left=-0.55, long=0.9), _side(0.0, ahead=0.8, left=0.35)]],
-  ids=["a thing under half a metre", "the other robot's front", "a cart's side", "...another way", "...well round",
+  ids=["a thing under half a metre", "a cart's side", "...another way", "...well round",
        "a door's leaf beside its station's wall"])
 def test_plugged_in_nothing_that_stands_beside_it_turns_it(plugged, sides):
   """...for a minute: off the axes by more than its walls' gate, too short to
@@ -344,6 +336,18 @@ def test_a_side_beside_it_after_ten_minutes_with_no_wall_in_view(rested, monkeyp
   assert off(_side(askew)) == ("turned" if wrong else "short", pytest.approx(wrong, abs=0.05))
   back = [off(STATIONS) for _ in range(5)]
   assert {why for why, _ in back} == {"turned"} and back[-1][1] < 0.3
+
+
+def test_the_other_robots_front_is_kept_out_by_its_shape(plugged):
+  """...long enough for a wall there, and square before it, inside every gate:
+  a round one that reads as its pictures do, 0.53 m long, its points 13 mm off
+  their line where a wall's may lie 8 (`walls.RUN_RMS_M`)."""
+  r, half = 0.75, math.asin(0.3 / 0.75)
+  at = [(1.5 + r - r * math.cos(a), r * math.sin(a)) for a in np.linspace(-half, half, 11)]
+  for k in range(5):
+    plugged.mi._frame_t = 10.0 + k
+    seen = plugged.mi._walls_turn(_frame(segments=list(zip(at, at[1:])), seed=k))
+    assert seen.verdicts == ("crooked",) and seen.turn == 0.0 and seen.runs[0].length >= W.PLUGGED_RUN_M
 
 
 def test_half_a_metre_is_no_wall_in_the_step_that_pulls_its_plug_out(plugged):
