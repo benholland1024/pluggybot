@@ -419,7 +419,7 @@ def test_a_first_sighting_that_holds_still_while_its_word_walks_teaches_nothing(
   tr, _ = run([(2.0, 1.0)] * 2, walking)
   back = pp.PeerTrack.back(tr.kept())
   assert back.cand == tr.cand and not back.candidate(5.4, (2.0, 1.0), walking[2], 0.0, (0, 0, 0), 0)
-  assert pp.PeerTrack.back(tr.kept()[:-2] + [[5.2, [2.0, 1.0], 2]]).cand is None, "an older save begins again"
+  assert pp.PeerTrack.back(tr.kept()[:8] + [[5.2, [2.0, 1.0], 2]]).cand is None, "an older save begins again"
 
 
 def test_a_track_kept_before_its_falls_and_lessons_were_kept_comes_back():
@@ -603,7 +603,7 @@ def test_a_body_holds_the_place_taught_only_within_a_hold_and_three_frames_runni
   assert [tr.held_still(t, (2.0, 0.05), walked) for t in (3.2, 3.2, 3.4)] == [False] * 3, "one instant once"
   back = pp.PeerTrack.back(tr.kept())
   assert back == tr and back.held_still(3.6, (2.0, 0.05), walked), "kept across a restart"
-  assert pp.PeerTrack.back(tr.kept()[:-1]).still is None, "an older save begins again"
+  assert pp.PeerTrack.back(tr.kept()[:9]).still is None, "an older save begins again"
 
 
 def test_while_its_own_belief_is_placed_after_a_fall_a_far_body_teaches_at_once():
