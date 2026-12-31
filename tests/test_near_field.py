@@ -109,9 +109,10 @@ def test_the_seam_ticks_the_sensor_at_its_rate_and_only_where_it_is_on():
   ([("r2", "dead", "")], {""}),
   ([("r2", "moves", "plugged in")], {"", "r2"}),
   ([("r2", "rests", "plugged in"), ("r3", "rests", "")], {""}),
+  ([("r2", "rests", "plugged in"), ("r3", "moves", "")], {"", "r3"}),
   ([("r2", "rests", "plugged in"), ("r3", "rests", "plugged in")], set())],
   ids=["on its charger", "resting in the open", "dead in the open", "its hand at its plug",
-       "...and a third in the open", "both on theirs"])
+       "...and a third in the open", "...and a third walking", "both on theirs"])
 def test_what_the_camera_names_nobodys_holds_no_drive_beside_a_robot_on_its_charger(others, held_for):
   """With no LIDAR a robot at its charger is one piece with its station in the
   picture, and a piece of wall near its word looks like it: kept off the map

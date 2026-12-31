@@ -1719,6 +1719,20 @@ def test_a_hand_at_work_and_a_body_mid_move_hold_the_saves_off_as_long_as_they_l
   assert not saves
 
 
+def test_a_plug_in_a_dead_robots_hand_holds_no_save_off(tmp_path, monkeypatch):
+  """...what a dead robot holds is saved in its hand, as a run's end saves it."""
+  life, saves = _keeper_with(tmp_path, monkeypatch)
+  plug = _Plug()
+  plug.part_way = lambda data, living: "its plug in a hand" if life.root in living else ""
+  life.activities = ActivitySet([plug])
+  life.body.working = True
+  _hold(life, 1.0)
+  assert not saves, "the premise: alive, it holds them off"
+  life.dead = {"cause": "unminded"}
+  _hold(life, 1.0)
+  assert saves
+
+
 def test_a_pad_that_flickers_off_a_plug_in_the_jaws_lets_no_save_through(tmp_path, monkeypatch):
   """A pad on a station's plug reads off it 2-18 ms at a time, which says the
   plug is in nobody's hand. A save taken in one, a hand left out on either
