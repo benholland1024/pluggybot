@@ -303,11 +303,9 @@ def test_a_flights_row_says_where_the_cameras_number_and_the_lidars_part_and_onl
   """THE ROW'S RECORD (`Body.head_kept`), so a row without it is the flight
   as it was at `OVER_Z`: nothing at a wall, which both numbers stop for at
   once, nor far from anything; at a shelf's board with a wall behind it,
-  "stopped", how near the board stood and how near the wall; and along a
-  board it began nearer than `STEP_WALL_M`, toward a wall, "let on" where the
-  wall alone would have stopped it, as any thing begun nearer lets a walk on
-  (`_nearer`). Once a walk, however long it is asked."""
-  b, ahead, left = bare, (1.0, 0.0), (0.0, 1.0)
+  "stopped", how near the board stood and how near the wall, once a walk
+  however long it is asked."""
+  b, ahead = bare, (1.0, 0.0)
 
   def across(x, z):
     return [(x, y, z) for y in (-0.02, 0.0, 0.02)]
@@ -315,18 +313,11 @@ def test_a_flights_row_says_where_the_cameras_number_and_the_lidars_part_and_onl
   assert room.kept(0.05, 0.0) is None and room.kept(0.2, 0.0)["by"] == "head" and b.head_kept == []
   room = _room(b, ahead, across(0.45, 0.95) + across(0.70, 1.20))
   assert room.kept(0.05, 0.0) is None and b.head_kept == []
-  assert room.kept(0.2, 0.0)["m"] == pytest.approx(0.45, abs=0.03)
+  for _ in range(3):
+    assert room.kept(0.2, 0.0)["m"] == pytest.approx(0.45, abs=0.03)
   said, = b.head_kept
   assert (said["act"], said["m"], said["without"]) == ("stopped", pytest.approx(0.45, abs=0.03),
                                                        pytest.approx(0.70, abs=0.03))
-  room = _room(b, left, [(0.22, y, 0.95) for y in np.arange(-0.2, 0.62, 0.02)]
-               + [(x, 0.50, 1.20) for x in (-0.02, 0.0, 0.02)])
-  assert room.kept(0.0, 0.0) is None and b.head_kept == [], "premise: begun beside the board, the wall far"
-  for _ in range(3):
-    assert room.kept(0.24, 0.0) is None
-  said, = b.head_kept
-  assert (said["act"], said["m"], said["without"]) == ("let on", pytest.approx(0.22, abs=0.03),
-                                                       pytest.approx(0.50, abs=0.03))
   # ...with a wall close behind the board both stop it: read where the walk
   # began, and off a wall its first frame did not hold
   both = across(0.45, 0.95) + across(0.47, 1.20)
@@ -337,6 +328,26 @@ def test_a_flights_row_says_where_the_cameras_number_and_the_lidars_part_and_onl
   assert room.kept(0.05, 0.0) is None
   _seen(b.mission, both, float(b._d.time) + 0.2)
   assert room.kept(0.20, 0.0)["by"] == "head" and b.head_kept == []
+
+
+def test_a_walk_begun_beside_a_board_still_keeps_off_the_wall_it_leads_to(bare):
+  """What reaches `OVER_Z` is judged from its own start (`_Room._head_stops`):
+  a sidestep 0.22 m beside a shelf's board goes along it, and stops at the wall
+  beyond as it did by the LIDAR's number -- with one start for all it saw, a
+  walk went as near that wall as it had begun to the board, a hand on it at
+  24 N. A stop both numbers make is no word for the row."""
+  b, left = bare, (0.0, 1.0)
+  board = [(0.22, y, 0.95) for y in np.arange(-0.2, 0.62, 0.02)]
+  wall = [(x, 0.50, 1.20) for x in (-0.02, 0.0, 0.02)]
+  room = _room(b, left, board)
+  assert room.kept(0.0, 0.0) is None and room.kept(0.24, 0.0) is None, "along the board alone it goes"
+  room = _room(b, left, board + wall)
+  assert room.kept(0.0, 0.0) is None and room.kept(0.10, 0.0) is None
+  off = room.kept(0.24, 0.0)
+  assert (off["by"], off["m"]) == ("head", pytest.approx(0.50, abs=0.03)) and b.head_kept == []
+  # ...and a walk begun that near the wall itself goes along it, as ever
+  room = _room(b, left, [(0.22, y, 1.20) for y in np.arange(-0.2, 0.62, 0.02)])
+  assert room.kept(0.0, 0.0) is None and room.kept(0.24, 0.0) is None
 
 
 def test_a_save_carries_no_word_of_which_the_lidars_number_would_have_read(bare):

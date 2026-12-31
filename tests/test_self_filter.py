@@ -549,7 +549,8 @@ def test_with_no_lidar_no_carried_piece_stands_at_the_robots_own_heads_height(ca
   look's bow is cut. At the carry pose a candle's own top reads 1.03 m up,
   and lies within the memories' radius, so it is out of them; what lies past
   it -- a plate's rim, 0.84 m up, a fork's head -- is kept, and lies under
-  that number. So a robot never stops for what it carries."""
+  that number. So a robot with its hand at the carry pose never stops for what
+  it carries (a plate held higher, as just lifted off a counter, can read)."""
   tops = {}
   for what, drawing, side, grip, fingers, jaws, *_ in (*CARRIED, CANDLE):
     body, _, _ = carry(side, grip, fingers, jaws, drawing)

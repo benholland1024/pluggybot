@@ -628,8 +628,8 @@ class _Room:
     #: laid out once a scan
     self.scan_t, self.went_at = None, 0.0
     self._wall_t, self._wall_pts = None, None
-    #: ...with no LIDAR, those of them at `OVER_Z` and up, and whether what they
-    #: alone would have said is written down (`_as_before`)
+    #: ...with no LIDAR, those of them at `OVER_Z` and up, and whether a stop
+    #: they alone would not have made is written down (`_head_stops`)
     self._tall_pts, self._noted = None, False
     # ...and a scan where it stands as it sets off, where the step has taken
     # none: standing still, the LIDAR takes none of its own, and a walk's
@@ -666,7 +666,7 @@ class _Room:
       # ...with no LIDAR what its D435 saw reach `OVER_SEEN_Z` (#837)
       by = "wall" if self.mi.sensors == "lidar" or self.mi.net else "head"
       if by == "head":
-        self._as_before(stops, now, then, went - self.went_at, carry)
+        stops, now = self._head_stops(stops, now, then, went - self.went_at, carry)
       if stops:
         return {"by": by, "m": round(now, 3), "keepM": STEP_WALL_M, "room": self}
     now, then = _ahead_of(self._low(), self.ux, self.uy, 0.0, carry)
@@ -679,28 +679,30 @@ class _Room:
       return {"by": "low", "m": round(now, 3), "keepM": STEP_LOW_M, "room": self}
     return None
 
-  def _as_before(self, stops: bool, now: float, then: float, at: float, carry: float) -> None:
-    """For a flight's row alone (`Body.head_kept`): where what its D435 saw at
-    `OVER_Z` and up, the LIDAR's number, would have answered otherwise than
-    `stops`, that written down, once a walk. ⚠ Read where its walk begins (what
-    it began from is that number's own) and then only where the two can differ:
-    the nearest of all it counts within `STEP_WALL_M` of where its carry takes
-    it (`then`)."""
-    if self._noted:
-      return
+  def _head_stops(self, stops: bool, now: float, then: float, at: float, carry: float) -> tuple[bool, float]:
+    """With no LIDAR, whether it stops for what its D435 saw at its head's
+    height, and how near that stands, m: by all of that (`stops`, at `now`), or
+    by what of it reaches `OVER_Z`, the LIDAR's number, from a start of its own.
+    ⚠ One start for both let a walk begun 0.20 m beside a board go that near
+    the wall it led to, a hand on the wall at 24 N. ⚠ That start is read where
+    the walk begins, the rest only where a stop can be: the nearest of all it
+    counts within `STEP_WALL_M` of where its carry takes it (`then`). A stop
+    the LIDAR's number would not have made is written down for the flight's
+    row, once a walk (`Body.head_kept`)."""
     if self._tall_pts is None:
       self._tall_pts = self._wall_pts[self.mi.tall_seen()]
     tall = self._tall_pts
     if len(tall) and "tall" not in self.began:
       self.began["tall"] = _ahead_of(tall, self.ux, self.uy, at, carry)[0]
     if then >= STEP_WALL_M:
-      return
+      return stops, now
     was, to = _ahead_of(tall, self.ux, self.uy, at, carry)
-    if (len(tall) > 0 and self._nearer("tall", was, to, STEP_WALL_M)) != stops:
+    higher = len(tall) > 0 and self._nearer("tall", was, to, STEP_WALL_M)
+    if stops and not higher and not self._noted:
       self._noted = True
-      self.mi.head_kept.append({"t": round(float(self.mi.data.time), 2),
-                                "act": "stopped" if stops else "let on", "m": round(now, 3),
+      self.mi.head_kept.append({"t": round(float(self.mi.data.time), 2), "act": "stopped", "m": round(now, 3),
                                 "without": round(was, 3) if was < math.inf else None})
+    return stops or higher, now if stops else was
 
   @property
   def remembered(self) -> bool:

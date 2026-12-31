@@ -17628,10 +17628,16 @@ head into a top board still can (one of 140 shelf jobs fell so). ⚠ What the
 camera saw counts for `KNEE_S` (60 s), as it did; after that only the knees' rule
 holds. A flight's row says each walk and bow the number answered otherwise than
 `OVER_Z` would have, and what `OVER_Z` would have said (`headKept`,
-`Body.head_kept`); a row without it is the flight as it was. One such answer is
-the other way round, "let on": a walk along a board nearer than `STEP_WALL_M`
-toward a wall goes as near the wall as it began to the board, as any thing begun
-nearer lets it (`_nearer`).
+`Body.head_kept`); a row without it is the flight as it was. ⚠ What reaches
+`OVER_Z` is judged from a start of its own as well (`_head_stops`): a walk goes as
+near a thing as it began (`_nearer`), and with one start for all of it a sidestep
+begun 0.20 m beside a board went on to 0.24 m from the wall behind, a hand on the
+wall at 24 N; by `OVER_Z` alone it stopped at 0.32. ⚠ Each step measures from where
+it began, so short ones creep on, to 0.18-0.22 m from a board's edge, the upright
+head 0.12 m clear of it. ⚠ The number counts what the head would clear, too: beside
+a counter's edge with a candle on it (its top 1.00 m) a step ahead ends at 0.27-0.29 m
+for 0.22. And a plate just lifted off a counter, its rim at 1.00-1.06 m, reads as a
+thing there and can cut a look's bow (posed, no flight has shown it).
 
 **What is true now:** "lidar" is today's stack line for line (every change
 sits behind `sensors == "cameras"`; the determinism spike's trajectory hash is

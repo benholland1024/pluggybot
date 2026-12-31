@@ -1045,8 +1045,8 @@ class Body(abc.ABC):
     """With no LIDAR, each walk of a step and each look's bow that what its
     depth camera saw from `humanoid.mission.OVER_SEEN_Z` (0.93 m) up answered
     otherwise than what it saw from `OVER_Z` (1.05) would have (#837): `t`;
-    `act`, "stopped" (a walk the higher number lets on), "let on" (one it would
-    have stopped, begun nearer a lower thing) or "bow" (one it leaves deeper);
+    `act`, "stopped" (a walk the higher number lets on) or "bow" (one it leaves
+    deeper);
     `m`, how near what it kept off stood; and `without`, by the higher number,
     how near a walk's own did (None: nothing), or the bow, rad, beside the one
     taken (`bow`). For a flight's row (`headKept`): one with none is the flight

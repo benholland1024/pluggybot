@@ -804,8 +804,10 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   1.35, is in no picture, and with nothing kept off it the head bowed into it
   and the robot fell, 12 of 12 starts (`TOPS` in `tests/test_step_look.py`,
   which also asks that whatever hangs over the camera stands over something
-  seen that high; SimNotes, "The switch"). It holds no hand's posture. A row
-  says where it acted (`headKept`, `Body.head_kept`). A step's
+  seen that high; SimNotes, "The switch"). It holds no hand's posture. ⚠ What
+  reaches `OVER_Z` is judged from its own start as well (`_Room._head_stops`):
+  by one start for both, a step begun beside a board went as near the wall
+  beyond it. A row says where it acted (`headKept`, `Body.head_kept`). A step's
   record says `pressed: "unjudged"` and carries no `mdx`/`mdy`; a hand's first
   look and the step's stop for the other robot read the D435's newest frame
   (`_camera_sighted`). ⚠ The charge's seat step aims at the seat window's
