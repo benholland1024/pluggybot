@@ -426,6 +426,15 @@ def toes_stopped(stops) -> dict:
                           for s in stops]} if stops else {}
 
 
+def rises_stopped(stops) -> dict:
+  """What a row says of `Body.rise_stops`: `risesStopped`, each rise given up
+  as [sim s, side, "carry" or "pull", whether that hand was on its way back in,
+  the body's room to the edge of its soles the hand was out past, m, the
+  posture held there] -- and nothing at all where there was none."""
+  return {"risesStopped": [[s["t"], s["side"], s["move"], s["inward"], s["room"], s["at"]]
+                           for s in stops]} if stops else {}
+
+
 def face_carried(turns) -> dict:
   """What a row says of `Body.face_turns`: `faceCarried`, how many turns a
   procedure's `face` made, the furthest one of them was carried, m, and the
@@ -440,6 +449,13 @@ def face_carried(turns) -> dict:
   stopped = [[t["t"], e["by"], e["s"], round(e["m"], 4), e["hand"], e["joint"], round(e["rad"], 4)]
              for t in turns if (e := t["ended"]) is not None]
   return {**out, "faceStopped": stopped} if stopped else out
+
+
+def solved_again(runs) -> dict:
+  """What a row says of `Body.solves_again`: `solvesAgain`, its runs as they
+  are -- and nothing at all where there was none, an arm's loop that did as
+  it did before the rule (its first `t` is where a flight parts from there)."""
+  return {"solvesAgain": [dict(r) for r in runs]} if runs else {}
 
 
 def own_word(said) -> dict:
@@ -535,6 +551,7 @@ def attempt_in(world: World, skill, n: int = 1, *, budget_s: float | None = None
                 "metrics": verdict.public_metrics()},
     "secret": {k: verdict.metrics.get(k) for k in verdict.secret},
     "wallS": round(time.time() - wall, 1),
+    **({"homesTurned": body.homes_turned} if body.homes_turned else {}),
     "run": {k: info[k] for k in ("commit", "dirty", "seed") if k in info} | {
       "budgetS": budget_s, "holdS": hold_s} | (
       {} if world.noise is None else {"noise": world.noise}),

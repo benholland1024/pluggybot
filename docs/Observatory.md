@@ -10,6 +10,100 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
+### A body coming up under an empty hand stops short of its toes (`loop-1228-arm`) — opens when this PR is deployed
+
+**What the robots read** does not move: no prompt, hello, verdict or sentence
+changes (the prompt stays `58cb0ab4…`).
+
+**The change** (`reach.RISE_ROOM_M`, `Reach._stop_rise`; SimNotes, "A rise that
+stops short of the toes"). A procedure moves an empty hand that is far out, back
+from a shelf or down to a thing it will take, and the move asks the body up out
+of its bow while the hand waits. Where the robot's own room to its toes reads
+under 8 cm for 0.1 s as it comes up, the rise now ends there and the hand goes
+on from that posture. Risen on, the robot went over its toes 2 s after the ask.
+A body that gives its bow up for a load its hand came down on still comes up
+until the hand reads light.
+
+**How it is read**: in the `fall` rows of `move_hand` and `pull` with the hand
+empty, above all as a hand comes back from a put-down or goes down to a take. On
+a development tree, with the arm solved again off its stop (the period below),
+28 of 36 such flights fell without it and 0 of 35 with it, and 23 other set-outs
+passed 157 of 207 for 151. It acts seldom, once in a quarter of those flights.
+A body it stopped stays bowed until its next posture is asked. Nothing in the
+log or in the rows of the served world says where it acted (only a flown job's
+row does, `risesStopped`). The geometry and the maps do not move.
+
+### A hand goes home by the way that is clear as its body stands up beside it (`loop-1228-arm`) — opens when this PR is deployed
+
+**What the robots read** does not move: no prompt, hello, verdict or sentence
+changes (the prompt stays `58cb0ab4…`, 78,414 characters).
+
+**The change** (`Reach._turning_home`; SimNotes, "A way home judged on the
+posture going home beside it"). An arm's way home, straight or out to its side,
+was chosen on the body as it stood, though its waist turns home and its trunk
+comes up as the arm sets off. Beside the table with the waist turned, the open
+jaw could drag the plate it had just set down. Bowed at a low shelf, an arm sent
+out to its side could be caught under a cart's top by the trunk coming up, and
+the robot fell. Both ways are now judged on the body as it goes to the stand.
+Straight may dip 7 cm in front of the robot before the side way is taken where
+the trunk comes up beside it from a posture of a plan's (8 cm down or bowed 0.15
+rad at the least), and 1 cm otherwise. With the other robot in sight, the way
+chosen so is taken only where it keeps clear of that robot; otherwise the arm
+goes, or waits, as it did before. A hand that a touch stopped is never sent
+straight by this: a reach that a push stopped, a hand caught on its way out, a
+carry that read a load, a way home that something held. What stopped it is by it
+still, and the arm goes the way it went before.
+
+**How it is read**: the waist's part in `clear_table`'s verdicts above all, for
+that is where it acted most: on a development tree the LIDAR robot cleared 83 of
+100 tables with it and 71 without, and one way home in each of 32 flights went
+another way. Fewer plates dropped, or stacked too far apart, are the rule at
+work. A way home out to its side walks the arm for about 4 s, a straight one for
+about 2 s; in 30 of those 32 flights, where it can be read, the `withdraw` took
+4.5 s, and 5.4 s in the same flight without the rule (medians). It also turns a
+way from the side to straight. That was seen in the cube job (`place_cube`): 7
+ways in 6 of 95 flights, one job won and one lost, so that job is read by itself
+too. There the `withdraw` took 2.3 s, and 4.3 s without the rule (medians). The
+trunk's part is read in the `fall` rows of a `withdraw` begun bowed or crouched.
+At one shelf on a development tree 8 of 9 flights fell there with the waist's
+part alone, and none of 9 with this one. At four other shelves no flight of 54
+fell with either, and the same 29 passed. The door job (`open_door`) is read by
+itself as well: as first built the rule lost 5 of 182 door checks on a
+development tree, the arm sent straight down onto the door's top edge and held
+there. With touches kept out of it those five open again. A `withdraw` at a door
+that says something holds its arm should be no more common than before. Nothing
+in the log or in the rows of the served world says which way an arm went. The
+geometry and the maps do not move, and a way home costs about 0.2 s more of
+computing once, as the arm sets off.
+
+### An arm on its stop is solved again with the stopped joint left out (`loop-1228-solve`) — opens when this PR is deployed
+
+**What the robots read** keeps its words: no prompt or hello changes (the prompt
+stays `58cb0ab4…`). Which of the existing sentences a hand's move ends in can
+change: fewer "your left hand could reach no further that way from any posture
+you hold", more moves that arrive, and more "your left hand stopped … cm short
+of it".
+
+**The change** (the fault of #820; `SelfModel.follow`, `Reach._follow`;
+SimNotes, "A joint on its stop, left out of the arm's solve"). A hand that is
+out was sent the wrong way wherever a joint of its arm stood on its stop: asked
+2 cm to the side, one went 8 and threw the cup it held. The arm is now solved
+again with the stopped joint left out, no joint turned more than 0.05 rad by it
+(0.09 where it began past its stop's margin), and it stays as it is where that
+brings the hand no nearer. The planner's solves are as they were: the same arm
+asked for the same place takes the same posture, or is refused, as before.
+
+**How it is read**: a thing that comes down out of a hand, or from between open
+jaws, during a `move_hand`, a `pull` or a `reach` that waits for its body should
+become rarer. ⚠ Count the endings of a move together (arrived, could reach no
+further, stopped short): a move that ended "could reach no further" on a false
+miss after 0.15 s now arrives, or ends "stopped short" after 1 s, so either
+sentence's count alone moves with no hand doing better or worse. A hand that a
+push stopped is held where it is more often (#750). The live words do not say
+where the rule acted (only a flown job's row does, `solvesAgain`). The geometry
+and the maps do not move; the solver's extra time is small here (20 us a solve
+where nothing is done again) and not timed on the box.
+
 ### A turn on the spot that is carried away ends (`loop-1228-turn-carried`) — opens when this PR is deployed
 
 **What the robots read** keeps its words: no prompt or hello changes (the prompt

@@ -1009,6 +1009,27 @@ class Body(abc.ABC):
   #: was out past, m, out: how far out the hand was, m}. Evidence for the
   #: instruments' rows alone (`attempts.toes_stopped`).
   toe_stops: list
+  #: Every rise its body gave up under a move of an empty hand, its room to its
+  #: toes run short (`humanoid.reach.RISE_ROOM_M`), in the order they came: each
+  #: {t, side, move: "carry" or "pull", inward: whether the hand was on its way
+  #: back in, room: read as it was given up, m, at: the posture held there}.
+  #: Evidence for the instruments' rows alone (`attempts.rises_stopped`).
+  rise_stops: list
+  #: Every run of ticks the solve of an arm that is out was made again in, the
+  #: joints on their stops left out (`humanoid.reach.Reach._follow`), in the
+  #: order they came: each {t, to: when it began and its last, s, side, phase:
+  #: the hand's, n: how many solves, kept: in how many the arm was left as it
+  #: was}. Evidence for the instruments' rows alone (`attempts.solved_again`).
+  solves_again: list
+  #: The ways home its arms went that were judged on the posture going home
+  #: beside them (`humanoid.reach.Reach.homes_turned`), {} where none was, a
+  #: question never counted: `read`, how many; `changed`, how many went another
+  #: way than judged on the body held still; and `ways`, each the body going
+  #: home picked otherwise, `by` saying whose way it went: "turning", or the
+  #: held body's, "held" where another robot stood in that pick, "touched" where
+  #: that pick was straight and a touch had ended the hand's last move, or
+  #: something had held its way home. A record, for rows (`homesTurned`).
+  homes_turned: dict
   #: Every turn of a procedure's `face`, in the order they came: each {t, m:
   #: the furthest its pelvis was from where the turn began, by its belief,
   #: rad: the most a joint of its arms grew further off its command since the
@@ -1132,6 +1153,12 @@ class StubBody(Body):
   trunk_waits = ()
   #: (nor a hand to stop)
   toe_stops = ()
+  #: (nor a rise)
+  rise_stops = ()
+  #: (nor an arm to solve again)
+  solves_again = ()
+  #: (nor a way home)
+  homes_turned = property(lambda self: {})
   #: (nor carried anywhere as it turns)
   face_turns = ()
   stuck_after_s = 2.0

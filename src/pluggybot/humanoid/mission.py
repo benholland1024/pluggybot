@@ -601,6 +601,12 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: ...and every move of an empty hand it ended with the body on its toes
     #: (`Reach._toes_ended`), kept so too: `Body.toe_stops`.
     self.toe_stops: list[dict] = []
+    #: ...and every rise it gave up under one for want of room to its toes
+    #: (`Reach._stop_rise`), kept so too: `Body.rise_stops`.
+    self.rise_stops: list[dict] = []
+    #: ...and every run of ticks it solved an arm again in (`Reach._follow`),
+    #: kept so too: `Body.solves_again`.
+    self.solves_again: list[dict] = []
     #: ...and every turn of a procedure's `face` (`verb_face_routine`), kept so
     #: too: `Body.face_turns`.
     self.face_turns: list[dict] = []
@@ -827,11 +833,15 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     """A fresh reach's draw-in (#798, `Reach._draw_in`): its way kept off
     another robot ONE look sees as it is judged (#678: `look_round`,
     `keep_out` -- alone, no look at all), and each told to `draw_ins`, as each wait for a
-    trunk held down is to `trunk_waits` and each move ended on its toes to `toe_stops`."""
+    trunk held down is to `trunk_waits`, each move ended on its toes to `toe_stops`,
+    each rise given up before them to `rise_stops` and each run of ticks an arm was
+    solved again in to `solves_again`."""
     self.reach.others_look = lambda: self.keep_out(self.look_round())
     self.reach.on_draw = self.draw_ins.append
     self.reach.on_trunk_held = self.trunk_waits.append
     self.reach.on_toe_stop = self.toe_stops.append
+    self.reach.on_rise_stop = self.rise_stops.append
+    self.reach.on_solve_again = self.solves_again.append
 
   def _stood_up(self) -> None:
     """Stood again: the legs back to the standing policy at the stand, the
@@ -846,8 +856,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     self.stand.last_action[:] = 0.0
     self.stand.posture[:] = 0.0
     self.stand.ask(0.0, 0.0)
-    grippers = self.reach.grippers
+    grippers, turned = self.reach.grippers, self.reach.homes_turned
     self.reach = Reach(self.model, self.data, self.stand, prefix=self.handle.prefix, key=key)
+    self.reach.homes_turned = turned
     self.reach.trunk_view = self.trunk_seen
     self._wire_draw()
     self.reach.grippers.update(grippers)
@@ -1302,7 +1313,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     self.walker = WalkDriver(model, data, walk, prefix=handle.prefix, key=key,
                              trunk=self.stand.trunk, joints=self.stand.joints,
                              scan=None if self.head is None else self.head.scan)
+    was = getattr(self, "reach", None)
     self.reach = Reach(model, data, self.stand, prefix=handle.prefix, key=key)
+    if was is not None:
+      self.reach.homes_turned = was.homes_turned
     # ...a procedure's posture judges its trunk against what it saw (#763)
     self.reach.trunk_view = self.trunk_seen
     self._wire_draw()

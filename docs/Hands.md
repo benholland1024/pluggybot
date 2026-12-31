@@ -543,7 +543,10 @@ there (§4's "A tag watched while the robot moves").
   every room -- held, a crouch's side way met an opened door and a turn held
   to the end swung the hanging arm into a table's leg; standing up, a bow's
   straight way met a counter's top (SimNotes, "The way home flown in the
-  posture it was judged in"). A way out stops where what its arm reads
+  posture it was judged in"). The way itself is judged on the body as it goes
+  to the stand beside the arm (SimNotes, "A way home judged on the posture going
+  home beside it"). A
+  way out stops where what its arm reads
   would tip the body toward the hand past 20 N m (#708: a jaw caught on a
   chest's bracket as the way drew it back, the arm dragging the robot over
   its toes) -- while the body still takes its posture, once that has lasted
