@@ -445,9 +445,11 @@ JUDGE_KEPT = 36_000
 WALLS_TOLD_RAD = math.radians(1.0)
 #: What its gyro ran on by, taken back by a look as it stands
 #: (`HumanoidMission._ran_on`), is no correction up to this at once, rad: past
-#: it, 10 s and more with no wall in view, what its near memories laid
-#: meanwhile may lie too far round to be kept.
-RAN_ON_MAX_RAD = math.radians(1.0)
+#: it, 5 s and more with no wall in view, what its near memories laid
+#: meanwhile may lie too far round to be kept. ⚠ And a turn taken back moves
+#: the command of a hand on its way in ONE TICK (`humanoid.body._Move.carry`):
+#: 4.1 mm at this, 8.2 at a degree, 0.6 its ramp's own.
+RAN_ON_MAX_RAD = math.radians(0.5)
 #: What a flight's row says of it (`HumanoidMission.taken_back`), at first.
 NOTHING_TAKEN = {"turns": 0, "rad": 0.0, "mostRad": 0.0, "corrected": 0}
 
@@ -3453,9 +3455,12 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       return
     hold.next_t = float(self._frame_t) + facehold.LOOK_S
     points = _held_out(self._frame.points, self._held_drop(HELD_LOW_M))
-    if self._frame_t != self._frame_used_t:
-      self._walls_turn(points, stands=True)
-    found = walls.runs(self._faces(points))
+    # ...its walls' look first, whose runs it reads too; none on a frame a
+    # booked look has read
+    found = (walls.runs(self._faces(points)) if self._frame_t == self._frame_used_t
+             else self._walls_turn(points, stands=True).runs)
+    # ⚠ ...and the pose as the walls left it: the heading before their turn,
+    # given back here, is counted as a correction
     x, y, th = self.pose
     dx, dy = hold.see([r for r in found if walls.judge(r, None) == "wall"], (x, y, th),
                       th - float(self.odo.corrected[2]))
@@ -3467,9 +3472,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
   def _no_jump(self, dx: float, dy: float) -> None:
     """The hold's move of the belief, (dx, dy), as no jump of it: what it
     keeps of what it saw was laid before its feet crept, and is right again
-    where the move puts the belief. Its near memories and the other robots'
-    tracks forget on the SUM of `odo.corrected` since they last read it
-    (`KNEE_JUMP_M`, `peers.BELIEF_JUMP_M`), and a hand's pulls read none of
+    where the move puts the belief, toward the faces it is held by (a creep
+    along one seen alone nothing reads). Its near memories and the other
+    robots' tracks forget on the SUM of `odo.corrected` since they last read
+    it (`KNEE_JUMP_M`, `peers.BELIEF_JUMP_M`), and a hand's pulls read none of
     them: past 10 cm in one stand its trunk was judged against nothing for
     two minutes (#763). So what each last read moves too, and a jump from
     elsewhere is as far off as it was. ⚠ Never the move left out of
@@ -3525,8 +3531,12 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     axis = None if self.walls.unit_bias is None else self._eye_axis()[1]
     ran_on = self._ran_on() if stands else 0.0
     plug = self.plugged_in()
+    # ...half a metre is a wall only as it stands: in the step back that pulls
+    # its plug out, one 1.1 deg askew left the belief 1.2 deg off, and the
+    # whole wall was refused for three seconds
+    stood = float(self._frame_t) - self.last_motion_t >= facehold.STOOD_S
     seen = self.walls.see(self._faces(points, axis), th, float(self._frame_t), (x, y), doubting=not stands,
-                          least=walls.PLUGGED_RUN_M if plug else walls.RUN_MIN_M,
+                          least=walls.PLUGGED_RUN_M if plug and stood else walls.RUN_MIN_M,
                           held=self.odo.hold.still and not plug)
     if seen.turn and abs(seen.turn) <= ran_on:
       self.odo.take_back(seen.turn)

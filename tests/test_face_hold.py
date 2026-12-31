@@ -287,6 +287,7 @@ def test_what_it_saw_before_its_feet_slid_it_knows_through_every_move_of_the_hol
   its trunk was judged against nothing (#763), by points that lie where the
   belief is now right."""
   aslant, t = dict(heading=math.radians(45.0)), 10.0 + H.FIRST_LOOKS
+  stood.mi.odo.corrected[:] = (0.4, -0.3, 0.5)          # ...what corrections had moved it by before the stand
   for k in range(H.FIRST_LOOKS):
     stood.look(10.0 + k, **aslant)
   mi, knows = stood.mi, _saw(stood)
