@@ -18672,10 +18672,12 @@ of the 15 flights by the heading alone. The step back each program ends with
 then had no floor it had seen, and was refused.
 
 **The rule.** Once a second while it stands, at the place hold's look
-(`HumanoidMission._hold_step`), the walls of the newest level frame turn the
+(`HumanoidMission._hold_step`), the walls of the newest frame turn the
 heading, as a booked look's do; a frame a booked look took is not read twice.
-It asks for no frame and draws no noise. Two things differ from a booked
-look:
+It asks for no frame and draws no noise. A booked look reads level frames
+alone; these are read bowed too, levelled by the IMU, and are as right there
+(216 looks at 2 to 46 deg took a wall, the heading at most 0.5 deg off after
+one, as after the 2,042 level ones). Two things differ from a booked look:
 
 - **A small turn is a drift taken back, and no correction** (`_ran_on`,
   `StanceOdometry.take_back`). Small is what the gyro's offset can have run up

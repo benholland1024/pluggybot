@@ -215,17 +215,17 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   heading and never its place (`facehold.py`'s, below). Under the LIDAR
   `HumanoidMission.walls` is None and nothing of it runs.
 - ⚠ **And once a second as it stands, a hand at work or not** (D50, lane D;
-  `_hold_step`, `stands=True`; SimNotes, "The heading held while it stands"),
-  on the frame the place hold reads, never one a booked look took: without it
-  the gyro's offset ran a working stand 12 deg off. ⚠ A turn the offset
-  explains (`_ran_on`: `imu.BIAS_MAX` times the time since the heading was put
-  right, `WallHeading.right_t`, or a step was asked, `RAN_ON_MAX_RAD` 1 deg at
-  most) is a DRIFT TAKEN BACK (`odo.take_back`, into `odo.offset`), never a
-  correction: ⚠ what is counted in `odo.corrected` is summed by every near
-  memory, which empties at 3 deg of it in small turns as in one. A larger one
-  is a correction, counted. ⚠ Such a look opens no doubt (`see(doubting=)`: a
-  door's leaf stood before for three seconds would turn the belief), and with
-  no wall in view nothing moves: no drift is guessed.
+  `_hold_step`, `stands=True`; SimNotes, "The heading held while it stands"), on
+  the frame the place hold reads, bowed or level, never one a booked look took:
+  without it the gyro's offset ran a working stand 12 deg off. ⚠ A turn the
+  offset explains (`_ran_on`: `imu.BIAS_MAX` times the time since the heading
+  was put right, `WallHeading.right_t`, or a step was asked, `RAN_ON_MAX_RAD` 1
+  deg at most) is a DRIFT TAKEN BACK (`odo.take_back`, into `odo.offset`), never
+  a correction: ⚠ what is counted in `odo.corrected` is summed by every near
+  memory, which empties at 3 deg of it in small turns as in one. A larger one is
+  a correction, counted. ⚠ Such a look opens no doubt (`see(doubting=)`: a
+  door's leaf stood before for three seconds would turn the belief), and with no
+  wall in view nothing moves: no drift is guessed.
 - ⚠ **With its plug in, and only then, a run of `PLUGGED_RUN_M` (0.5 m) is a
   wall** (D50; `see(least=)`): the balancer creeps the body round until no
   longer one is in view, the heading hold takes the creep for its gyro's
