@@ -278,7 +278,7 @@ def test_only_a_world_with_a_checkout_reads_the_register(monkeypatch):
 
 def test_the_mat_s_face_up_tag_is_no_place_a_find_may_name():
   """The mat's tag lies face-up on the counter and is put away between jobs:
-  the facing a look records off a face-up tag is noise (`see_places`), so a
+  no look settles which way a face-up tag faces (`perception.plumb`), so a
   `find` may not name it -- `spot` reads it where it lies (#764's review)."""
   from pluggybot.lifecycle import HUMANOID_HOME, world_facts
   from pluggybot.procedure import steps as st

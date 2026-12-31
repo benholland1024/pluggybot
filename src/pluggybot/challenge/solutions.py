@@ -176,7 +176,8 @@ CHEST = _hands_job("lid", "chest")
 #: served as `TABLE_LAY_STEP` says). What flying took is SimNotes', "The
 #: table set served" and "The lay from the tour":
 #:  - it reads no facing off the find: the card's own rotation, OBLIQUELY
-#:    (40 deg and more off a tag it is within 0.5 deg): from 45
+#:    (40 deg and more off a tag it is within 0.5 deg, but for the odd one
+#:    turned back to front): from 45
 #:    deg south-west of its face -- the card faces south, the directions say
 #:    -- `back` m out on each axis, the stance's line 0.3 m short once
 #:    stepped across, and the turn to face along it asked `WIDER` wider;

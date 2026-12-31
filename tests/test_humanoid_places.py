@@ -152,3 +152,21 @@ def test_the_humanoids_world_finds_what_it_puts_up():
   assert set(storeroom.TAGS.values()) <= set(facts.places)
   assert set(facts.places) == set(world_config(HUMANOID_HOME)["places"])
   assert "find" in facts.verbs and set(axes.FIND_SENSORS) <= set(facts.sensors)
+
+
+def test_a_nearer_look_settles_each_counter_tags_own_turn_off_the_detectors_corners(counter):
+  """What the detector hands on is what the solve wants: from 2.4 m, 25 deg and
+  more off their faces, one look gives each of the row's tags its own turn, no
+  row fitted. With the corners the other way round or as (v, u), or the lens's
+  numbers out of order or half as long, a look settles next to nothing, and the
+  side the tag was seen from stands in for its turn, unsaid."""
+  model, data, body = counter
+  body.start_at(25.6, -1.0, -0.55)
+  body.run(body.hold_routine(0.1))
+  body.places.forget()
+  body.mission.look_for_places()
+  for prop, tag in storeroom.TAGS.items():
+    p = body.places.get(tag)
+    own = None if p is None else p.tag_facing
+    assert own is not None, (prop, p)
+    assert abs(math.remainder(own - math.pi, 2 * math.pi)) < math.radians(2), (prop, own)

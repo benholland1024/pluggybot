@@ -16,15 +16,15 @@ import numpy as np
 
 #: How far a look is doubted: each corner, px, and the robot's level, rad about
 #: each level axis. MEASURED: a plumb tag's corners fit to 0.2 px (median), and
-#: the level a robot believes is 0.8 deg off as it walks (median), 2.4 at
-#: most. ⚠ With the level taken as exact and limits in pixels alone, 8 turns of
+#: the level a robot believes is 0.8 deg off as it walks (median), 2.4 the most
+#: read. ⚠ With the level taken as exact and limits in pixels alone, 8 turns of
 #: 2,711 came out 10-57 deg wrong at a walk's error: tags near the eye's height
 #: seen almost square-on.
 CORNER_PX = 0.3
 LEVEL_RAD = math.radians(1.0)
 #: A turn is taken where its misfit is at most `MISFIT` sigmas squared (a tag
-#: rolled 10 deg on its wall, or face up, is past it), no other turn comes within
-#: `RIVAL` of it, and its own doubt is at most `DOUBT_RAD`.
+#: face up is past it, and one rolled 10 deg on its wall almost always), no other
+#: turn comes within `RIVAL` of it, and its own doubt is at most `DOUBT_RAD`.
 MISFIT = 9.0
 RIVAL = 12.0
 DOUBT_RAD = math.radians(4.0)
