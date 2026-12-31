@@ -236,17 +236,17 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   `handEased`), never to a robot.
 - ⚠ A hand whose last move was a procedure's `pull`, begun closed on something and
   giving across its way (`Reach.gave`: `verb and gripped and give`), goes home
-  elbow first (`_elbow_way`: to `TUCK_ELBOW` where the arm stands, then the side
-  way; "A hand that let go of a lid goes home elbow first"): straight and the side
-  way both begin by carrying the open hand on, and at a shut lid that went
-  through its handle and threw it open (6 of 80 flights, up to 6 rad/s). Its
-  `APPROACH_M` back along its fingers comes first, as ever. ⚠ Not with none of
-  the arm ahead (a drawer pulled close, #560), nor to a carry pose, nor for a
-  plan's question (`_returns`: the reach it asks for takes the mark). ⚠ Never
-  handed to `_turning_home`, which picks between straight and the side way (one it
-  has no name for raises). Another robot by is asked of it first, of the other
-  ways after it. Taken by every other call that sends the arm (`_sent`: what is
-  put down goes home as it did) and as its way home is chosen (`_go_home`); kept
+  elbow first once back `APPROACH_M` along its fingers (`_elbow_way`: to
+  `TUCK_ELBOW` where the arm stands, then the side way; "A hand that let go of a
+  lid goes home elbow first"): by the side alone it went through a shut lid's
+  handle and lifted it (35 of 66 let-gos; 0 of 67 so). ⚠ Not where the body going
+  home beside it leaves straight clear (`_picked_turning`): let go of low, it went
+  under a cart's top. ⚠ Nor with none of the arm ahead (a drawer pulled close,
+  #560), to a carry pose, or for a plan's question (`_returns`). ⚠ Never handed to
+  `_turning_home`, which raises on a way it has no name for. Another robot by is
+  asked of it first, of the other ways after it. The mark is taken by every other
+  call that sends the arm (`_sent`: after a `move_hand` or a `give=0` pull the
+  hand goes home as it did) and as its way home is chosen (`_go_home`); kept
   through its line out and a restart. `hand_eased`'s `elbow` tells each.
 - ⚠ A withdraw is ok once its arm is home (`Reach.home`: the rest commanded and
   read by its drivers), by the way `Reach.way_home` judges on the same model
