@@ -1038,12 +1038,14 @@ class Body(abc.ABC):
   @property
   def low_kept(self) -> list[dict]:
     """With no LIDAR, each time a step's way was asked of its memory of the
-    floor with a cell by it that counted only because its low flag outlived
-    a free word (#837; `humanoid.mission.FloorMemory.outlived`): `t`, how
-    many such `cells`, and how far along its way the step was refused, m
-    (None: let go) -- `without` them, and as it was, `m`. For a flight's row
-    (`lowKept`): one with none is the flight as without the rule. No robot
-    is told it."""
+    floor with a cell by it that counted only by one of that memory's rules
+    for a low thing met again (#837; `humanoid.mission.FloorMemory`): `t`, how
+    many `cells` whose low flag outlived a free word (`outlived`), and how far
+    along its way the step was refused, m (None: let go) -- `without` either
+    rule, and as it was, `m`; and where any counted only by a neighbour's flag
+    (`beside_low`), how many `beside`, and the same `withoutBeside`, that rule
+    alone left out. For a flight's row (`lowKept`): one with none is the
+    flight as without them. No robot is told it."""
     return []
 
   @property

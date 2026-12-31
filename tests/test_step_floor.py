@@ -379,7 +379,11 @@ def test_a_cell_is_known_low_only_where_its_ray_at_head_height_went_on_past_it(c
   low = case in ("room", "nothing")
   assert bool(mem.low[cells].all()) is low and bool(mem.low[cells].any()) is low
   pts = _cell_centres(mem.keys[cells])
-  assert bool(mem.counts(pts, KNEE_S + 140.0, POSE).all()) is low and mem.counts(pts, KNEE_S - 1.0, POSE).all()
+  later = mem.counts(pts, KNEE_S + 140.0, POSE, beside=False)
+  assert bool(later.all()) is bool(later.any()) is low and mem.counts(pts, KNEE_S - 1.0, POSE).all()
+  # ...the lost return's as long as the cells of its top 2.5 cm behind it, over
+  # which the picture did read (`FloorMemory._by_a_low_one`); no other's
+  assert bool(mem.counts(pts, KNEE_S + 140.0, POSE).all()) is (low or case == "dropped")
 
 
 def test_a_ray_goes_on_past_a_cell_by_the_tolerance_and_three_sigmas_of_the_told_noise():

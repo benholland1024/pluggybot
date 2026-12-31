@@ -20208,8 +20208,8 @@ shank came to 3 to 10 cm of it.
 when the frames knew the bin low (150-170 s), 8 cm off when the next met it
 (357 s) and 13 cm off at the step (438 s). The bin's wall then lay on cells never
 known low, met with the head's height over the picture, and the step is refused
-as before: rightly, for what the memory holds there lies 5 cm beside where the
-bin stands. Nor does the rule act where a lost grip has emptied the memory.
+as before (the next section's rule lets it go). Nor does the rule act where a lost
+grip has emptied the memory.
 
 **What it gives up.** ⚠ Something tall put where the low thing stood is taken for
 the low one until the flag's own seven minutes end, where no frame saw the floor
@@ -20244,6 +20244,93 @@ with a cell by it that counted only because its flag outlived a free word: when,
 how many such cells, how far along it would have been refused `without` the
 rule, and what it was told (`m`; null, let go). A row without the field is the
 flight as without the rule.
+
+## A low thing met at its foot alone (issue #837, lane A)
+
+**What happened.** The table-clearing job was tried with its fork taken 2.5 cm
+behind the middle. The forks it used to lose were gone, but the camera robot won
+fewer clears: 73 of 100 where it had won 87. The hand let the fork go 2.5 cm
+nearer the robot, and some 80 s later the step toward the bin was refused by the
+floor's memory ("a step goes only where your depth camera can look first"): in
+22 of the 100, 21 of them lost. With the fork let go where it was before, that
+memory refuses such a step in 3 to 6 clears of 100, nearly all lost too.
+
+**Why.** The floor's memory lets a step pass a thing it met only for a minute,
+or for seven where it knows the thing low (`FLOOR_FREE_S`). A cell is known low
+by a frame that met it and also held the air over it at the robot's head height,
+1.05 m. A picture that holds a low thing's foot need not hold that air: 0.6 m
+ahead it meets a counter's foot 1.07 m to either side and holds the head's
+height 0.5 m to either side. While the hand let go of the fork the trunk stood
+upright and turned 45 deg, level enough for its frames to be kept, and the edge
+of the picture ran through the bin. In one flight (start 50304) a single cell
+refused the step: it was met there at its foot alone 76 s before, and the cell
+2.5 cm on was known low by the same frames. In another (garden 50835) there were
+five such cells, each within 5 cm of one known low. With the fork let go where
+it used to be the trunk ends bowed, and no frame is kept there.
+
+**The rule** (`FloorMemory._by_a_low_one`): a met cell whose minute has run out
+counts still while a cell within `STEP_SEEN_TOL_M` (5 cm) of it holds a low flag
+that counts, met or read free since. One look says where the thing stands, the
+other how high it is; the belief may also have slid by a cell or two between
+them. It counts until that flag's own seven minutes end.
+
+⚠ **Asked, never written.** Written into the cell, the flag would be there for
+the next cell to ask, and a wall beside a bin would be low from end to end. The
+test's counter, met at its foot all along, is low 5 cm past the picture's edge
+and no further, however often it is met again.
+
+⚠ **No cell a tall point was met by.** A point at the head's height or over it
+takes the low flags within 5 cm of ITSELF. A cell 4 cm from it lost its flag so,
+and the next one, 6.5 cm from it, kept its own and would have lent it: a bin
+against a wall would have made the wall's foot low. An older test caught this
+before a flight was read. So the memory also keeps which cells such a point was
+met by (`_tall`), whether or not it had met anything at their foot yet. Those
+borrow no flag until a frame sees past their own head's height, as it does once
+the tall thing has gone. It rides a save (`floorTall`, one key a cell; at most
+918 cells of some 16,000 it held in the recordings below) and goes with all that
+is forgotten; a save without it says nothing tall was met.
+
+**Shown in one held flight.** Start 50304 was held before the fork was let go and
+flown on from there with three slightly different places of the hand. As it was,
+the step was refused 4 times of 4. With the 12 frames of those 2 s not kept it
+went 3 of 3; with the frames kept and the rule in the memory 3 of 3, by the same
+distances. By the truth the pelvis's middle passed the bin at 20.3 to 20.7 cm;
+the steps of the clear as it was before pass it at 18.4 and 18.9.
+
+**Replayed** over ten recorded flights (eight clears, two shelf jobs; 13,310
+frames, 277 questions a step asked). Of 16 refusals 5 are let go: garden 50207
+and pass 50502 toward the bin, and one step of shelf checkout 50302, asked three
+times, toward the stock cart. The other 11 are one flight whose memory a lost
+grip had emptied. No step that goes is refused, none is cut shorter, and no
+answer hung on a tall point's bar. By the truth the pelvis's middle would pass
+the thing at 15.0, 21.4 and 23.0 cm. The steps that go without the rule come as
+near: 33 of 185 under 20 cm, the nearest 14.4.
+
+What truly stands at the cells the rule adds: in the clears the bin, the table's
+legs or a chair at 202 of 207, nothing within 10 cm at 5. Of all of them 45 lay
+within 25 cm of a step's way, every one at a low thing.
+
+⚠ **A shelf reads low to this memory, with the rule or without it.** Its height is
+asked at one point, 1.05 m up, and the shop's shelves have boards at 0.95 and
+1.35 m: that ray goes on between them to the shelf's back. In shelf checkout 50302
+39,725 of the 40,230 cells its own flags counted lay under the top board, and the
+rule added 888 more beside them, none by a step's way. The pelvis is kept 0.20 m
+off such a shelf, not 0.30.
+
+**What it gives up.** ⚠ Something tall that no frame saw at its head's height,
+standing within 5 cm of a thing known low, is now passed like the low thing: the
+pelvis's middle stays 0.20 m off it where a wall is given 0.30, and that does not
+clear the arms ("A low thing read free beside itself" has a flown case: the upper
+arm pressed a tall box with 176 N, no fall). Before, the step was refused once
+the minute was over. Nothing in the house that moves reaches 1.05 m (the highest
+is the door's leaf, 1.02 m) and the other robot is kept off by its own disc; a
+person or a door in a real house would.
+
+**On the row** (`lowKept`): where a cell by the step's way counted only by a
+neighbour's flag, `beside` says how many, and `withoutBeside` how far along the
+step would have been refused without this rule alone. A step let go (`m` null)
+with a refusal there owed it to this rule; one with null there, to the flag that
+outlived a free word.
 
 ## The checks walk in (issue #837, lane A, A83-A88)
 
