@@ -11,6 +11,7 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
+from scipy import ndimage
 
 from pluggybot import navigator as nav
 from pluggybot import tick
@@ -176,12 +177,28 @@ def test_nothing_is_paid_past_a_wall_seen_to_its_end_nor_in_a_doorway():
   assert _tolled(_wall_grid((3.0, 5.0), (6.8, 7.9))) == [*range(20, 30), *range(50, 68), 79]
 
 
-@pytest.mark.parametrize("thick", [2, 4])
-def test_a_straight_crossing_costs_the_toll_once_however_thick_the_wall_reads(thick):
-  tolls = op.end_tolls(_wall_grid((3.0, 5.0), thick=thick), 0.1)
+@pytest.mark.parametrize("wide", [2, 4, 6])
+def test_a_straight_crossing_costs_the_toll_once_however_thick_the_wall_reads(wide):
+  """...the widest one seen from both its sides, its middle never."""
+  g = _wall_grid((3.0, 5.0), thick=wide)
+  g[:, 82:wide + 78] = UNSEEN
+  tolls = op.end_tolls(g, 0.1)
   floor = np.ones_like(tolls)
   way = [(ix, 55) for ix in range(30, 50)]
   assert op.way_cost(floor + tolls, way, 0.1) - op.way_cost(floor, way, 0.1) == pytest.approx(op.END_TOLL_M)
+
+
+def test_no_diagonal_step_slips_past_a_wall_read_askew():
+  """A wall a hair off the map's lines reads as two, each with its own end. ⚠
+  Laid in the first of them, the tolled cells changed over at the end of that
+  one's reach, and a diagonal step went between two of them for nothing (16 of 29
+  crossings on paper): the one seen furthest carries them all."""
+  g = _wall_grid((3.0, 4.6))
+  g[80:100, 82:84] = WALL                               # its other half, 4 m to 5 m
+  tolls = op.end_tolls(g, 0.1)
+  ways, _ = ndimage.label(~(op.coarsen(g > 0) | (tolls > 0))[30:60], structure=np.ones((3, 3)))
+  assert ways[0, 0] != ways[0, -1]
+  assert np.allclose(tolls[50:60].sum(axis=1), op.END_TOLL_M / 0.1), "and it is paid once"
 
 
 def test_a_plan_that_pays_a_toll_is_searched_no_further_than_one_that_does_not(monkeypatch):

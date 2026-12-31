@@ -114,14 +114,17 @@ def second_costs(logodds: np.ndarray, lone: np.ndarray, inflation_cells: int,
   return cost
 
 
+_FAR = np.int16(9999)   # no such column: past any lattice's last
+
+
 def _last(mask: np.ndarray, at: np.ndarray) -> np.ndarray:
   """Per cell, the nearest column of `mask` at or before it along its row."""
-  return np.maximum.accumulate(np.where(mask, at, np.int16(-9999)), axis=1)
+  return np.maximum.accumulate(np.where(mask, at, -_FAR), axis=1)
 
 
 def _next(mask: np.ndarray, at: np.ndarray) -> np.ndarray:
   """...and at or after it."""
-  return np.minimum.accumulate(np.where(mask, at, np.int16(9999))[:, ::-1], axis=1)[:, ::-1]
+  return np.minimum.accumulate(np.where(mask, at, _FAR)[:, ::-1], axis=1)[:, ::-1]
 
 
 def _askew(mask: np.ndarray) -> np.ndarray:
@@ -140,11 +143,16 @@ def _past_ends(wall: np.ndarray, seen: np.ndarray, reach: int, run: int, door: i
   line |= _next(line, at) - _last(line, at) - 1 <= hole
   walls = wall & (_next(~line, at) - _last(~line, at) - 1 >= run)
   before, after = _last(walls, at), _next(walls, at)
-  past = (((before == _last(seen, at)) & (at - before <= reach))       # nothing seen since the wall
-          | ((after == _next(seen, at)) & (after - at <= reach)))
+  off = np.minimum(np.where(before == _last(seen, at), at - before, _FAR),
+                   np.where(after == _next(seen, at), after - at, _FAR))   # nothing seen since the wall
   beside = _askew(walls)
-  past &= ~seen & (_next(beside, at) - _last(beside, at) - 1 > door)
-  past[1:] &= ~past[:-1].copy()         # one cell across, however thick the wall reads
+  off[seen | (off > reach) | (_next(beside, at) - _last(beside, at) - 1 <= door)] = _FAR
+  past = off < _FAR
+  # One cell across, however thick the wall reads, in the row it was seen furthest
+  # in: laid in the first of its rows, a diagonal step slips by where that one ends.
+  for rows in (1, 2):
+    past[rows:] &= off[rows:] < off[:-rows]
+    past[:-rows] &= off[:-rows] <= off[rows:]
   return past
 
 
