@@ -146,18 +146,18 @@ def _tolled(g):
   return sorted(int(y) for y in ys)
 
 
-def test_a_wall_is_paid_for_a_metre_past_each_seen_end_and_no_further():
+def test_a_wall_is_paid_for_past_each_seen_end_and_no_further_than_the_reach():
   """THE RULE (#837): a wall not yet seen is floor to the plan, so the way past
   the seen end of one looked open, and the end moved on ahead of the robot that
   followed it. Its line is dearer for `END_REACH_M` past each end, along the
   map's rows as along its columns; a wall of 0.7 m is none, and one in two
   pieces of 0.5 with a hole no body passes is."""
-  ends = [*range(20, 30), *range(50, 60)]
+  ends = [*range(18, 30), *range(50, 62)]
   g = _wall_grid((3.0, 5.0))
   assert _tolled(g) == ends
   assert (op.end_tolls(g.T, 0.1) == op.end_tolls(g, 0.1).T).all()
   assert _tolled(_wall_grid((3.0, 3.7))) == []
-  assert _tolled(_wall_grid((3.0, 3.5), (3.9, 4.4))) == [*range(20, 30), *range(44, 54)]
+  assert _tolled(_wall_grid((3.0, 3.5), (3.9, 4.4))) == [*range(18, 30), *range(44, 56)]
   assert _tolled(np.full((160, 160), FREE)) == [], "no wall at all"
 
 
@@ -168,13 +168,13 @@ def test_nothing_is_paid_past_a_wall_seen_to_its_end_nor_in_a_doorway():
   post's wall go on through the gate, and a walk went round the building."""
   g = _wall_grid((3.0, 5.0))
   g[100:104, 78:84] = FREE
-  assert _tolled(g) == [*range(20, 30)]
+  assert _tolled(g) == [*range(18, 30)]
   g = _wall_grid((3.0, 5.0), (6.6, 7.9))
-  outer = [*range(20, 30), 79]
+  outer = [*range(18, 30), 79]
   assert _tolled(g) == outer
   g[108:112, 78:84] = FREE
   assert _tolled(g) == outer, "a patch of its floor seen"
-  assert _tolled(_wall_grid((3.0, 5.0), (6.8, 7.9))) == [*range(20, 30), *range(50, 68), 79]
+  assert _tolled(_wall_grid((3.0, 5.0), (6.8, 7.9))) == [*range(18, 30), *range(50, 68), 79]
 
 
 @pytest.mark.parametrize("wide", [2, 4, 6])
@@ -196,9 +196,9 @@ def test_no_diagonal_step_slips_past_a_wall_read_askew():
   g = _wall_grid((3.0, 4.6))
   g[80:100, 82:84] = WALL                               # its other half, 4 m to 5 m
   tolls = op.end_tolls(g, 0.1)
-  ways, _ = ndimage.label(~(op.coarsen(g > 0) | (tolls > 0))[30:60], structure=np.ones((3, 3)))
+  ways, _ = ndimage.label(~(op.coarsen(g > 0) | (tolls > 0))[30:62], structure=np.ones((3, 3)))
   assert ways[0, 0] != ways[0, -1]
-  assert np.allclose(tolls[50:60].sum(axis=1), op.END_TOLL_M / 0.1), "and it is paid once"
+  assert np.allclose(tolls[50:62].sum(axis=1), op.END_TOLL_M / 0.1), "and it is paid once"
 
 
 def test_a_plan_that_pays_a_toll_is_searched_no_further_than_one_that_does_not(monkeypatch):

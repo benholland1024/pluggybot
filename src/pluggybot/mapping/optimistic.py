@@ -56,14 +56,14 @@ STEPS = ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1))
 OLD_WALL_COST, OLD_NEAR_COST = 200.0, 4.0
 #: What a wall's line costs more to cross past its SEEN END (`end_tolls`), in
 #: metres of mapped floor, and how far past it, m (#837; SimNotes, "A wall goes
-#: on past its seen end"). COUNTED on paper, 60 first walks to the storeroom: at
-#: the fence before it the gate is dearer than the way past the end by 1.5 in the
-#: median; 48 walks went round the building with no toll, 3 with this one, and
-#: a toll of 3 turned no more. ⚠ The reach is as short as it is because a
-#: longer one makes any door already seen beat the next door along the same wall:
-#: at 1.5 m 11 of the 60 looked into the lab, a dead end, before the
-#: storeroom's own door, 25 s each, at 4 m every one; at 1 m none.
-END_TOLL_M, END_REACH_M = 2.0, 1.0
+#: on past its seen end"). COUNTED on paper, 180 first walks to the storeroom:
+#: 149 went round the building with no toll, 3 with this one; the gate is dearer
+#: than the way past the fence's end by 1.5 in the median, and a toll of 3
+#: turned no more. ⚠ The reach stands between two harms: at 1 m the way steps
+#: past the priced cells (6 of 180 went round), and a longer one makes any door
+#: already seen beat the next along its wall: into the lab, a dead end, before
+#: the storeroom, 21 to 24 s: 13 of 180 here, 35 at 1.5 m, every one at 4.
+END_TOLL_M, END_REACH_M = 2.0, 1.2
 #: ...for a wall seen straight this far, m; two walls no further apart than a
 #: doorway have an opening between them, never an end; and a gap no body passes
 #: (a 1 m door, less the inflation, is 0.3 m) ends no wall.
