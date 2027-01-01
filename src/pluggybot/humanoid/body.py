@@ -2431,8 +2431,10 @@ class HumanoidBody(Body):
       leaned = not mi.look_folded
       if back_in:
         unseen = None
-      elif leaned and self.charging():
-        # ...never asked of its memory with its plug in (`_past_look`)
+      elif leaned and (self.charging() or not mi.maps()):
+        # ...never asked of its memory with its plug in (`_past_look`), nor
+        # with its trunk pulled over by an arm (`HumanoidMission._hangs`): its
+        # legs are counted a walk there that its body does not take
         unseen = {"by": "unseen", "m": 0.0}
       elif leaned or abs(math.atan2(uy, ux)) > STEP_VIEW_RAD:
         # ...⚠ a look its memories did not keep lets no walk go, whatever its

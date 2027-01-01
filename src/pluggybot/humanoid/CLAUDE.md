@@ -812,7 +812,9 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   refused at its look says `unseenWalk`, and ⚠ A LOOK ITS MEMORIES DID NOT KEEP
   (off level, `look_folded`) LETS NO WALK GO, whatever its way, AND ONLY STOPS
   ONE: its wait out (`STEP_LEVEL_WAIT_S`), the walk is asked of its memory of
-  the floor as one past the look is -- never with its plug in -- and keeps off
+  the floor as one past the look is -- never with its plug in, nor with its
+  trunk further over than it maps at (`maps`: hung by an arm, its legs are
+  counted a walk its body does not take) -- and keeps off
   what that look shows too, held for that walk and told no memory
   (`look_shows`, `_Room._shown`: judged last, with what they hold and by one
   start); the row marks it (`leanWalks`, `Body.lean_walks`; SimNotes, "A step

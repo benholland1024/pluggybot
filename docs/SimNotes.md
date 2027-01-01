@@ -21149,8 +21149,10 @@ plus `STEP_WALL_M` seen by a level frame that still counts (`FLOOR_FREE_S`, seve
 minutes; `KNEE_S`, one, for a cell met and not known low), the walk kept off what
 that memory met. Where the memory does not hold the way the step is refused as
 before (`unseenWalk`, whose words still do not say that no look was level). A step
-with its plug in is refused at a leaning look as before. As a hook, on those eight
-flights and four more, all twelve walks went and no robot fell.
+with its plug in is refused at a leaning look as before, and so is one whose trunk
+hangs further off its posture than its map is laid at (`maps`, 12 deg: "Hung by an
+arm"), where its legs are counted a walk its body does not take. As a hook, on those
+eight flights and four more, all twelve walks went and no robot fell.
 
 ⚠ **What the leaning look shows can only stop the walk** (`look_shows`,
 `_Room._shown`): its points at the knees' and at the head's height are kept off as

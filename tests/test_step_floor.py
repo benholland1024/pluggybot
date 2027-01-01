@@ -2405,6 +2405,28 @@ def test_a_level_look_and_every_other_step_are_judged_as_before(bare, monkeypatc
   assert lidar.run(lidar.step_routine(0.2, 0.0, 0.0))["why"] == "stepped" and lidar.lean_walks == []
 
 
+@pytest.mark.parametrize("off_deg, goes", [(2.4, True), (3.0, True), (9.8, True), (14.0, False)],
+                         ids=["a left turn's", "its most", "a caught hand's most", "hung by an arm"])
+def test_a_leaning_look_asks_its_memory_but_not_while_the_body_hangs_by_an_arm(bare, monkeypatch, off_deg, goes):
+  """⚠ A TRUNK PULLED OFF THE POSTURE ITS LEGS HOLD IS NO LEAN (`maps`, 12 deg;
+  SimNotes, "Hung by an arm"): its legs step on the spot and are counted, and the
+  step would say it had gone. Its walk is refused at its look, its memory never
+  asked and the row not marked. The lean a turn to the left leaves (2.4-3 deg), and
+  the most that 20 steps with a caught hand had (9.8), ask that memory as ever."""
+  b = bare
+  acts = _leans(b, monkeypatch)
+  monkeypatch.setattr(b.mission, "_held_pitch", lambda: math.radians(off_deg))
+  if not goes:
+    monkeypatch.setattr(b, "_remembered", _never("its memory was asked as it hung"))
+  at = b.true_pose()
+  rep = b.run(b.step_routine(0.2, 0.0, 0.0))
+  if goes:
+    assert rep["why"] == "stepped" and [(a["deg"], a["m"]) for a in acts] == [(0.0, None)], (rep, acts)
+  else:
+    assert rep["why"] == "blocked" and rep["keptOff"] == {"by": "unseenWalk", "m": 0.0}, rep
+    assert acts == [] and math.dist(at[:2], b.true_pose()[:2]) < 0.03
+
+
 class _Shown(_Legs):
   """...and holding at its knees' and at its head's height what is given it,
   from where it starts: (ahead, left), and for the head's whether it stands at
