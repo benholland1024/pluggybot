@@ -1248,11 +1248,10 @@ decoded in 2 poses of 77: the floor is seen at a graze. So a place carries
 its sign on a wall or a post.
 
 **One tag's rotation is a coin flip square-on.** Its reported yaw was up to
-11.6 deg wrong square-on, and 20 deg off it once came out mirrored; from 30
-deg off it was within 0.6 deg at every range -- but one look 27 deg off at
-4.1 m read 38. So a place's facing comes off the row of signs fitted to its
-drawing when two are known (#88), else a look at least 35 deg off and
-within 3 m, else where it was seen from.
+11.6 deg wrong square-on, and 20 deg off it once came out mirrored. So a place's
+facing comes off the row of signs fitted to its drawing when two are known
+(#88), else off a look that settles its turn as a sign hanging plumb ("An
+upright tag's turn", below), else where it was seen from.
 
 **The search follows the map, out from the address.** The first search took
 its viewpoints nearest the robot, and walked out of the facility, round it
@@ -7529,10 +7528,12 @@ it and 0.902-0.905x on the tree before it. What flying the walk took:
 A find stops at its tag's first sight, and from the house's station that was
 4.3 m off, so its facing was where it was seen from: 51 deg off the card's
 face, and stood 1.3 m out along it, `spot` could not decode the card at all.
-One tag's own rotation is believed only from a look 40 deg and more off its
-face (`mapping.places`: within 0.5 deg there), and the directions say the
-card faces south: so the walk looks at it from 45 deg south-west of its face,
-1.12 m out, reads its face's normal there, and turns once to square to it.
+One tag's own rotation is right from a look 40 deg and more off its face (within
+0.5 deg there), but for the odd one turned back to front (some 2 in 100 at 45
+deg), and the directions say the card faces south: so the walk looks at it from
+45 deg south-west of its face, 1.12 m out, reads its face's normal there, and
+turns once to square to it. (A find's own facing can be trusted now where a look
+settled it, "An upright tag's turn"; this walk does not read it.)
 ⚠ `spot.n*` is INTO the tag's face, away from the eye: the turn to face
 along it is its own angle.
 
@@ -17329,6 +17330,96 @@ they barely steered back to the line, so they drifted left into the
 doorways' edges, missed a sharp turn and stopped early. A check of a
 walking robot's picture against MuJoCo turns the free camera's picture by
 the camera's roll.
+
+## An upright tag's turn
+
+`find.facing` says which way a found sign faces, and a program walks round to
+its front by it. A find ends at the sign's first decode, so at a place not found
+before that number is one look's. One look's turn had three faults, read on
+4,104 decodes of a bare tag through the served lens (40, 80 and 120 mm, up to 80
+deg off its face), then at the first sights of 36 flights of finds in the house:
+
+- *Mirrored.* A square small in the picture looks almost the same turned the
+  other way, and the detector hands on one of the two. It follows the size in
+  the picture, never the tag's own: 126 of 319 decodes at 12-16 px a side, 27 of
+  410 at 20-26 px, 2 of 1,303 above. 26 px is 1.5 m for a 40 mm shelf label, 3.0
+  m for the 80 mm place card and 4.4 m for a 120 mm sign.
+- *Reversed.* The rotation came back a reflection, its normal turned exactly
+  about, in 199 of the 4,104, at every size: none under 40 deg off the face, 55
+  of 181 past 70 deg.
+- *The gate measured the wrong angle.* A turn was believed from 35 deg of yaw on
+  and within 3 m, and that yaw is about the camera's vertical, not off the line
+  of sight: a sign at the picture's side was refused when it was right and
+  believed when it was mirrored.
+
+A refused turn left the side the sign was seen from: 37 deg off for the labels
+and 44 for the card (medians). A wrong one was blended in at a quarter a look, so
+it outlived many looks and every restart.
+
+**A place's sign hangs plumb, and the robot knows its own level**
+(`perception/plumb.py`). That leaves one angle, the turn about the vertical. For
+each turn, where the sign is follows by least squares, and what is left over is
+one curve in the turn. A small square still fits two turns, but its level edges
+slope across the picture differently in each, and that settles it.
+
+**The level is wrong on a walk, so it is fitted too.** At a look a robot's
+believed level was 0.2 deg off standing and 0.8 walking (medians), 2.4 the most
+read (3.3 since, on a walk just begun). Taken as exact, with limits in pixels, 8
+turns of 2,711 came out 10-57 deg wrong at a walk's error. Each was a tag near
+the eye's height seen nearly square-on: its edges lie on the horizon there, and a
+degree of level decides the turn. Held in doubt by a degree, such a look seldom
+settles anything. A turn is taken where the fit is good, no other turn fits
+nearly as well, and its own doubt is small; else the facing is the side it was
+seen from, as before. On a fresh set of 4,202 decodes, its bar written before it
+was rendered, the level read wrong by 0.9 deg an axis: 2,759 turns taken, none
+over 10 deg off, the worst 8.5.
+
+**The walk back keeps the side the sign was seen from** (`Places.expected`). A
+find of a sign found before first walks to 1.8 m out of it. Sent to the front the
+sign's own turn gives, a robot found the card again in 4.1 s where it had taken
+2.0, and a shelf label in 30.3 where it had taken 31.0 (medians of six finds each,
+flown in pairs): that front may be no floor it has stood on, and a label's is
+inside the next shelves. Sent to the side it was last seen from: 2.0 and 17.5 s.
+What a program reads is the sign's own turn all the same.
+
+⚠ **...no further round than 50 deg off its face** (`places.WALK_OFF_RAD`). How
+far round a small tag is read ends sharply, and sooner on the shelf's lower board.
+Bare 40 mm tags 1.7-2.0 m off, at the lower labels' height (0.54 m up), were read
+in 157 of 160 looks from 45-55 deg off their face, in 55 of 80 from 55-60, in 8 of
+160 from 60-65 and in none of 240 past 65; at the upper labels' (0.93 m) in 238 of
+240 from 45-60, in 85 of 160 from 60-65 and in 4 of 240 past it. A robot had read a
+shelf label in passing from 63 deg. Sent back to there, it stopped 8 cm short and
+looked from 68: the label stood in its picture with nothing before it, 11 px wide,
+and was not read. The rest of the search missed it too, and the find ran out of its
+300 s, where the walk to the front had taken 33. Held to 50 deg, the same flight
+found it in 12. ⚠ 50 is not to be loosened: with a walk's own error put in (it ends
+8-16 cm further round than its spot), the lower labels were read after 97 of 100
+walks held to 50 deg and after 32 of 100 held to 55, the upper after 119 and 110 of
+120. What it costs: the shop's left sign (70), known alone and last seen from the
+checkout's side, has its 50 deg spot inside the counter, and one find of it took
+45 s where it had taken 15.
+
+Read off the 36 flights' looks, by the level each robot believed: of 423
+decodes the old gate took 146 turns, 21 of them over 60 deg off, and the solve
+takes 303, the worst 2.1 deg off. At first sight 42 of 60 shelf labels were over
+10 deg off and 1 is now (the side it was seen from); the card, 5 of 5 and none.
+
+Two other repairs were read first and left. Believing a turn by the tag's size in
+the picture leaves most first sights to the side they were seen from, and the
+reversals wrong. The shelf's six labels taken as one drawing are right only with
+both outer columns in the picture, and do nothing for the card.
+
+⚠ What it does not do. A tag that does not hang plumb is mostly refused: lying
+face up, always; rolled 10 deg on its wall, almost always (19 of 24,000 looks
+drawn gave a turn, 106-130 deg off); leaning 20 deg, 5 looks of 642 gave one, up
+to 17 deg off. So every place's tag hangs plumb, on nothing with a joint: a test
+reads them all in the compiled house, put away and set out. A sign at the eye's
+height seen square-on seldom settles anything, and there a turn taken can still
+be some way off: of 24,000 looks drawn with a walk's errors, within 10 cm of that
+height and 15 deg of square-on, 3,156 gave a turn and 52 of those were 10-20 deg
+off. (In another 7,790 turns, taken off rendered pictures of the house's own tags
+and a bare one, the worst was 4.7.) And `spot.n*` and `watch.n*` are the
+detector's own normal, reversed ones included.
 
 ## Debugging workflow that worked
 

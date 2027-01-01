@@ -439,7 +439,9 @@ class TagDetector:
     held to a millimetre (the detector prints "more than one new minima"
     when it happens). Fit a facing to several tags' translations instead
     (`humanoid.charge.fit`, `mapping.places`); read one tag's yaw only
-    when it is the only one there is.
+    when it is the only one there is, and a tag known to hang plumb by
+    `perception.plumb`, off its "corners" (px) and the camera's "lens"
+    ((fx, fy, cx, cy)).
     """
     return {d["id"]: {k: v for k, v in d.items() if k != "id"}
             for d in self.detect_all(data)}
@@ -471,6 +473,8 @@ class TagDetector:
         "yaw": float(np.arctan2(normal[0], normal[2])),
         "normal": tuple(float(v) for v in normal),
         "edge": tuple(float(v) for v in np.asarray(det.pose_R) @ (1.0, 0.0, 0.0)),
+        "corners": tuple((float(u), float(v)) for u, v in det.corners),
+        "lens": tuple(float(v) for v in self.camera_params),
       })
     return out
 

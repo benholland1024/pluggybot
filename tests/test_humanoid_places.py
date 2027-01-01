@@ -10,11 +10,14 @@ look or two rendered, nothing flown; the search across the house is
 import math
 
 import mujoco
+import numpy as np
 import pytest
 
 from pluggybot.home import storeroom
+from pluggybot.mapping.places import Places
 from pluggybot.procedure import axes
 from pluggybot.procedure import steps as st
+from test_plumb import LENS, hung  # noqa: I001 -- tests/ is on sys.path
 
 
 @pytest.fixture(scope="module")
@@ -47,6 +50,44 @@ def test_a_look_lays_the_counters_tags_where_they_are_and_the_row_its_facing(cou
     assert math.hypot(p.x - x, p.y - y) < 0.15, (prop, p.x, p.y)
   facing, how = body.places.facing(storeroom.TAGS["drawer"])
   assert how == "fixture" and abs(math.remainder(facing - math.pi, 2 * math.pi)) < math.radians(4)
+
+
+def test_a_look_solves_a_tags_turn_upright_by_the_level_the_robot_believes(counter, monkeypatch):
+  """A place's tag read alone, 45 deg off its face at 2 m: its facing is its
+  turn about the vertical (`perception.plumb`), by the camera's attitude in the
+  robot's MODEL OF ITSELF -- tipped 4 deg here where the sim's is not -- and
+  never the detector's own rotation, mirrored here 90 deg off as a small tag's
+  comes. A look that settles nothing leaves where it was seen from."""
+  model, data, body = counter
+  m, sm = body.mission, body.mission.odo.sm
+  monkeypatch.setattr(m, "places", Places(ids=(93,)))
+  kept = sm.d.qpos.copy()
+  try:
+    mujoco.mju_mulQuat(sm.d.qpos[3:7], np.array([math.cos(math.radians(2)), math.sin(math.radians(2)), 0, 0]),
+                       kept[3:7])
+    mujoco.mj_kinematics(sm.m, sm.d)
+    eye = m._placed({}, [])[0]
+
+    def off_eye(x, y, z):                # a point of the detector's frame, laid as a tag's is
+      return m._placed({93: {"t": (x, y, z), "normal": (0, 0, 1)}}, [93])[1][93][0] - eye
+    cam = np.stack([off_eye(1, 0, 0), off_eye(0, -1, 0), off_eye(0, 0, -1)], axis=1)
+    ahead = math.atan2(-cam[1, 2], -cam[0, 2])
+    turn = ahead + math.pi - math.radians(45)
+    at = eye + (2 * math.cos(ahead), 2 * math.sin(ahead), -0.6)
+    t = (cam.T @ (at - eye)) * (1, -1, -1)
+    into = -np.array([math.cos(turn + math.pi / 2), math.sin(turn + math.pi / 2), 0.0])
+    look = {"t": t, "yaw": math.radians(-45), "normal": (cam.T @ into) * (1, -1, -1),
+            "corners": hung(at, turn, eye, cam), "lens": LENS}
+    assert m.see_places({93: look}) == [93]
+    facing, how = m.places.facing(93)
+    assert how == "tag" and abs(math.remainder(facing - turn, 2 * math.pi)) < math.radians(1)
+    m.places.forget()
+    m.see_places({93: {**look, "corners": hung(at, turn, eye, cam, rolled=math.radians(10))}})
+    facing, how = m.places.facing(93)
+    assert how == "view" and abs(math.remainder(facing - ahead - math.pi, 2 * math.pi)) < 1e-6
+  finally:
+    sm.d.qpos[:] = kept
+    mujoco.mj_kinematics(sm.m, sm.d)
 
 
 def test_its_places_are_the_tags_its_world_puts_up(counter):
@@ -111,3 +152,21 @@ def test_the_humanoids_world_finds_what_it_puts_up():
   assert set(storeroom.TAGS.values()) <= set(facts.places)
   assert set(facts.places) == set(world_config(HUMANOID_HOME)["places"])
   assert "find" in facts.verbs and set(axes.FIND_SENSORS) <= set(facts.sensors)
+
+
+def test_a_nearer_look_settles_each_counter_tags_own_turn_off_the_detectors_corners(counter):
+  """What the detector hands on is what the solve wants: from 2.4 m, 25 deg and
+  more off their faces, one look gives each of the row's tags its own turn, no
+  row fitted. With the corners the other way round or as (v, u), or the lens's
+  numbers out of order or half as long, a look settles next to nothing, and the
+  side the tag was seen from stands in for its turn, unsaid."""
+  model, data, body = counter
+  body.start_at(25.6, -1.0, -0.55)
+  body.run(body.hold_routine(0.1))
+  body.places.forget()
+  body.mission.look_for_places()
+  for prop, tag in storeroom.TAGS.items():
+    p = body.places.get(tag)
+    own = None if p is None else p.tag_facing
+    assert own is not None, (prop, p)
+    assert abs(math.remainder(own - math.pi, 2 * math.pi)) < math.radians(2), (prop, own)
