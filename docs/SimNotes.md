@@ -19371,6 +19371,8 @@ nobody counts: put back, that robot's belief
 is 0.2 m off after 25 s and 0.7 m after 75, which is the search's to find. A step
 goes on measuring itself by what its legs alone walked (`_by_legs`), and what the
 near memories and the other robot's track hold is forgotten by no jump (`_no_jump`).
+Every flight's row says how long it hung, 0 where it never did (`hungS`,
+`Body.hung_s`).
 
 ## A station's fix keeps the camera robot's map (issue #837, lane C, C73)
 

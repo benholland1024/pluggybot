@@ -212,7 +212,8 @@ def test_the_mission_hands_its_odometry_the_torques_the_drivers_reply():
           stand=NS(joints=NS(read=lambda data: ("q", "v", "tau")), trunk=NS(gravity=lambda: "g")),
           odo=NS(x=1.0, y=2.0, yaw=0.5, step=lambda *a: seen.append(a), correct=lambda *a: back.append(a)),
           _read_planted=lambda: "planted", _leave_ended_turn=told.append, _on_step=lambda: None,
-          _hangs=lambda: False, _no_jump=lambda *a: None, hung_by=np.zeros(2))
+          _hangs=lambda: False, _no_jump=lambda *a: None, hung_by=np.zeros(2), hung_s=0.0,
+          model=NS(opt=NS(timestep=0.002)))
   HumanoidMission._after_physics(me)
   assert seen == [("q", "g", "tau")] and told == ["planted"] and not back
   me._hangs = lambda: True

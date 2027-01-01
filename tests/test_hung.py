@@ -37,7 +37,7 @@ def mi(cams, monkeypatch):
   grid, low, pose, log = m.grid.grid.copy(), m.low.copy(), m.pose, list(m.placing_log)
   m.grid.grid[...] = 0.0
   for name, value in (("placing", None), ("_placing_low", None), ("_fallen_at", None), ("walked_m", 5.0),
-                      ("_walk_from", pose), ("_walk_pose", pose), ("hung_by", np.zeros(2)),
+                      ("_walk_from", pose), ("_walk_pose", pose), ("hung_by", np.zeros(2)), ("hung_s", 0.0),
                       ("wall_walk", m.wall_walk.copy())):
     monkeypatch.setattr(m, name, value)
   m.placing_log.clear()
@@ -79,11 +79,14 @@ def _sees(mi, monkeypatch, walls, truth):
   ("walk", "rest", True, False),
   ("walk", "carried", True, False),
   ("stand", "held", True, False)], ids=["hangs", "upright", "arms home", "carries", "stands"])
-def test_what_its_legs_count_as_it_hangs_is_summed_and_no_other_walk_is(mi, monkeypatch, legs, phase, over, counts):
+def test_what_its_legs_count_as_it_hangs_is_summed_and_no_other_walk_is(cams, mi, monkeypatch, legs, phase, over,
+                                                                        counts):
   _stands(mi, monkeypatch, legs, phase, over)
   _ticks(mi, monkeypatch, 3, dx=0.01, dy=-0.02)
   _ticks(mi, monkeypatch, 1, dx=-0.01)
   assert mi.hung_by == pytest.approx((0.02, -0.06) if counts else (0.0, 0.0), abs=1e-9)
+  # ...and how long, for its row (`Body.hung_s`): four ticks of `ODO_S`, or not one
+  assert cams.hung_s == (pytest.approx(4 * mi.ODO_S) if counts else 0.0)
 
 
 def test_with_a_lidar_it_is_never_said_to_hang(mi, monkeypatch):

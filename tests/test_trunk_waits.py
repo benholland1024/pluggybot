@@ -406,7 +406,7 @@ def test_the_waits_are_in_the_rows_both_flyers_write(monkeypatch, tmp_path):
             half_turns={"kept": 1},
             full_outs={"ways": 2}, homes_turned={}, second_ways={"secondWays": [[1.0, "asked"]]},
             lifts_kept=[{"t": 1.0}], lifts_near=[{"t": 2.0}], floor_share=mark, low_kept=[{"t": 3.0}],
-            places_carried={}, moves_carried={}, face_held={}, sway_m=0.0)
+            places_carried={}, moves_carried={}, face_held={}, sway_m=0.0, hung_s=7.25)
   life = NS(data=NS(time=5.0), body=body, tasks=NS(seq=0))
   body.hand_eased = {}
   monkeypatch.setattr(solve, "hand_life", lambda *a, **k: (life, None))
@@ -422,8 +422,11 @@ def test_the_waits_are_in_the_rows_both_flyers_write(monkeypatch, tmp_path):
   assert row["lowKept"] == [{"t": 3.0}] and row["headKept"] == [{"t": 4.0}]
   assert row["leanWalks"] == [{"t": 5.0}] and row["searchesOpened"] == [{"t": 6.0}]
   body.low_kept = body.head_kept = body.lean_walks = body.searches_opened = []
-  assert not {"lowKept", "headKept", "leanWalks", "searchesOpened"} & set(
-    solve.hand_job("drawer", "station", None, noise="t"))
+  # ...but how long it hung by an arm in every row, 0.0 where it never did
+  assert row["hungS"] == 7.25
+  body.hung_s = 0.0
+  plain = solve.hand_job("drawer", "station", None, noise="t")
+  assert not {"lowKept", "headKept", "leanWalks", "searchesOpened"} & set(plain) and plain["hungS"] == 0.0
 
 
 @pytest.mark.parametrize("move", ["drive", "step"])

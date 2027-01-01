@@ -1663,6 +1663,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: since its place was last put right or searched: `placing.HUNG_M` of it
     #: opens a window too (`_open_hung`)
     self.hung_by = np.zeros(2)
+    #: ...and how long it hung so in all, s, for a flight's row (`Body.hung_s`),
+    #: deciding nothing (no save keeps it)
+    self.hung_s = 0.0
     self._build_drivers(stand, walk)
     self._odo_every = max(1, round(self.ODO_S / model.opt.timestep))
     self._steps = 0
@@ -2224,6 +2227,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
           # stays, and a walk ends "stalled" on it (`STAGNATION_S`)
           dx, dy = self.odo.x - was[0], self.odo.y - was[1]
           self.hung_by += (dx, dy)
+          self.hung_s += self._odo_every * self.model.opt.timestep
           self.odo.correct(*was, self.odo.yaw)
           self._no_jump(-dx, -dy)
       self._leave_ended_turn(self._read_planted())

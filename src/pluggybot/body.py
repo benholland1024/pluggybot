@@ -1231,6 +1231,12 @@ class Body(abc.ABC):
   #: (`HumanoidMission._count_walk`); 0.0 with one. A record, for rows
   #: (`swayM`): no robot is told it.
   sway_m: float
+  #: How long it hung by an arm in all, s, with no LIDAR: its legs stepping on
+  #: with its trunk pulled over, its belief taking none of what they counted
+  #: (`HumanoidMission._hangs`); 0.0 with one. A record, for every row
+  #: (`hungS`: at 0.0 the flight is the one without that rule): no robot is
+  #: told it.
+  hung_s: float
   #: Every move of an empty hand ended because the body stood on its toes
   #: (`humanoid.reach.TOES_ROOM_M`), in the order they came: each {t, side,
   #: move: "carry" or "pull", room: to the nearest edge of its soles the hand
@@ -1417,6 +1423,8 @@ class StubBody(Body):
   face_held = property(lambda self: {})
   #: (nor a belief that trembles)
   sway_m = 0.0
+  #: (nor an arm to hang by)
+  hung_s = 0.0
   #: (nor a hand to stop)
   toe_stops = ()
   #: (nor a rise)

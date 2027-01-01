@@ -344,6 +344,18 @@ def test_a_checks_row_says_which_walks_its_memory_judged_for_a_leaning_look_and_
   assert hc.fly("place", 0)["leanWalks"] == acts
 
 
+def test_every_checks_row_says_how_long_the_body_hung_by_an_arm(monkeypatch):
+  """...`hungS` (#837; `Body.hung_s`), in every row, 0.0 where nothing hung: at
+  0.0 the flight is the one without the hung arm's rule, which writes nothing
+  else while the walk goes on."""
+  from pluggybot.body import StubBody
+  monkeypatch.setattr(hc.at, "builder", lambda *a, **kw: _stub_set_out)
+  monkeypatch.setattr(hc, "skill", lambda job, out, k: lambda body: iter([body.STILL]))
+  assert hc.fly("place", 0)["hungS"] == 0.0
+  monkeypatch.setattr(StubBody, "hung_s", 12.34)
+  assert hc.fly("place", 0)["hungS"] == 12.34
+
+
 def test_a_checks_row_says_where_a_finds_search_went_on_and_only_then(monkeypatch):
   """...`searchesOpened` (#837; `Body.searches_opened`): a row without it is the
   flight as without those rules."""

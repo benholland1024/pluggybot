@@ -158,7 +158,7 @@ def test_an_easing_reaches_the_rows_both_flyers_write_and_only_where_there_was_o
   def ran(routine):
     routine.close()
     return run
-  b = NS(falls=0, head_kept=[], searches_opened=[], lean_walks=[], step_hooks=[], run=ran, close=lambda: None, pose=(0.0, 0.0, 0.0),
+  b = NS(falls=0, head_kept=[], searches_opened=[], lean_walks=[], hung_s=0.0, step_hooks=[], run=ran, close=lambda: None, pose=(0.0, 0.0, 0.0),
          true_pose=lambda: (0.0, 0.0, 0.0), mission=NS(last_find=None), trunk_waits=[],
          toe_stops=[], places_carried={}, moves_carried={}, face_held={}, sway_m=0.0, hand_eased={}, rise_stops=[],
          solves_again=[], press_stops=[],

@@ -419,7 +419,9 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   reaches (2.0 m off, 28 tries of 28 stayed wrong); a step's own measure (`_by_legs`)
   counts on. ⚠ An arm held with the trunk upright is any other walk. Whatever
   puts its place right or searches it afresh forgets the sum
-  (`_close_placing`); the bound does not. Never the LIDAR's robot.
+  (`_close_placing`); the bound does not. Every row has how long it hung, s
+  (`hungS`, `Body.hung_s`: nothing else marks it while its walk goes on). Never
+  the LIDAR's robot.
 - ⚠ The window and the fall it read ride a restart (`placing`,
   `placingPoints`, `fallenAt`), restored only with the map it fits to, its
   field laid out round where it opened (`fieldAt`): laid round a moved centre
