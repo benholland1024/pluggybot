@@ -1659,6 +1659,114 @@ def _waiting(tmp_path, kind: str | None = "a hand out", resumes: int = 0,
   return life, keeper, path, now
 
 
+def _keeper_with(tmp_path, monkeypatch, *others):
+  """A stub's keeper with a save due every 0.2 s, a hand left out holding it
+  off for 0.3; `others` stand in for more robots. Free for 0.65 s first: (life,
+  the times of its saves since)."""
+  monkeypatch.setattr(continuation, "HAND_OUT_S", 0.3)
+  life = _stub(tmp_path)
+  keeper = continuation.Keeper([life], tmp_path / "world.npz", every_s=0.2)
+  keeper.lives += others
+  saves = []
+  keeper.save = lambda: saves.append(float(life.data.time))
+  _hold(life, 0.65)
+  assert len(saves) >= 2, "the premise: free, it saves"
+  saves.clear()
+  return life, saves
+
+
+def _plug_in_hand(life, off=0):
+  """A plug in its jaws, a pad reading off it at the first `off` of every 20
+  reads. The reads so far."""
+  plug, reads = _Plug(), []
+  plug.part_way = lambda data, living: reads.append(1) or ("" if (len(reads) - 1) % 20 < off else "its plug in a hand")
+  life.activities = ActivitySet([plug])
+  return reads
+
+
+def test_a_hand_a_program_left_out_holds_the_saves_off_for_a_bounded_time(tmp_path, monkeypatch):
+  """A program that ends at a failed step leaves its hand out until its robot
+  next walks, 55 minutes once, and no save of either robot's world was taken
+  meanwhile: a crash, or a deploy's stop in a pause, brought it all back from
+  before it. It holds them off `HAND_OUT_S` at most from when no robot was
+  mid-move, and what else is part-way is read only as one is due."""
+  life, saves = _keeper_with(tmp_path, monkeypatch)
+  reads = _plug_in_hand(life, off=20)            # ...a plug in nobody's hand
+  life.body.working, out = True, float(life.data.time)
+  _hold(life, 0.29)
+  assert not saves and not reads
+  _hold(life, 0.91)
+  assert len(saves) >= 3 and saves[0] - out < 0.3 + 2 * continuation.PART_WAY_LEFT_S
+  assert len(reads) <= 51 * (len(saves) + 1)
+  life.body.working, n = False, len(saves)
+  _hold(life, 0.45)
+  assert len(saves) >= n + 2, "...and free, as before"
+
+
+@pytest.mark.parametrize("what", [
+  lambda life: setattr(life, "_in_errand", True), _plug_in_hand,
+  _MID_MOVE["getting up"], _MID_MOVE["making way"], _MID_MOVE["standing up"]],
+  ids=["its program at work", "a plug in it", "getting up", "making way", "standing up"])
+def test_a_hand_at_work_and_a_body_mid_move_hold_the_saves_off_as_long_as_they_last(tmp_path, monkeypatch, what):
+  """...a hand left out before it and saved so, or not."""
+  life, saves = _keeper_with(tmp_path, monkeypatch)
+  life.body.working = True
+  _hold(life, 0.6)
+  assert saves
+  saves.clear()
+  what(life)
+  _hold(life, 1.0)
+  assert not saves
+
+
+def test_a_plug_in_a_dead_robots_hand_holds_no_save_off(tmp_path, monkeypatch):
+  """...what a dead robot holds is saved in its hand, as a run's end saves it."""
+  life, saves = _keeper_with(tmp_path, monkeypatch)
+  plug = _Plug()
+  plug.part_way = lambda data, living: "its plug in a hand" if life.root in living else ""
+  life.activities = ActivitySet([plug])
+  life.body.working = True
+  _hold(life, 1.0)
+  assert not saves, "the premise: alive, it holds them off"
+  life.dead = {"cause": "unminded"}
+  _hold(life, 1.0)
+  assert saves
+
+
+def test_a_pad_that_flickers_off_a_plug_in_the_jaws_lets_no_save_through(tmp_path, monkeypatch):
+  """A pad on a station's plug reads off it 2-18 ms at a time, which says the
+  plug is in nobody's hand. A save taken in one, a hand left out on either
+  robot, would come back with the plug in its jaws and its cup empty, which no
+  restart takes up: one that is due reads `PART_WAY_LEFT_S` running first."""
+  life, saves = _keeper_with(tmp_path, monkeypatch)
+  life.body.working = True
+  _hold(life, 0.6)
+  assert saves, "the premise: a hand left out, no plug, is saved"
+  saves.clear()
+  reads = _plug_in_hand(life, off=4)             # ...its first read in a flicker
+  _hold(life, 1.0)
+  assert not saves and len(reads) > 100
+
+
+@pytest.mark.parametrize("what, saved", [
+  (lambda other: setattr(other, "_in_errand", True), True),
+  (lambda other: setattr(other.body, "working", True), True),
+  (lambda other: (setattr(other, "_in_errand", True), setattr(other.body, "working", True)), False),
+  (_MID_MOVE["getting up"], False), (_MID_MOVE["standing up"], False), (_MID_MOVE["making way"], False)],
+  ids=["at work with no hand out", "its hand left out too", "its hand at work", "getting up", "standing up",
+       "stepping aside"])
+def test_a_hand_left_out_is_saved_unless_the_other_robot_is_mid_move(tmp_path, monkeypatch, what, saved):
+  """One save holds both robots: the other's get-up, stand-up, step aside or
+  hand at work holds it off as ever, for as long as it lasts."""
+  other = SimpleNamespace(root="r2_pluggybot", dead=None, resets=[], _standing_up=False, _in_errand=False,
+                          body=SimpleNamespace(posture="standing", working=False, making_way=None))
+  life, saves = _keeper_with(tmp_path, monkeypatch, other)
+  life.body.working = True
+  what(other)
+  _hold(life, 1.0)
+  assert bool(saves) is saved
+
+
 @pytest.mark.parametrize("kind", list(_MID_MOVE))
 def test_a_stop_waits_for_a_body_mid_move_until_its_bound_and_then_saves_it(
     tmp_path, capsys, kind):
