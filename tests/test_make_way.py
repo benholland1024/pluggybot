@@ -55,7 +55,7 @@ class _Drive:
   _left = nav.Navigator._left
   ask_off = nav.Navigator.ask_off
   _round_unseen = nav.Navigator._round_unseen
-  sensors, making_way = "lidar", None
+  sensors, making_way, placing = "lidar", None, None
   PROGRESS_ALONG_ROUTE = PROGRESS_MAP_GROWTH = False
   NEW_ROUTE_M = nav.Navigator.NEW_ROUTE_M
   BACKOFF_V, PEER_CLEARANCE_M = HumanoidMission.BACKOFF_V, HumanoidMission.PEER_CLEARANCE_M

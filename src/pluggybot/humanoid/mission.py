@@ -2187,15 +2187,33 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     del self.placing_log[:-PLACING_LOG_MOST]
     return bool(fixed)
 
+  def _end_search(self) -> bool:
+    """A WALK THAT GOT NOWHERE FOR `STAGNATION_S` ENDS THE SEARCH for its place,
+    and then plans again and goes on (`Navigator.drive_to_routine`; SimNotes,
+    "Placed again after a fall"): a wall its map has not is on no plan while the
+    window is open (`_plan_low`), so the front stop halts the walk at it and the
+    next plan leads into it again. ⚠ Once a search, for it is over then: the
+    next stall is the walk's end. ⚠ None as it hangs by an arm or steps aside
+    for another robot: no wall halts that walk."""
+    if self.placing is None or self.making_way is not None or self._hangs():
+      return False
+    self._close_placing("stalled")
+    return True
+
   def _close_placing(self, why: str) -> None:
     """The window closed: its frames laid in again from the next -- and the
     planner's layer, which the front stop reads, laid through it at the
     belief the get-up moved, put back as the fall left it (`_placing_low`):
     a line it laid 0.30 m off a wall, and the wall laid again after the fit,
-    walled a robot in past the halo escape (c73-headfall). ⚠ And, window or
-    none, what it counted as it hung (`_open_hung`) is forgotten with its place
-    put right or its search begun afresh; at the bound it is not: nobody has."""
-    if why != "bound":
+    walled a robot in past the halo escape (c73-headfall). ⚠ But at a walk's
+    stall (`_end_search`) it stays as the window laid it, at the belief as it
+    stands (a fit that moved that put it back): put back there, the fence that
+    halted the walk, 0.5 m ahead, was in neither plan nor front stop -- floor
+    seen often takes 8 frames to read as a thing -- and it walked on against
+    it. ⚠ And, window or none, what it counted as it hung (`_open_hung`) is
+    forgotten with its place put right or its search begun afresh; at the bound
+    and at a stall it is not: nobody has."""
+    if why not in ("bound", "stalled"):
       self.hung_by[:] = 0.0
     if why in ("station", "forgotten", "warped") and self.known_walls is not None:
       # ...and the walls it remembers, read by the belief that goes. ⚠ At a
@@ -2208,9 +2226,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
                              "truth": [round(v, 4) for v in self.true_pose()[:2]],
                              "belief": [round(v, 4) for v in self.pose[:2]]})
     self.placing = None
-    if self._placing_low is not None:
+    if self._placing_low is not None and why != "stalled":
       self.low[...] = self._placing_low
-      self._placing_low = None
+    self._placing_low = None
 
   def forget_map(self) -> None:
     """`Navigator.forget_map`, and a placing window with it: the map it
