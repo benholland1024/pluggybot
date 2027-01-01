@@ -133,9 +133,10 @@ LEG_SIGMA = 0.017
 #: and slide, and the held corner's own way over it read as the pelvis moving,
 #: 4.1 cm a stand and 9.8 at most over 21 recorded ones, the middle's 1.5 and
 #: 4.7. ⚠ Not a shorter time: at a fifth of it the rule acts in turns on the
-#: spot too. A walk is counted as it was from its first lifted sole on; until
-#: then the rule goes on, and the two counts part by 1 mm in the median, 10 at
-#: the most.
+#: spot too. Every tick it does not act on is counted as it was. On the walking
+#: legs it acts as on the standing ones: on a walk's first 0.2 s, until a sole
+#: lifts, and wherever both have then been down this long (17 and 90 of a
+#: recorded day's 395 s, standing still).
 BOTH_TICKS = 50
 #: Each leg's joints' places in `hm.JOINT_NAMES` (`_bearing`).
 LEG_Q = tuple(np.array([hm.JOINT_NAMES.index(f"{s}_{j}") for j in hm.LEG]) for s in hm.SIDES)

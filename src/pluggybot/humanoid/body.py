@@ -63,7 +63,9 @@ GAZE_WAIT_S, RELEASE_S = 4.0, 15.0
 #: A hand's carry or pull stops once the body's own odometry puts its
 #: stance this far from where it began, m: a pull toward the robot dragged
 #: it 0.3 m to the counter, its standing policy stepping under the arm
-#: (#493). Of one sole dragged from the other it reads half.
+#: (#493). It reads the turn of the sole whose corner the count holds, 12 cm a
+#: radian, and half of what one sole is dragged from the other: mostly, then,
+#: that the body has been turned.
 FEET_MOVED_M = 0.05
 #: A STEP (`step_routine`, #525; SimNotes, "Stepping toward the work"): its
 #: pace forward and back, m/s -- at the walker's slowest, 0.2, its feet slid

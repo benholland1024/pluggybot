@@ -98,6 +98,7 @@ def test_standing_on_both_the_count_holds_the_middle_between_the_soles():
   pelvis moving; from there on the middle, and nothing is added. By a corner the
   believed place walks on, and so it does under the LIDAR, whose scans take it
   back."""
+  assert od.StanceOdometry.held_by_middle, "the instrument's switch, on as it is flown"
   feet = Feet()
   mine, corner, lidar = _count(feet), _count(feet, by_middle=False), _count(feet, exact=False)
   _stand(feet, (mine, corner, lidar), N)
@@ -157,9 +158,10 @@ def test_a_stand_on_less_than_both_soles_is_counted_as_it_was(stance):
 
 
 def test_a_walk_is_counted_as_it_was_to_the_bit():
-  """Its soles are never both down for half a second: every tick of it, its foot,
-  height and step's count are the corner's. Walked off from a stand, it adds
-  nothing to what the stand parted them by."""
+  """...wherever its soles are not both down for half a second: every tick of
+  this one, its foot, height and step's count are the corner's. Begun from a
+  stand, the rule goes on until a sole lifts, and over soles that lie still that
+  adds nothing to what the stand parted them by."""
   feet = Feet()
   mine, corner = _count(feet), _count(feet, by_middle=False)
   _walk(feet, (mine, corner))
@@ -174,15 +176,21 @@ def test_a_walk_is_counted_as_it_was_to_the_bit():
   assert (corner.x - mine.x, corner.y - mine.y) == pytest.approx(apart, abs=1e-9)
 
 
-def test_the_tick_the_foot_changes_is_the_corners():
-  """Standing on both it may change the foot it counts from (one sole's middle
-  3 mm over the other's, both still down): that tick goes off the foot it
-  leaves, as ever, and the next is the middle's again."""
+@pytest.mark.parametrize("by", ["height", "load"])
+def test_the_tick_the_foot_changes_is_the_corners(by):
+  """Standing on both it may change the foot it counts from, by height (one
+  sole's middle 3 mm over the other's, both still down) or, in a sideways walk,
+  by load (`HEAVIER`): that tick goes off the foot it leaves, or by load off the
+  one it takes, as ever, and the next is the middle's again."""
   feet = Feet()
   mine, corner = _count(feet), _count(feet, by_middle=False)
   _stand(feet, (mine, corner), N + 10)
   assert mine.on_both and mine.foot == 0
-  feet.toe = [2 * od.SWAP_M + 0.001, 0.0]
+  if by == "height":
+    feet.toe = [2 * od.SWAP_M + 0.001, 0.0]
+  else:
+    for odo in (mine, corner):
+      odo.sideways, odo._by_load = True, lambda tau, odo=odo: (1, odo.foot != 1)
   for swaps in (True, False):
     mine.x, mine.y = corner.x, corner.y
     _stand(feet, (mine, corner), 1)
@@ -298,11 +306,15 @@ def test_up_from_a_fall_its_stand_begins_again():
 
 def test_a_row_says_how_far_the_two_counts_parted_stand_by_stand():
   """Each stand's own way, summed: one that gives the last one's back is not
-  nothing. The stand it is in counts as far as it has come, and a walk adds
-  nothing."""
+  nothing. The stand it is in counts as far as it has come, a walk adds nothing,
+  and how the pelvis moves over the soles is no part of it."""
   feet = Feet()
   mine, corner = _count(feet), _count(feet, by_middle=False)
-  _stand(feet, (mine, corner), 3 * N)
+
+  def sways(f):
+    _give(f)
+    f.pelvis[0] += 5e-4
+  _stand(feet, (mine, corner), 3 * N, give=sways)
   first = math.hypot(corner.x - mine.x, corner.y - mine.y)
   assert mine.by_middle_m == pytest.approx(first, abs=1e-12) and first > 0.008
   _walk(feet, (mine, corner), steps=2)
@@ -317,15 +329,16 @@ def test_a_row_says_how_far_the_two_counts_parted_stand_by_stand():
 
 
 def test_the_bodys_number_outlives_a_stand_up_and_the_lidars_is_none():
-  """`Body.middle_m`, a row's `middleCm`: a stand-up builds the count afresh and
-  the flight's number goes on."""
+  """`Body.middle_m`, a row's `middleCm`, the stand under way counted in: a
+  stand-up builds the count afresh and the flight's number goes on."""
   model = mujoco.MjModel.from_xml_string(hm.body_xml(hm.CHOSEN))
   data = mujoco.MjData(model)
   mujoco.mj_resetDataKeyframe(model, data, 0)
   mujoco.mj_forward(model, data)
   body = body_for(model, data, noise="both", sensors="cameras")
   assert body.middle_m == 0.0 and StubBody.middle_m == 0.0
-  body.mission.odo.parted_m = 0.12
   was = body.mission.odo
+  was.parted_m, was._parting[:] = 0.12, (0.03, -0.04)
+  assert body.middle_m == pytest.approx(0.17)
   body.start_at(0.0, 0.0, 0.0)
-  assert body.mission.odo is not was and body.middle_m == 0.12
+  assert body.mission.odo is not was and body.middle_m == pytest.approx(0.17)

@@ -1248,7 +1248,9 @@ class Body(abc.ABC):
   #: How far its legs' count by the middle between its soles parted from the one
   #: by a corner of one of them, stand by stand, summed, m, with no LIDAR
   #: (`humanoid.odometry.BOTH_TICKS`); 0.0 where it never held the middle. A
-  #: record, for rows (`middleCm`, where it did): no robot is told it.
+  #: record, for rows (`middleCm`, where it did): no robot is told it. ⚠ Read it
+  #: as a mark that the rule acted, not as a distance: one tick with a sole read
+  #: off flat ends a stand here, and the next adds afresh.
   middle_m: float
   #: Every time the walls it remembers moved its place (`settle_place`), in the
   #: order they came: each {t, by: for each way it was moved along, {wall: which

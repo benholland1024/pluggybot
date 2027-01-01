@@ -19145,44 +19145,57 @@ neither sole's corners spread over 15 mm. Soles that turn on the spot, or slide
 apart, leave that middle where it was. Over the same 21 stands the place ends
 1.5 cm off in the mean (median 0.9, 4.7 at most), and nearer in 19 of them.
 
-**What it cannot read** is what both soles slide together, the larger part of a
-hard pull: the faces the robot sees give that back along their normals ("The
-place held while it stands"). Where that slide and the corner's own error
-partly cancelled, the rule alone does worse: at a chest whose lid turned the
-body 24 deg to the right, 5.2 cm off after 145 s where the corner's count was
-3.4. With the faces' hold on, 2 of 24 pulling stands ended further off than
-before, by 0.5 cm at the most, and the mean went from 1.9 to 1.0.
+**What it cannot read** is the mean of what the two soles slide: all of what both
+slide together, the larger part of a hard pull, and half of what one slides
+alone. The faces the robot sees give that back, along their normals ("The place
+held while it stands"). Where that slide and the corner's own error partly
+cancelled, the rule alone does worse: in 6 of 13 recorded chest stands, by up to
+7.1 cm, in all six the body turned to the right, by 3 to 39 deg. In the chest read
+most closely it was 9.2 cm off once the pull was over, where the corner's count
+was 2.4: the right sole had gone 14.3 cm, the left 5.5. With the faces' hold on, 2
+of all 24 pulling stands ended further off than before, by 0.5 cm at the most, and
+the mean went from 1.9 to 1.0. ⚠ But along a lone wall nothing holds it: that
+chest with a wall to its left only, 8.1 cm where the corner's count was 1.8.
 
 **A steady error goes with it.** In 26 stands without a pull the corner's count
 erred the same way every time, 0.7 cm back and 0.5 cm to the left after 20 s;
 by the middle it is 0.0 and 0.1. Every hand job's aim was fitted with that
 error in it, and moves by it.
 
-**What stays as it was.** From its first lifted sole on, a walk is counted as
-before, every tick to the last digit. Until then both soles are down and the
-rule goes on: about 15 s of the 395 in which the walking legs had the body that
-day, the two counts parting by 1 mm in the median there and 10 at the most. The
-foot, the height and the corner go on beside the middle, so a walk begins on the
-corner it would have held. A step stops and reports by the corner's count still
-(the next section): on every tick the rule acts, the difference goes into
-`HeightCount.ahead`. At a tenth of a second the rule would act in turns on the
-spot too, 2.2 s in 146 s of walks and turns where half a second gives 0.25.
+**What stays as it was.** On every tick the rule does not act on, the count is as
+before to the last digit. On the walking legs it acts as on the standing ones: on
+a walk's first 0.2 s, until a sole lifts, and wherever both soles have then been
+down for half a second (that day 17 and 90 of 395 s, standing still). The two
+counts part by 1.5 mm in the median and 5.6 at the most on the first ticks, by 1.9
+and 23.6 in those stretches. The foot, the height and the corner go on beside the
+middle, so a walk begins on the corner it would have held. A step stops and
+reports by the corner's count still (the next section): on every tick the rule
+acts, the difference goes into `HeightCount.ahead`. At a tenth of a second the
+rule would act in turns on the spot too, 2.2 s in 146 s of walks and turns where
+half a second gives 0.25.
 
-**A pull that drags a sole** ends as it did ("feet moved", `FEET_MOVED_M`): once
-the stance has gone 5 cm. The stance is the middle of both soles where the
-believed place puts it, the very point the rule holds still, so read off the
-belief it saw nothing: under a steady 30 to 40 N to the side one sole went
-14.6 cm and it read 0.5. It reads the step's count now. By a corner it reads
-half of what one sole is dragged from the other, 5 cm at 10, and nothing of what
-both slide together, as before.
+**A pull that turns or drags a sole** ends as it did ("feet moved",
+`FEET_MOVED_M`): once the stance has gone 5 cm. The stance is the middle of both
+soles where the believed place puts it, the very point the rule holds still, so
+read off the belief it saw nothing: under a steady 30 to 40 N to the side one sole
+went 14.6 cm and it read 0.5. It reads the step's count now, and so what it read
+before the rule (the same in 2,334 recorded readings). Two things are summed in
+it. The larger is the turn of the sole whose corner is held, 12 cm a radian: where
+it fired that sole had turned 16 to 25 deg (once 36), which is 3.3 to 5.2 of the
+5 cm. The other is half of what one sole is dragged from the other. So it mostly
+says that the body has been turned, and it ends pulls whose feet hardly moved: at
+20 N for 30 s in 5 of 8 directions, after 13 to 30 s. Of what both slide together
+it reads nothing.
 
 **What is true now:** under "cameras" a robot that has stood on both soles for
 half a second is counted by the middle between them
-(`tests/test_legs_both.py`); a flight's row says how far that count parted from
-the corner's, stand by stand (`middleCm`, `Body.middle_m`). Under the LIDAR the
-count is one corner's, the lowest, and errs as much (2.9 cm a stand over the
-same 21): its scans take it back. The creep itself is left alone. It is both
-robots' floor, and the walking policies were trained on it.
+(`tests/test_legs_both.py`); a flight's row carries a mark that the rule acted,
+how far that count parted from the corner's (`middleCm`, `Body.middle_m`). ⚠ It is
+no distance: one tick with a sole read off flat ends a stand in it, and the day's
+125.6 cm are 100.9 with the gaps under a second joined. Under the LIDAR the count
+is one corner's, the lowest, and errs as much (2.9 cm a stand over the same 21):
+its scans take it back. The creep itself is left alone. It is both robots' floor,
+and the walking policies were trained on it.
 
 ## A step stops by the height's count (issue #837, lane B, B69 and B70)
 

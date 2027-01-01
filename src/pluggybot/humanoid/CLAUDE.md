@@ -1048,18 +1048,22 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   the MIDDLE between them, no corner of one (SimNotes, "Standing on both soles,
   the middle between them"): the floor gives under a standing body, its soles
   turn and slide, and the corner's own way over it read as the pelvis moving, 4.1
-  cm a stand over 21 recorded ones, 1.5 by the middle. ⚠ What both soles slide
-  together it still counts: the faces it sees give that back
-  (`mapping/CLAUDE.md`). ⚠ Not on a tick that changes the foot, and not under
+  cm a stand over 21 recorded ones, 1.5 by the middle. ⚠ The mean of what the two
+  soles slide it does not read: the faces it sees give that back
+  (`mapping/CLAUDE.md`), and alone it ended worse than the corner in 6 of 13 chest
+  stands, by up to 7.1 cm. ⚠ Not on a tick that changes the foot, and not under
   half a second: at 0.1 s it acts in turns on the spot too. ⚠ On every tick it
   acts its difference from the corner's count goes into `HeightCount.ahead`, so a
   step's stop and report, and `reckoned`, stay the corner's. ⚠ And so does what
   ends a hand's pull, "feet moved" (`_held_routine`, by `reckoned`): the stance
-  is the very middle held, and read a sole dragged 15 cm as half a centimetre.
-  The LIDAR robot's count is as it was to the bit, and a walk's from its first
-  lifted sole on (until then the two counts part by 1 mm in the median, 10 at the
-  most). Its half second rides a restart (`onBoth`, `bothRun`) and begins again
-  after a get-up; a flight's row says how far the two counts parted (`middleCm`).
+  is the very middle held, and read a sole dragged 15 cm as half a centimetre. By
+  the corner it reads mostly the held sole's turn, 12 cm a radian, and half of what
+  one sole is dragged from the other. The LIDAR robot's count is as it was to the
+  bit, and so is every tick the rule does not act on. ⚠ It acts on the walking legs
+  too: on a walk's first 0.2 s, until a sole lifts, and wherever both soles have
+  then been down for half a second (17 and 90 of a day's 395 s, standing still).
+  Its half second rides a restart (`onBoth`, `bothRun`) and begins again after a
+  get-up; a flight's row carries a mark that it acted (`middleCm`), no distance.
 - ⚠ Under `sensors="cameras"` the building's walls it remembers put its place
   right at the day loop's pass alone (`settle_place`, `known_walls`; the rules are
   `mapping/CLAUDE.md`'s), by up to 15 cm each way at once: never ask it where a
