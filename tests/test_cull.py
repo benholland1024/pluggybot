@@ -8,10 +8,15 @@ the other robot near and far, the cull against the cull as it was (welded
 alone) and none, noise streams and all; and on small worlds, the shapes, a
 long wall whose middle is far, a far geom an activity moves or grows into
 reach, a far body that moves into reach, and a geom that moves kept where it
-could hide a robot the depth camera reads past its gate. And it leaves out
+could hide a robot the depth camera reads past its gate. A picture leaves
+out what stands wholly outside it too, its own robot's parts among them, and
+both casts skip a body with nothing left to cast: the same readings again,
+in any posture and at the picture's very edges. And it leaves out
 nothing it can reach (#657): MuJoCo's own cull of a whole body, in every
 world the robots fly."""
 
+import contextlib
+import copy
 import dataclasses
 import math
 
@@ -23,7 +28,7 @@ from pluggybot.evaluation import counter as ct
 from pluggybot.home import restaurant, storeroom
 from pluggybot.humanoid import model as hm
 from pluggybot.humanoid.world import home_spec
-from pluggybot.perception.cull import CULL_GROUP
+from pluggybot.perception.cull import CAST_GROUPS, CULL_GROUP, SIDE_M
 from pluggybot.perception.depth import UNCULLED, DepthCamera
 from pluggybot.perception.lidar import Lidar, robot_geoms
 from pluggybot.robot import FIRST, SECOND
@@ -157,12 +162,13 @@ PAIR_POSES = [((1.5, 0.5, 0.3), (3.0, 1.2, 2.5)),
 def _pair_sensors(model, me, other) -> tuple[list, list]:
   """`me`'s LIDAR and depth camera as the pair builds them, each excluding the
   other robot (`HumanoidBody.know_peer`), three of each: this cull, the cull
-  as it was (welded to the world alone) and none."""
+  as it was (welded to the world alone, by distance alone) and none."""
   lidars = [Lidar(model, site_name=me.el("lidar"), robot_body=me.root, seed=11) for _ in range(3)]
   depths = [DepthCamera(model, me, mount="body", reach=UNCULLED, seed=12) for _ in range(3)]
   for sensor in lidars + depths:
     sensor.exclude_robot(other.root)
-  lidars[1]._cull.moving = depths[1]._cull.moving = False
+  for was in (lidars[1]._cull, depths[1]._cull):
+    was.moving = was.tight = False
   lidars[2]._cull = None
   depths[2]._cull.on = False
   return lidars, depths
@@ -249,6 +255,224 @@ def test_a_geom_that_moves_stays_in_a_depth_frame_where_it_could_hide_a_robot_it
   # behind it, past the gate: its share of the frame, and its peer stream drawn
   assert frames[2].self_fraction > frames[0].self_fraction == 0.0
   assert _streams(cams[2])[1] != _streams(cams[0])[1]
+
+
+# ---- what no ray can meet: outside the picture, and bodies with nothing left ----
+
+def _loose_and_tight(make) -> list:
+  """Two of a sensor: the cull by distance alone, and as it is."""
+  pair = [make(), make()]
+  pair[0]._cull.tight = False
+  return pair
+
+
+def _left_outside(cam, data) -> np.ndarray:
+  """The geoms `cam`'s next frame leaves out for standing outside it."""
+  return cam._cull.outside(data, data.cam_xpos[cam.cam_id],
+                           cam._sides_cam @ data.cam_xmat[cam.cam_id].reshape(3, 3).T)
+
+
+def test_in_any_posture_a_reading_is_as_it_was(world):
+  # ...a model of its own: the set-out writes it
+  model = copy.copy(world[0])
+  data = mujoco.MjData(model)
+  rng = np.random.default_rng(20)
+  restaurant.set_out(model, data, restaurant.TABLE, 0)
+  held = model.body("plate")
+  held_at = model.jnt_qposadr[held.jntadr[0]]
+  sensors = {}
+  for me, other in ((FIRST, SECOND), (SECOND, FIRST)):
+    cams = _loose_and_tight(lambda: DepthCamera(model, me, mount="body", reach=UNCULLED, seed=12))
+    lidars = _loose_and_tight(lambda: Lidar(model, site_name=me.el("lidar"), robot_body=me.root, seed=11))
+    for sensor in cams + lidars:
+      sensor.exclude_robot(other.root)
+    sensors[me] = cams, lidars
+  arms = [f"{side}_{j}" for side in ("left", "right") for j in
+          ("shoulder_pitch", "shoulder_roll", "shoulder_yaw", "elbow", "wrist_pitch", "wrist_roll")]
+  seen = dict.fromkeys(("its own body", "what it holds", "the other robot", "its own left outside"), 0)
+  for k in range(10):
+    # both in the dining room, face to face and 0.8-3 m apart; bowed, turned
+    # at the waist, the arms anywhere they go but one that holds the plate out
+    # before the camera
+    x, y, yaw, gap = 21.2, -13.5, rng.uniform(-math.pi, math.pi), rng.uniform(0.8, 3.0)
+    _place(model, data, FIRST, x, y, yaw)
+    _place(model, data, SECOND, x + gap * math.cos(yaw), y + gap * math.sin(yaw), yaw + math.pi)
+    for me in (FIRST, SECOND):
+      q, pitch = me.qpos_adr(model), rng.uniform(0.0, 1.1)
+      turn = np.empty(4)
+      mujoco.mju_mulQuat(turn, data.qpos[q + 3:q + 7].copy(), [math.cos(pitch / 2), 0.0, math.sin(pitch / 2), 0.0])
+      data.qpos[q + 3:q + 7] = turn
+      joints = {"waist_yaw": rng.uniform(-1.0, 1.0), "left_hip_pitch": -0.2 - pitch, "right_hip_pitch": -0.2 - pitch}
+      for name in arms:
+        joints[name] = rng.uniform(*model.joint(me.el(name)).range)
+      if me is (FIRST, SECOND)[k % 2]:
+        joints |= {"right_shoulder_pitch": rng.uniform(-1.2, -0.6), "right_shoulder_roll": rng.uniform(-0.3, 0.0),
+                   "right_shoulder_yaw": rng.uniform(0.0, 0.4), "right_elbow": rng.uniform(0.4, 1.0)}
+      for name, v in joints.items():
+        data.qpos[model.joint(me.el(name)).qposadr[0]] = v
+    mujoco.mj_kinematics(model, data)
+    holder = (FIRST, SECOND)[k % 2]
+    data.qpos[held_at:held_at + 3] = data.site_xpos[model.site(holder.el("right_grip")).id]
+    mujoco.mj_kinematics(model, data)
+    mujoco.mj_camlight(model, data)
+    for me, (cams, lidars) in sensors.items():
+      at = f"draw {k}, {me.root}"
+      joints = {"waist_yaw": float(data.qpos[model.joint(me.el("waist_yaw")).qposadr[0]])}
+      own = robot_geoms(model, me.root)
+      out = _left_outside(cams[1], data)
+      loose, tight = [cam.frame(data, joints) for cam in cams]
+      assert _same(loose, tight) and _streams(cams[0]) == _streams(cams[1]), f"the depth frame, {at}"
+      met = np.unique(cams[0]._geomid[cams[0]._dist >= 0.0])
+      assert not np.intersect1d(met, out).size, f"left out and met, {at}"
+      for read in (lambda lid: lid.cloud(data), lambda lid: lid.scan_split(data, joints),
+                   lambda lid: lid.band(data, np.eye(3), hm.stand_height(), joints=joints)):
+        assert _same(*[read(lid) for lid in lidars]), f"a LIDAR reading, {at}"
+      assert _streams(lidars[0]) == _streams(lidars[1]), at
+      seen["its own body"] += loose.self_fraction > 0.0
+      seen["what it holds"] += int(held.geomadr[0]) in met and me is holder
+      seen["the other robot"] += len(loose.peers) > 0
+      seen["its own left outside"] += bool(own & set(out.tolist()))
+  assert min(seen.values()) >= 3, f"frames of 20 each was in: {seen}"
+
+
+#: A shape of each kind a ray can meet, each on a free joint; beside them a
+#: wedge, a mesh, thick at one end and an edge at the other (its box is off
+#: its own middle), and a geom an activity
+#: writes (`geom_pos`), compiled big round the robot (MuJoCo's own bounds are
+#: the compiled box's) on an inertial frame that is not the geom's own (a
+#: geom in its body's frame, or its inertial one, never reads `geom_pos`).
+SHAPES = {"box": "0.10 0.10 0.03", "sphere": "0.12", "capsule": "0.05 0.15", "cylinder": "0.08 0.12",
+          "ellipsoid": "0.05 0.10 0.16"}
+#: How far the wedge's edge stands from its thick end, m.
+WEDGE_M = 0.4
+
+
+@pytest.fixture(scope="module")
+def shapes():
+  spec = mujoco.MjSpec.from_string(hm.body_xml(hm.CHOSEN, after="".join(
+    f'<body name="{k}" pos="0 0 -9"><freejoint/><geom name="{k}" type="{k}" size="{v}"/></body>' for k, v in SHAPES.items())))
+  mesh = spec.add_mesh(name="wedge")
+  mesh.uservert = [v for end in ((0.1, 0), (0, WEDGE_M)) for x in (-end[0], end[0]) for y in (-0.1, 0.1)
+                   for v in (x, y, end[1])]
+  # ...each on an inertial frame unturned: where a body's is turned, MuJoCo's
+  # own cull loses rays (#657), this cull on or off
+  wedge = spec.worldbody.add_body(name="wedge", pos=[0, 0, -9], ipos=[0, 0, WEDGE_M / 2])
+  wedge.explicitinertial, wedge.mass, wedge.inertia = True, 1.0, [1.0, 1.0, 1.0]
+  wedge.add_freejoint()
+  wedge.add_geom(name="wedge", type=mujoco.mjtGeom.mjGEOM_MESH, meshname="wedge")
+  written = spec.worldbody.add_body(name="written", pos=[1.0, 0, 0.5])
+  written.explicitinertial, written.mass, written.inertia = True, 1.0, [1.0, 1.0, 1.0]
+  written.add_geom(name="written", type=mujoco.mjtGeom.mjGEOM_BOX, size=[3, 3, 3],
+                   pos=[0.1, 0, 0], quat=[0.9, 0.1, 0.2, 0.3])
+  model = spec.compile()
+  data = mujoco.MjData(model)
+  model.geom_size[model.geom("written").id] = 0.1
+  model.geom_pos[model.geom("written").id] = [0, 0, -9]
+  _stand(model, data, 0.0, 0.0, 0.0)
+  return model, data, _loose_and_tight(lambda: DepthCamera(model, mount="body", reach=UNCULLED, seed=5))
+
+
+def _eye(data, cam) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+  """Where `cam`'s eye is, its turn, and its picture's sides (world frame)."""
+  turn = data.cam_xmat[cam.cam_id].reshape(3, 3).copy()
+  return data.cam_xpos[cam.cam_id].copy(), turn, cam._sides_cam @ turn.T
+
+
+def test_no_pixel_lies_past_a_side_of_its_picture(shapes):
+  _, _, cams = shapes
+  within = cams[1]._sides_cam @ cams[1]._dirs_cam.T
+  assert within.min() > -1e-12                    # every ray inside every side...
+  assert np.allclose(within.min(axis=1), 0.0)     # ...and the outermost ones in it
+
+
+def test_what_reaches_a_hair_into_the_picture_is_read(shapes):
+  model, data, cams = shapes
+  eye, turn, sides = _eye(data, cams[1])
+  # a box's face, and a mesh's edge (whose box is off its middle)
+  for name, top in (("box", model.geom("box").size[2]), ("wedge", WEDGE_M)):
+    g, at = model.geom(name).id, model.jnt_qposadr[model.body(name).jntadr[0]]
+    for k, n in enumerate(sides):
+      ahead = -turn[:, 2] - (-turn[:, 2] @ n) * n   # the optical axis laid in this side
+      ahead /= np.linalg.norm(ahead)
+      quat = np.empty(4)
+      mujoco.mju_mat2Quat(quat, np.column_stack((ahead, np.cross(n, ahead), n)).ravel())
+      # 1.2 m out, its top along the side, that far into the picture
+      for into, read, left_out in ((SIDE_M / 2, True, False), (-SIDE_M / 2, False, False), (-2 * SIDE_M, False, True)):
+        case = f"the {name}, side {k}, {into * 1e3} mm into the picture"
+        data.qpos[at:at + 7] = [*(eye + 1.2 * ahead + (into - top) * n), *quat]
+        mujoco.mj_kinematics(model, data)
+        assert (g in _left_outside(cams[1], data)) == left_out, case
+        assert _same(*[cam.frame(data, W0) for cam in cams]), case
+        for cam in cams:
+          assert (g in cam._geomid[cam._dist >= 0.0]) == read, case
+    data.qpos[at:at + 3] = [0.0, 0.0, -9.0]
+    mujoco.mj_kinematics(model, data)
+
+
+def test_shapes_moved_and_resized_about_the_pictures_edges_read_as_they_did(shapes):
+  model, data, cams = shapes
+  eye, turn, sides = _eye(data, cams[1])
+  rng = np.random.default_rng(6)
+  names = [*SHAPES, "wedge", "written"]
+  geoms = np.array([model.geom(n).id for n in names])
+  sizes = np.minimum(model.geom_size[geoms], 0.16)
+  met_n, out_n = np.zeros(len(names), int), np.zeros(len(names), int)
+  for _ in range(150):
+    for name, g, size in zip(names, geoms, sizes):
+      n = sides[rng.integers(4)]
+      # somewhere along a side, its middle a little in or out of it, turned
+      # anyhow; a primitive resized, as an activity resizes one
+      way = cams[1]._dirs_cam[rng.integers(len(cams[1]._dirs_cam))] @ turn.T
+      way -= (way @ n) * n
+      if name != "wedge":
+        model.geom_size[g] = size * rng.uniform(0.2, 1.0)
+      where = eye + rng.uniform(0.5, 2.5) * way / np.linalg.norm(way) + rng.uniform(-0.3, 0.1) * n
+      quat = rng.normal(size=4)
+      quat /= np.linalg.norm(quat)
+      if name == "written":
+        model.geom_pos[g], model.geom_quat[g] = where - model.body(name).pos, quat
+      else:
+        at = model.jnt_qposadr[model.body(name).jntadr[0]]
+        data.qpos[at:at + 7] = [*where, *quat]
+    mujoco.mj_kinematics(model, data)
+    out = np.isin(geoms, _left_outside(cams[1], data))
+    assert _same(*[cam.frame(data, W0) for cam in cams]) and _streams(cams[0]) == _streams(cams[1])
+    met = np.isin(geoms, cams[0]._geomid[cams[0]._dist >= 0.0])
+    assert not (met & out).any()
+    met_n, out_n = met_n + met, out_n + out
+  assert min(met_n) >= 15 and min(out_n) >= 15, f"read {dict(zip(names, met_n))}, left out {dict(zip(names, out_n))}"
+
+
+def test_a_body_is_skipped_only_with_nothing_left_to_cast_and_the_model_is_put_back(monkeypatch):
+  # ...a model no other test has cast in: what a cast left behind would be its `before`
+  model = home_spec(second_at=(2.5, 0.5)).compile()
+  data = mujoco.MjData(model)
+  arrays = ("geom_group", "body_geomnum", "body_bvhadr")
+  before = {name: getattr(model, name).copy() for name in arrays}
+  during, cast = [], mujoco.mj_multiRay
+
+  def spy(m, *args):
+    during.append({name: getattr(m, name).copy() for name in arrays})
+    if fails:
+      raise RuntimeError("the cast failed")
+    cast(m, *args)
+
+  monkeypatch.setattr(mujoco, "mj_multiRay", spy)
+  _stand(model, data, *PLACES[4])
+  for fails in (True, False):
+    for read in (lambda: Lidar(model).cloud(data), lambda: DepthCamera(model, reach=UNCULLED).frame(data, W0)):
+      with pytest.raises(RuntimeError, match="the cast failed") if fails else contextlib.nullcontext():
+        read()
+      for name in arrays:
+        assert np.array_equal(getattr(model, name), before[name]), f"{name} is not as it was"
+  assert len(during) == 4
+  for called in during:
+    left = np.bincount(model.geom_bodyid, weights=CAST_GROUPS[called["geom_group"]], minlength=model.nbody)
+    skipped = (called["body_geomnum"] == 0) & (called["body_bvhadr"] == -1)
+    assert np.array_equal(skipped, left == 0), "a body skipped with a geom to cast, or not skipped with none"
+    for name in ("body_geomnum", "body_bvhadr"):
+      assert np.array_equal(called[name][~skipped], before[name][~skipped]), name
+    assert skipped.sum() > 150, f"{skipped.sum()} of {model.nbody} bodies skipped"
 
 
 # ---- nothing a ray meets is left out (#657) ----------------------------------
