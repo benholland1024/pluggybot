@@ -126,20 +126,24 @@ class JointSense:
     count."""
     n, k = len(self.qadr), len(self.shared)
     slack, current = np.empty(n), np.empty(n)
-    slack[self.shared] = self.rng.uniform(-0.5, 0.5, k)
-    current[self.shared] = self.rng.normal(0.0, 1.0, k)
+    # ⚠ THE DRAWS OF `uniform(-0.5, 0.5, k)` AND `normal(0.0, 1.0, k)`, BIT
+    # FOR BIT, their streams left where those leave them, without what those
+    # work out about their arguments; the torque's clip likewise
+    # (`tests/test_step_reads.py`; read 800 times a sim second in the pair)
+    slack[self.shared] = self.rng.random(k) - 0.5
+    current[self.shared] = self.rng.standard_normal(k)
     for i, rng in self.own:
-      slack[i], current[i] = rng.uniform(-0.5, 0.5), rng.normal(0.0, 1.0)
-    q = data.qpos[self.qadr] + slack * self.backlash
-    tau = data.actuator_force[self.act] + current * self.tau_noise
-    tau = np.clip(quantised(tau, self.tau_lsb), -self.tau_top, self.tau_top)
+      slack[i], current[i] = rng.random() - 0.5, rng.standard_normal()
+    q = data.qpos.take(self.qadr) + slack * self.backlash
+    tau = data.actuator_force.take(self.act) + current * self.tau_noise
+    tau = np.minimum(np.maximum(quantised(tau, self.tau_lsb), -self.tau_top), self.tau_top)
     return (quantised(q, self.pos_lsb), self.speeds(data), tau)
 
   def speeds(self, data) -> np.ndarray:
     """Every joint's speed, rad/s, as its driver reports it: `read`'s speed
     field, which draws no noise, so read between two `read`s it moves no
     stream."""
-    return quantised(data.qvel[self.vadr], self.vel_lsb)
+    return quantised(data.qvel.take(self.vadr), self.vel_lsb)
 
   def kept_state(self) -> list:
     """Every stream's state, the shared block's first: a restart's (#345)."""

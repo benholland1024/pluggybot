@@ -370,6 +370,12 @@ class DepthCamera:
     self._widest = float(self._axial.min())
     self._dirs_cam = dirs * self._axial[:, None]
     self._u = uu.reshape(n)
+    #: The picture's four sides, camera frame: the unit normal, pointing in, of
+    #: each plane through the eye and an outermost row or column of pixels
+    #: (left, right, top, bottom), which no pixel's ray crosses (`Cull.outside`).
+    x, y = u / self.focal_px, -v / self.focal_px
+    sides = np.array([[1.0, 0.0, x[0]], [-1.0, 0.0, -x[-1]], [0.0, -1.0, -y[0]], [0.0, 1.0, y[-1]]])
+    self._sides_cam = sides / np.linalg.norm(sides, axis=1, keepdims=True)
     # The NOMINAL mount: the camera's pose on the robot's root body, each
     # joint on its way as its driver reads it (`frame(joints=)`). Points
     # are reconstructed through this, never through the live pose.
@@ -444,10 +450,12 @@ class DepthCamera:
     # same frame as before, bit for bit (`test_cull.py`). A welded geom is
     # left out at the gate's reach alone, as since #560, which parts those
     # two from an unculled frame where a far wall hides a robot past range
-    # (SimNotes, "The cull for what moves").
+    # (SimNotes, "The cull for what moves"). What stands outside the picture
+    # no ray meets, the robots it filters too: those go at any distance.
     seen = self._cull.farthest(data, pos, -mat[:, 2], math.acos(self._widest))
     self._cull.multi_ray(data, pos, world_dirs, -1, self._geomid, self._dist, n, self.reach,
-                         self.max_z / self._widest, max(self.max_z, seen) / self._widest)
+                         self.max_z / self._widest, max(self.max_z, seen) / self._widest,
+                         sides=self._sides_cam @ mat.T)
     hit = self._dist >= 0.0
     z = np.where(hit, self._dist * self._axial, np.nan)
     robot = hit & np.isin(self._geomid, self._filtered)

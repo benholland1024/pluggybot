@@ -11,7 +11,10 @@ already counts as nothing, so a cast without it is the same reading -- each
 sensor states why at its own call, and what it keeps whatever the distance.
 Welded to the world or not (#775): a body with no bounding-volume tree (the
 place's dishware, compiled put away) costs every ray in full wherever it
-stands, and set out it cost the casts a tenth.
+stands, and set out it cost the casts a tenth. Nor does a cast meet what
+stands outside the picture it is cast for (`Cull.outside`), and what is left
+out costs every ray its BODY's test still, until the body is skipped too
+(`Cull.multi_ray`; SimNotes, "What no ray can meet").
 
 `static_inertials` is the other half: what keeps MuJoCo's own culling of a
 whole body from leaving out a body a ray does meet (SimNotes, "A ray through
@@ -39,6 +42,11 @@ SPHERE_OFF_M = 1e-6
 _CORNERS = np.array([[x, y, z] for x in (-1.0, 1.0) for y in (-1.0, 1.0) for z in (-1.0, 1.0)])
 #: The shapes with no far side, which no cast leaves out.
 _SIDELESS = (mujoco.mjtGeom.mjGEOM_PLANE, mujoco.mjtGeom.mjGEOM_HFIELD)
+#: How far past a side of the picture a geom's box must lie, whole, to be left
+#: out for it, m: a picture's outermost rays run IN its sides, so what reaches
+#: a hair over one is met. Far over the rounding of a place (1e-12 m) and of a
+#: mesh's vertices (single precision, 1e-7).
+SIDE_M = 1e-3
 
 
 def static_inertials(model) -> dict[str, tuple[np.ndarray, float, np.ndarray]]:
@@ -122,8 +130,9 @@ class Cull:
   own robot's), welded to the world or not (#775), each judged afresh at
   every cast -- an activity moves and resizes its geoms, a body and a mocap
   body move -- against where it is and how big as the cast is about to meet
-  it (`geom_xpos`, `geom_xmat`). Off where some geom is in `CULL_GROUP`
-  already."""
+  it (`geom_xpos`, `geom_xmat`). Of a picture, what stands outside it too,
+  `keep`'s with the rest (`outside`); and every body none of whose geoms is
+  left (`idle`). Off where some geom is in `CULL_GROUP` already."""
 
   def __init__(self, model, keep=()) -> None:
     self.model = m = model
@@ -138,9 +147,14 @@ class Cull:
     #: What it keeps, judged for where a ray may last meet it (`farthest`).
     self.kept = np.flatnonzero(sided & kept)
     self._kept_boxes = _Boxes(m, self.kept)
+    self._sided = np.flatnonzero(sided)
+    self._sided_boxes = _Boxes(m, self._sided)
     #: Off, only what is welded to the world, as before #775: the measure of
     #: the rest's leaving every reading as it was (`test_cull.py`).
     self.moving = True
+    #: Off, neither what stands outside the picture is left out nor a body
+    #: with nothing left skipped: the measure of those two, likewise.
+    self.tight = True
     self.on = not np.any(m.geom_group == CULL_GROUP)
 
   def far(self, data, pos, reach: float, moving_reach: float | None = None) -> np.ndarray:
@@ -157,6 +171,27 @@ class Cull:
     if moving_reach is None:
       return g[gap > reach]
     return g[gap > np.where(self.welded, reach, moving_reach)]
+
+  def outside(self, data, pos, sides: np.ndarray) -> np.ndarray:
+    """The geoms no ray of a picture can meet, `keep`'s among them: each one's
+    box (`_Boxes`) lies whole past one of the picture's `sides`, by `SIDE_M`
+    and more. `sides` (k, 3) are the unit normals, world frame, pointing in,
+    of planes through the eye `pos` that no ray of the cast crosses: a ray
+    from the eye stays on their inner side all its way."""
+    g = self._sided
+    centre, half = self._sided_boxes.now()
+    xmat = data.geom_xmat[g].reshape(-1, 3, 3)
+    middle = data.geom_xpos[g] + np.einsum("nij,nj->ni", xmat, centre) - pos
+    innermost = middle @ sides.T + np.einsum("nki,ni->nk", np.abs(np.einsum("nji,kj->nki", xmat, sides)), half)
+    return g[(innermost < -SIDE_M).any(axis=1)]
+
+  def idle(self, left_out: np.ndarray) -> np.ndarray:
+    """The bodies with nothing to cast: every geom of theirs is in `left_out`
+    or in a group no cast reads, as `mj_multiRay` reads a group (clamped)."""
+    m = self.model
+    cast = CAST_GROUPS[np.clip(m.geom_group, 0, len(CAST_GROUPS) - 1)] != 0
+    cast[left_out] = False
+    return np.flatnonzero(np.bincount(m.geom_bodyid[cast], minlength=m.nbody) == 0)
 
   def farthest(self, data, pos, axis, half_angle: float) -> float:
     """How far from `pos`, m, the farthest point lies of any geom it keeps
@@ -181,18 +216,39 @@ class Cull:
     return float(np.linalg.norm(corners - pos, axis=2).max())
 
   def multi_ray(self, data, pos, dirs, bodyexclude: int, geomid, dist, n: int,
-                cutoff: float, reach: float, moving_reach: float | None = None) -> None:
-    """`mj_multiRay` from `pos` with every geom `far` names left out, the
-    model's groups as they were after. ⚠ For the call they are in
-    `CULL_GROUP`, the place's dishware among them, whose group says whether
-    it is put away (`dishware.parked`): nothing reads a group but on the
-    physics thread, between casts."""
-    far = self.far(data, pos, reach, moving_reach) if self.on else self.geoms[:0]
-    groups = self.model.geom_group[far]
-    self.model.geom_group[far] = CULL_GROUP
+                cutoff: float, reach: float, moving_reach: float | None = None,
+                sides: np.ndarray | None = None) -> None:
+    """`mj_multiRay` from `pos` with every geom `far` names left out, those
+    `outside` the picture's `sides` where it has any, and every body then
+    `idle` skipped; the model as it was after.
+
+    ⚠ A BODY SKIPPED CAN CHANGE NO ANSWER. MuJoCo 3.10 (`engine_ray.c`) rules
+    each geom out by its group, over the whole model, before it reads a body
+    (`mju_multiRayPrepare`). Then it reads two things of a body: in
+    `body_bvhadr`, whether it has a bounding sphere, which every ray is tested
+    against; in `body_geomnum`, how many geoms every ray then walks, passing
+    those ruled out (`mju_singleRay`). With every geom of a body ruled out no
+    ray comes back off it whatever the two say, and -1 and 0 save each ray the
+    test and the walk. A body with one geom left is never touched: the sphere
+    decides what a ray meets of it (`static_inertials`).
+
+    ⚠ For the call the geoms left out are in `CULL_GROUP`, the place's
+    dishware among them, whose group says whether it is put away
+    (`dishware.parked`), and a skipped body says it has no geoms: nothing
+    reads either but on the physics thread, between casts."""
+    m, tight = self.model, self.on and self.tight
+    left_out = self.far(data, pos, reach, moving_reach) if self.on else self.geoms[:0]
+    if tight and sides is not None:
+      left_out = np.union1d(left_out, self.outside(data, pos, sides))
+    idle = self.idle(left_out) if tight else self.geoms[:0]
+    groups, counts, trees = m.geom_group[left_out], m.body_geomnum[idle], m.body_bvhadr[idle]
     try:
-      mujoco.mj_multiRay(self.model, data, pos, dirs,
-                         CAST_GROUPS if self.on else UNCULLED_GROUPS, 1,
+      m.geom_group[left_out] = CULL_GROUP
+      m.body_geomnum[idle] = 0
+      m.body_bvhadr[idle] = -1
+      mujoco.mj_multiRay(m, data, pos, dirs, CAST_GROUPS if self.on else UNCULLED_GROUPS, 1,
                          bodyexclude, geomid, dist, None, n, cutoff)
     finally:
-      self.model.geom_group[far] = groups
+      m.geom_group[left_out] = groups
+      m.body_geomnum[idle] = counts
+      m.body_bvhadr[idle] = trees

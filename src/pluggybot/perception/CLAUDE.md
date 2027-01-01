@@ -145,10 +145,11 @@ tag watched (`watch.py`) too.
   OR NOT (`perception.cull.Cull`, #560, #775; the LIDAR's and the depth
   camera's): every geom costs every ray, reachable or not, a body with no
   bounding-volume tree in full (the place's dishware) -- judged afresh each
-  cast where the cast meets it. ⚠ NEVER THE SENSOR'S OWN ROBOT, NOR A ROBOT THE
-  DEPTH CAMERA FILTERS: it reads them past its range gate (`self_fraction`, and
-  whether its peer stream draws), so a geom that moves leaves a depth frame
-  only past the farthest such robot in its view (`Cull.farthest`). Every
+  cast where the cast meets it. ⚠ NEVER, FOR ITS DISTANCE, THE SENSOR'S OWN
+  ROBOT, NOR A ROBOT THE DEPTH CAMERA FILTERS: it reads them past its range
+  gate (`self_fraction`, and whether its peer stream draws), so a geom that
+  moves leaves a depth frame only past the farthest such robot in its view
+  (`Cull.farthest`). Every
   reading is as it was before #775, bit for bit, noise streams included
   (`test_cull.py`); ⚠ but against no cull at all, #560's welded cull parts the
   pair's depth camera's `self_fraction` and peer draws (never its z or points)
@@ -167,6 +168,19 @@ tag watched (`watch.py`) too.
   `counter.model_of`), and a `storeroom.redraw` copies only what moves; a test
   reads every such body in every world. A body that moves keeps the bug (at
   worst 1.2 % of a fork's rays): its inertia is physics.
+- ⚠ A CAST SKIPS THE BODIES WITH NOTHING LEFT TO CAST, AND THE DEPTH CAMERA'S
+  LEAVES OUT WHAT STANDS WHOLLY OUTSIDE ITS PICTURE (`Cull.idle`,
+  `Cull.outside`; SimNotes, "What no ray can meet"): `mj_multiRay` tests every
+  ray against every body and walks its geoms, ruled out or not, so a depth
+  frame cost 18.0 ms and costs 7.2, a LIDAR band 14.0 and 9.9, bit for bit the
+  same. ⚠ Outside is the geom's whole box past one of the four sides by
+  `SIDE_M` (1 mm): the outermost pixels' rays run IN the sides, so what reaches
+  half a millimetre in is read; every robot's parts go by it, at any distance.
+  ⚠ A body is skipped only with EVERY geom left out or put away, never with one
+  left. ⚠ For the call the model itself says so (`geom_group`, `body_geomnum` 0,
+  `body_bvhadr` -1), and all three go back in a `finally`: left written, a body
+  has no geoms to whatever walks them (a set-out, `dishware.parked`). So no
+  cast runs off the physics thread, and nothing off it reads a model.
 
 ## The IMU (`imu.py`)
 
@@ -243,7 +257,12 @@ tag watched (`watch.py`) too.
   (`spot`, `watch`) is not one.
 - **The tag cameras** (`tags.py`): ⚠ THE TAG CAMERA RENDERS WITHOUT SHADOWS:
   under osmesa a 1280×720 home frame cost 1113 ms with its sixteen
-  shadow-casting lights and 32 ms without (`tests/test_render_context.py`). ⚠ A
+  shadow-casting lights and 32 ms without (`tests/test_render_context.py`). ⚠ AND
+  ONLY WHAT REACHES INTO ITS PICTURE (`TagDetector.unseen`,
+  `tests/test_tag_picture_cost.py`; SimNotes, "A tag camera draws only what
+  stands in its picture"), the same bytes: so neither a shadow nor a reflection
+  may be drawn, which would fall in from outside, and a reflective geom is never
+  left out (MuJoCo makes the first it is given its one mirror). ⚠ A
   MODEL'S TAG CAMERAS DRAW THROUGH ONE RENDERER (#713; `tags._renderer_for`,
   `tests/test_shared_renderer.py`): a renderer each, ~210 MiB under osmesa, the
   pair held four; every picture is the same bit for bit through the one, in any

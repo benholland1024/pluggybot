@@ -94,6 +94,7 @@ class OccupancyGrid:
   def update(self, pose, angles, ranges, max_range, origin=(0.03, 0.03), free_from=None,
              graze_m=None, hits=None):
     """Update the occupancy map. pose = (x, y, theta) at the AXLE midpoint.
+    Returns the flat cells its hits landed in.
 
     `origin` is where the sensor sits relative to that axle, in robot-frame
     (forward, left) metres. It defaults to the head camera's offset; the

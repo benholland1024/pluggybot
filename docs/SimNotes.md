@@ -608,6 +608,40 @@ process: a forked child inherits the model object, id and all, and builds
 its own renderer, as no GL context survives a fork (forked from a process
 holding one, the GTX's EGL took the parent down at its next close).
 
+## A tag camera draws only what stands in its picture (the loop of 12-28)
+
+**What is true now.** For a tag camera's picture MuJoCo is given only the geoms
+that reach into it (`TagDetector.unseen`, by the casts' own `Cull.outside`), and
+the picture's gray is made sixteen rows at a time (`tags.gray_of`). The picture
+and every decode are the same byte for byte
+(`tests/test_tag_picture_cost.py`).
+
+In the served pair's house 440 of 531 geoms stand outside a picture, and
+software drawing worked through each. The gray was made in doubles over the
+whole picture, 7 MB a colour, which the processor fetched from main memory each
+time; a few rows of it stay in its cache. A look of the LIDAR robot's navigation
+camera (1280 x 720, under osmesa; one core of an i5-9600KF, the box busy, 64
+looks at eight places):
+
+| processor time | the physics thread | every thread, Mesa's too |
+|---|---|---|
+| as it was | 43.7 ms | 73.1 ms |
+| as it is | 27.5 ms | 57.1 ms |
+
+**Why no pixel changes.** MuJoCo draws each geom by itself, in the world's order,
+the see-through ones by distance in a sort that keeps that order
+(`render_gl3.c`, `engine_sort.h` at 3.10.0), and shadows and reflections, by
+which something outside could reach into a picture, are off (the section on
+shadows above). One thing does read the whole list: the first reflective plane or
+box becomes the one mirror, drawn before the rest. So a reflective geom is never
+left out; no world of ours has one.
+
+**On the card.** The GTX's EGL gives the same bytes too: 128 house pictures of
+128, and 150 scenes of opaque shapes of 150. ⚠ With a see-through shape in the
+picture it does not repeat itself: one scene drawn twice, nothing left out, came
+out a count or two apart in a few pixels in 123 scenes of 300. Software drawing
+repeats every one.
+
 ## The physics thread was four-fifths bookkeeping (rooftop-media-2026 #296, the profile)
 
 With the shadows off the served pair still ran at 0.5×, so the thread was
@@ -7746,6 +7780,64 @@ noise. ⚠ Against no cull at all, #560's welded cull already parts the pair's
 depth camera's `self_fraction` and peer draws, never its z or points: a far
 wall left out lets the camera count the other robot behind it past the gate
 (9 and 7 of 600 random pair poses; 7 and 7 of the walks' 706 frames).
+
+## What no ray can meet: the picture's sides, and bodies with nothing left
+
+**What is true now.** A cast skips every body none of whose geoms it casts
+(`perception.cull.Cull.idle`), and the depth camera's leaves out every geom
+that stands wholly outside its picture, the robots' own parts too
+(`Cull.outside`). Every reading is as it was, bit for bit, noise streams
+included (`test_cull.py`: the pair at the house's places and in any posture,
+the place set out, a plate in the hand, shapes moved and resized about the
+picture's sides).
+
+**What it was.** The cull above leaves a geom out by its group, and that saved
+less than it looks: in the served pair's world (531 geoms on 289 bodies) a
+depth frame cost 18.0 ms with 169 geoms in its cast, and 15.5 still with the 13
+that stand in its picture. MuJoCo 3.10 rules the geoms out first, over the
+whole model (`mju_multiRayPrepare`), but then tests every ray against every
+BODY's bounding sphere, and walks the geoms of each it meets, passing those
+ruled out one by one; a body with no tree (115 of the 289) is walked by every
+ray (`mju_singleRay`). So a body with no geom left is told, for the call alone,
+to have no tree and no geoms (`body_bvhadr` -1, `body_geomnum` 0). That changes
+no answer, because nothing of such a body could be met; a body with one geom
+left is never touched, because its sphere, misplaced or not (#657, above),
+decides what a ray meets of it.
+
+**The picture's sides.** The depth camera's rays fill a pyramid. A geom whose
+box lies past one of its four sides is met by none of them, whatever its
+distance, so the robots the camera reads past its gate, which the distance rule
+keeps, go by this one: standing, 71 of its own robot's 74 geoms on average, and
+73 of the other's. The outermost pixels' rays run IN the sides, so a box half a
+millimetre into the picture is read; the 1 mm kept beyond is for rounding. The
+LIDAR has no such sides: it looks all round.
+
+Read at 32 places of the house and four headings each, the other robot in the
+living room, one core of an i5-9600KF, the arms taken in turn (processor time;
+geoms and bodies left in the cast):
+
+| a frame | as it was | the bodies skipped | the picture's sides too |
+|---|---|---|---|
+| the depth camera's | 18.0 ms (169 on 289) | 12.0 ms (169 on 82) | 7.2 ms (13 on 10) |
+| the LIDAR's band, its map's scan | 14.0 ms (133 on 289) | 9.9 ms (133 on 73) | |
+
+**The pair's day before and after.** Four changes of one kind came together:
+this one, the map's update over the cells a scan touched (#755, "What grows"
+above), "What every step reads" and "A tag camera draws only what stands in its
+picture". The pair's scripted day (`determinism_spike.py --pair`: a charge, a
+fall, a flat death and its stand-up) flown without them and with them is one
+day. Every half second's bodies, every LIDAR reading, every depth frame whole,
+every tag picture with its decode, and every 10 s the whole world as a save
+would hold it, maps and noise streams too, came out the same: 384 simulated
+seconds with the LIDAR (7,394 readings, 3,557 frames, 149 pictures), 262 with
+the cameras in its place (#837's line: 2,555 frames, 135 pictures). What the
+whole process took, every thread of it, on the same i5-9600KF, one flight each
+with the box busy (two flights of one code there have read 10 % apart):
+
+| processor seconds a simulated second | without | with |
+|---|---|---|
+| the pair with the LIDAR | 1.41 | 1.18 |
+| the pair with the cameras (the map's update in both) | 1.34 | 1.24 |
 
 ## The table set served (issue #560)
 
@@ -16417,6 +16509,30 @@ built:
 
 The second pose, the SVD and each gripper's sample stay: each draws its own
 noise or reads what does.
+
+## What every step reads, bit for bit (the loop of 12-28)
+
+**What is true now.** The stations' catches and the joints' drivers read what
+they always read, for less (`tests/test_step_reads.py`, the old bodies as its
+oracles): the pair senses its three stations at every physics step, 1,500 times
+a simulated second, and reads its joints about 800 times. Nearly all of either
+was spent getting at the numbers: each array asked of `MjData` is a call into
+MuJoCo's binding, half a microsecond and more, and numpy's `uniform`, `normal`
+and `clip` look over their arguments each time.
+
+| one core of an i5-9600KF, the box busy | as it was | as it is |
+|---|---|---|
+| a station's step, its plug parked | 23.8 us | 14.3 us |
+| every joint's reply of one robot | 46.5 us | 33.2 us |
+
+- A catch's load is its weld's force, looked for among the equalities' rows
+  alone. MuJoCo lays them before every other constraint, `data.ne` of them, a
+  weld's six together (`mj_makeConstraint`).
+- `uniform(-0.5, 0.5, k)` is `random(k) - 0.5` and `normal(0.0, 1.0, k)` is
+  `standard_normal(k)`: the same draws to the bit, the stream left where it was
+  left.
+- Left as they were: the robots' contact check and the grippers' reading, whose
+  shorter forms took as long or longer.
 
 ## A checkout at the store (issue #764)
 
