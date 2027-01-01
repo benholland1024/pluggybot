@@ -32,7 +32,7 @@ def test_add_evidence_is_the_whole_grids_add_and_clip_bit_for_bit():
   for case in range(40):
     g = rng.uniform(-5.0, 5.0, (60, 80))
     g.flat[rng.integers(0, g.size, 50)] = rng.choice([-5.0, 5.0, 0.0, 4.9, -4.9], 50)
-    n = int(rng.integers(0, 400))
+    n = case if case < 2 else int(rng.integers(0, 400))     # none at all, one alone, then many
     cells = rng.integers(0, g.size, n)
     cells = np.concatenate([cells, cells[: n // 3]])         # a cell many rays cross
     weights = rng.choice([L_FREE, L_OCC, L_FREE * 0.03, L_FREE * 0.5], cells.size)
@@ -40,6 +40,15 @@ def test_add_evidence_is_the_whole_grids_add_and_clip_bit_for_bit():
     om.add_evidence(a, cells, weights, -5.0, 5.0)
     _dense(b, cells, weights, -5.0, 5.0)
     assert np.array_equal(_bits(a), _bits(b)), case
+
+
+def test_add_evidence_works_over_the_run_it_touched_alone():
+  """#755's saving: the cells outside the run from the lowest named to the
+  highest are never written (out of range here, they stand as they were)."""
+  g = np.full((20, 30), 7.0)
+  om.add_evidence(g, np.array([431, 207]), np.array([0.0, 0.0]), -5.0, 5.0)
+  assert (g.flat[207:432] == 5.0).all()
+  assert (g.flat[:207] == 7.0).all() and (g.flat[432:] == 7.0).all()
 
 
 def _scans():
