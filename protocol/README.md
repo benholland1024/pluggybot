@@ -1094,7 +1094,9 @@ only record of it was the box's log. One event type is new:
   `why` (`DRIFT_WHYS`): `sample`; `relocated` (the scan matcher's wide
   search, or up from a fall its wider look, pluggybot #681: that one comes
   after `outdone` in a sample's `matched`, the wide search's own after
-  `inconsistent`); `fixed` (a commissioned fixture's tags: lying on the
+  `inconsistent`; with no LIDAR, pluggybot #837, the looks that place a
+  robot after a fall, or the building's walls it remembers, which put it
+  right between two jobs); `fixed` (a commissioned fixture's tags: lying on the
   dock, lined up at a bay, or a lost robot's look); `lost` (a fixture not
   where the belief put it in plain sight); `searched` (the search that
   followed); `refusing` (the scan matcher has refused every scan for
@@ -1122,7 +1124,11 @@ only record of it was the box's log. One event type is new:
   - `lost`: `fixture`;
   - `searched`: `found`, `ended`, `seconds`, `viewpoints`, `arounds`, and
     where one was found its `fixture` and whether it `dropped` the map;
-  - `relocated`: `inliers`;
+  - `relocated`: `inliers`; or, a robot with no LIDAR (pluggybot #837) put
+    right between two jobs by the building's walls it remembers, `walls`: each
+    that moved it, which way it lies (`wall`: `+x`, `+y`, `-x`, `-y`), where it
+    is kept (`at`) and how far it moved the belief (`cm`, its sign along `+x` or
+    `+y`);
   - `refusing`: `seconds` (the run so far) and `verdict` (the refusal that
     reached it: `inconsistent`, `slid` or `outdone`); `matching`: `verdict`
     (the one that fit);

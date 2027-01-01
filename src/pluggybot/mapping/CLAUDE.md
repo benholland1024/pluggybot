@@ -333,6 +333,43 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   against nothing (#763).
   Its state rides `kept_state` (`faceHold`).
 
+## The walls it remembers (`facehold.py`, #837 lane D; SimNotes, "The walls it remembers")
+
+- ⚠ **Under `sensors="cameras"` alone, the building's walls are remembered from
+  stand to stand** (`KnownWalls`, off the looks the stand's hold reads,
+  `_hold_step`): a stand's faces go at the next step, and what the legs had lost
+  by then stayed in the belief, 43 cm in an hour's work at one counter. Learnt
+  from three looks of one stand at a run of 1.0 m or more (⚠ the stock cart
+  moves, and has a side of 0.80 m); known again within 15 cm (`KNOWN_M`), the
+  most ever paid each way (⚠ not less: within 10 a repeated hour lost the place
+  for good at 8 of 10 starts). ⚠ From there to twice that its way is silent: the
+  storeroom counter's front and the wall behind it stand 0.6 m apart -- but the
+  restaurant's pass counter and its wall 0.28, and from 13 cm off the one is taken
+  for the other. ⚠ Silent too, until the next pass, where two known of one way
+  disagree by over 3 cm. ⚠ What a silenced way owes nobody knows: within 5 m of
+  a wall known of it (`ROOM_M`) it learns nothing new until one is read again, the
+  pass between or not. ⚠ Further off, in another room, it learns as the belief has
+  it: one silenced at the pass counter left the storeroom's walls unlearnt until a
+  station.
+- ⚠ **IT MOVES NOTHING AS IT READS: the day loop's own pass pays what is owed,
+  whole** (`Body.settle_place`, beside `_task_step` in
+  `HubLifecycle._day_routine`, ⚠ never in it: every physics step runs that too).
+  Inside a program a point it has measured would be off by what was paid. Nor
+  with its plug in, nor as it steps aside; and nothing under 1 cm (`PAID_M`).
+- ⚠ A wall is kept as a POINT of it and how far it reaches, never as a distance
+  from the world's origin (0.1 deg of the axes is 5 cm at the storeroom); and
+  less what its way owes by the look that saw a known one last, said out loud or
+  not: kept where the belief had it, one first seen beside a wall known disagreed
+  with that from then on, and the way was silent for good.
+- ⚠ Cleared wherever its place is put afresh (`_close_placing`: a station's fix,
+  one it agreed with too; a map forgotten; a warp), and silent from a fall, or a
+  hang of `placing.HUNG_M`, until then. ⚠ NEVER WITHOUT THE MIDDLE BETWEEN ITS
+  SOLES (`odometry.BOTH_TICKS`): in a recorded hour repeated three times and begun
+  at ten places the walls alone lost the place for good at three, both at none.
+  It rides `kept_state` (`knownWalls`), put back only with its map. A payment is
+  a `relocated` belief event with `walls`, and a row's `wallsPaid`: no robot is
+  told it.
+
 ## Placed again after a fall (`placing.py`, #837 lane C; SimNotes, "Placed again after a fall")
 
 - ⚠ **Under `sensors="cameras"` alone, opened as a get-up stands**

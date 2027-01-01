@@ -1023,8 +1023,8 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   `reckoned` too), and both soles planted (`StanceOdometry.apart`: the
   hand-back, #803's counter) -- the jobs' references and `STEP_DY_SHORT_M`
   were made on that step, and counted right the set-the-table job fell 17 ->
-  6 of 20. Only the belief's own bookkeeping reads the load rule; under the
-  LIDAR the count never runs.
+  6 of 20. Only the belief's own bookkeeping reads the load rule and the middle
+  between its soles (below); under the LIDAR the count never runs.
 - ⚠ Under `sensors="cameras"` its odometry's step is EXACT
   (`StanceOdometry.exact`, #837; SimNotes, "The legs' two faults"): each
   corner's place laid through its own tick's heading, the tick the planted
@@ -1043,6 +1043,33 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   sole up; with both down the load is not read, and the corner is the one
   nearest the line the centre moves along. The torques are the drivers'
   replies, noise drawn as always; the corner rides a restart (`loaded`).
+- ⚠ Under `sensors="cameras"`, once both its soles have read planted for half a
+  second (`odometry.BOTH_TICKS`, `PlantedRun`) and lie flat, its odometry holds
+  the MIDDLE between them, no corner of one (SimNotes, "Standing on both soles,
+  the middle between them"): the floor gives under a standing body, its soles
+  turn and slide, and the corner's own way over it read as the pelvis moving, 4.1
+  cm a stand over 21 recorded ones, 1.5 by the middle. ⚠ The mean of what the two
+  soles slide it does not read: the faces it sees give that back
+  (`mapping/CLAUDE.md`), and alone it ended worse than the corner in 6 of 13 chest
+  stands, by up to 7.1 cm. ⚠ Not on a tick that changes the foot, and not under
+  half a second: at 0.1 s it acts in turns on the spot too. ⚠ On every tick it
+  acts its difference from the corner's count goes into `HeightCount.ahead`, so a
+  step's stop and report, and `reckoned`, stay the corner's. ⚠ And so does what
+  ends a hand's pull, "feet moved" (`_held_routine`, by `reckoned`): the stance
+  is the very middle held, and read a sole dragged 15 cm as half a centimetre. By
+  the corner it reads mostly the held sole's turn, 12 cm a radian, and half of what
+  one sole is dragged from the other. The LIDAR robot's count is as it was to the
+  bit, and so is every tick the rule does not act on. ⚠ It acts on the walking legs
+  too: on a walk's first 0.2 s, until a sole lifts, and wherever both soles have
+  then been down for half a second (17 and 90 of a day's 395 s, standing still).
+  Its half second rides a restart (`onBoth`, `bothRun`) and begins again after a
+  get-up; a flight's row carries a mark that it acted (`middleCm`), no distance.
+- ⚠ Under `sensors="cameras"` the building's walls it remembers put its place
+  right at the day loop's pass alone (`settle_place`, `known_walls`; the rules are
+  `mapping/CLAUDE.md`'s), by up to 15 cm each way at once: never ask it where a
+  program, a walk or a hand is under way. ⚠ Whatever puts its place afresh goes
+  through `_close_placing`, which clears them, and whatever loses it says so to
+  them (`known_walls.fell`: a fall, a hang of `placing.HUNG_M`).
 - ⚠ A procedure's `face` ends when a hanging hand is caught ("A turn that is
   carried away"; `mission.verb_face_routine`): a joint of an arm 0.11 rad further
   off its command than as the turn began, 0.3 s running (`FACE_CAUGHT_RAD`), or

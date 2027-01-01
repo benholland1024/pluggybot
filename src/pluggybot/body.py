@@ -352,6 +352,14 @@ class Body(abc.ABC):
     they taught of its own gyro (#837): a new robot's is the datasheet's."""
 
   @abc.abstractmethod
+  def settle_place(self) -> None:
+    """With no LIDAR (#837), its believed place moved by what the building's
+    walls it remembers say it has gone off by since it first read them, and
+    nothing stepped; nothing at all with one, whose matcher holds it. ⚠ Asked at
+    the day loop's own pass alone (`HubLifecycle._day_routine`), where no
+    program runs: a point one has measured would be off by what was moved."""
+
+  @abc.abstractmethod
   def plan_frontier(self, blacklist: set) -> tuple[list | None, str]:
     """The explore's next leg (`behavior.navigation.plan`): a cell path to
     the nearest frontier it can reach over ITS map, at its inflation, and a
@@ -1237,6 +1245,19 @@ class Body(abc.ABC):
   #: (`hungS`: at 0.0 the flight is the one without that rule): no robot is
   #: told it.
   hung_s: float
+  #: How far its legs' count by the middle between its soles parted from the one
+  #: by a corner of one of them, stand by stand, summed, m, with no LIDAR
+  #: (`humanoid.odometry.BOTH_TICKS`); 0.0 where it never held the middle. A
+  #: record, for rows (`middleCm`, where it did): no robot is told it. ⚠ Read it
+  #: as a mark that the rule acted, not as a distance: one tick with a sole read
+  #: off flat ends a stand here, and the next adds afresh.
+  middle_m: float
+  #: Every time the walls it remembers moved its place (`settle_place`), in the
+  #: order they came: each {t, by: for each way it was moved along, {wall: which
+  #: way the wall lies, at: where it is kept, [x, y], cm: how far it moved, its
+  #: sign along +x or +y}}. A record, for rows (`wallsPaid`, where one did): no
+  #: robot is told it.
+  walls_paid: list
   #: Every move of an empty hand ended because the body stood on its toes
   #: (`humanoid.reach.TOES_ROOM_M`), in the order they came: each {t, side,
   #: move: "carry" or "pull", room: to the nearest edge of its soles the hand
@@ -1425,6 +1446,10 @@ class StubBody(Body):
   sway_m = 0.0
   #: (nor an arm to hang by)
   hung_s = 0.0
+  #: (nor soles to stand on)
+  middle_m = 0.0
+  #: (nor a wall to remember)
+  walls_paid = ()
   #: (nor a hand to stop)
   toe_stops = ()
   #: (nor a rise)
@@ -1641,6 +1666,9 @@ class StubBody(Body):
     self.places.forget()
     self.forgot += 1
     self.new_robots += bool(new_robot)
+
+  def settle_place(self) -> None:
+    pass
 
   def lost_routine(self, fixture, stop=None):
     """Lost at once, its map forgotten, and found or not as the test set:

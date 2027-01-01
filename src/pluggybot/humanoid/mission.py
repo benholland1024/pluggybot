@@ -495,6 +495,9 @@ JUDGE_KEPT = 36_000
 #: ...and the placing window's entries (`HumanoidMission.placing_log`), one a
 #: fit, a second at the most: the last hour's of a stand with one open.
 PLACING_LOG_MOST = 3_600
+#: The building's four ways as a record names them (`facehold.KnownWalls`), and
+#: the payments kept for a row (`HumanoidMission.walls_paid`): six an hour.
+WAYS, PAID_MOST = ("+x", "+y", "-x", "-y"), 100
 #: A turn the walls make of the belief's heading this large or larger is a
 #: belief event (#837, cameras only): every frame's would be five rows a
 #: second, and the gyro's offset alone turns it a degree in 20-60 s.
@@ -1643,6 +1646,15 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: ...and the faces that hold its PLACE while it stands
     #: (`facehold.FaceHold`, `_hold_step`)
     self.face_hold = facehold.FaceHold() if sensors != "lidar" else None
+    #: ...and the building's walls it remembers from stand to stand
+    #: (`facehold.KnownWalls`), which its looks as it stands teach (`_hold_step`)
+    #: and the day loop's pass pays (`settle_place`): gone with its place put
+    #: afresh (`_close_placing`), silent from a fall, or a hang of
+    #: `placing.HUNG_M`, until then
+    self.known_walls = facehold.KnownWalls() if sensors != "lidar" else None
+    #: ...and every payment, for a flight's row (`Body.walls_paid`), deciding
+    #: nothing (no save keeps them: each is a belief event too)
+    self.walls_paid: list[dict] = []
     #: ...and what those looks' walls turned its HEADING by (`_walls_turn`),
     #: for a flight's row (`face_held`): how many took back what its gyro ran
     #: on by, how much in all and the most at once, rad; how many corrected it
@@ -1925,7 +1937,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     widest turn its walls make (10 deg) in the deepest bow. Off the
     odometry's state as it last ticked: nothing read afresh. Under `exact`
     moved as the step's count by height has moved, never the belief's by load
-    (`odometry.HeightCount`)."""
+    or by the middle between its soles (`odometry.HeightCount`)."""
     x, y, yaw = self.stance
     c = self.odo.corrected
     if self.odo.exact:
@@ -1953,8 +1965,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     self.seen_floor.forget()
     if self.sensors != "lidar":
       # ...and with no LIDAR, what its IMU says of the fall, for the get-up's
-      # move (`_open_placing`): when, its heading, and which way it leant
+      # move (`_open_placing`): when, its heading, and which way it leant; and
+      # the walls it remembers say nothing of where it lies now
       self._fallen_at = (float(self.data.time), float(self.pose[2]), self._lean_toward())
+      self.known_walls.fell = True
 
   def _lean_toward(self) -> float | None:
     """Which way its top leans by its IMU, deg in its own frame (0 forward,
@@ -2178,6 +2192,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     put right or its search begun afresh; at the bound it is not: nobody has."""
     if why != "bound":
       self.hung_by[:] = 0.0
+    if why in ("station", "forgotten", "warped") and self.known_walls is not None:
+      # ...and the walls it remembers, read by the belief that goes. ⚠ At a
+      # station's fix it agreed with too: after a fall they speak again only so
+      self.known_walls.clear()
     if self.placing is None:
       return
     self.placing_log.append({"t": round(float(self.data.time), 3), "kind": "close", "why": why,
@@ -2230,6 +2248,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
           self.hung_s += self._odo_every * self.model.opt.timestep
           self.odo.correct(*was, self.odo.yaw)
           self._no_jump(-dx, -dy)
+          if math.hypot(*self.hung_by) >= placing.HUNG_M:
+            self.known_walls.fell = True      # ...nor of where it was pulled to
       self._leave_ended_turn(self._read_planted())
     if self.head is not None:
       self.head.step()
@@ -3092,6 +3112,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       kept["headingStill"] = bool(self.odo.hold.still)
       # ...and the faces its place is held by as it stands
       kept["faceHold"] = self.face_hold.kept_state()
+      # ...and the building's walls it remembers, and what they say it owes
+      kept["knownWalls"] = self.known_walls.kept_state()
       kept["takenBack"] = dict(self.taken_back)
       # ...and the share its camera reads long or short by its floor
       if self.floor_share is not None:
@@ -3277,6 +3299,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     self.refusals.restore_kept(state.get("refusals") if mapped else None)
     self.places.restore_kept(state.get("places") if mapped else None)
     self._place_look_back(state.get("placeLook") if mapped else None)
+    # ...the walls it remembers, of the belief that map was laid by (a save from
+    # before them: none)
+    if self.known_walls is not None:
+      self.known_walls.restore_kept(state.get("knownWalls") if mapped else None)
     # ...and a placing window only with the map it fits to, laid out on it
     self.placing = (placing.Window.from_kept(self.grid, state["placing"], arrays)
                     if mapped and self.sensors != "lidar" and state.get("placing") else None)
@@ -3301,7 +3327,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     start, a stand-up): a body moved, which the heading's hold waits out
     (`_settled`) and another robot's old sighting of it (`went_t`). The map
     is not touched here."""
+    parted = self.odo.by_middle_m
     self._build_drivers(self.stand.policy, self.walker.policy)
+    self.odo.parted_m = parted                # a row's, of the whole flight (`Body.middle_m`)
     self._moved_t = self.went_t = float(self.data.time)
     self._ended_turn = None
     self.knee.forget()
@@ -3973,7 +4001,10 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
         or self.plugged_in()):
       hold.drop()
       return
-    hold.of(self._stand_key())
+    stand = self._stand_key()
+    if stand != hold.stand:
+      self.known_walls.stand()
+    hold.of(stand)
     if self._frame is None or t - self._frame_t > facehold.FRAME_S or self._frame_t < hold.next_t:
       return
     hold.next_t = float(self._frame_t) + facehold.LOOK_S
@@ -3985,12 +4016,46 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     # ⚠ ...and the pose as the walls left it: the heading before their turn,
     # given back here, is counted as a correction
     x, y, th = self.pose
-    dx, dy = hold.see([r for r in found if walls.judge(r, None) == "wall"], (x, y, th),
-                      th - float(self.odo.corrected[2]))
+    sound = [r for r in found if walls.judge(r, None) == "wall"]
+    dx, dy = hold.see(sound, (x, y, th), th - float(self.odo.corrected[2]))
     if dx or dy:
       self.odo.correct(x + dx, y + dy, th)
       hold.stand = self._stand_key()          # ...its own move ends no stand
       self._no_jump(dx, dy)
+    # ...and what the walls it remembers say of the place so held: kept, and
+    # nothing moved (`settle_place`)
+    if self.walls.axis is not None:
+      self.known_walls.see(sound, self.pose, self.walls.axis)
+
+  def settle_place(self) -> None:
+    """`Body.settle_place`: with no LIDAR (#837), its believed place moved by
+    what the walls it remembers say it has gone off by since it first read them
+    (`facehold.KnownWalls.pay`), whole, and the stand's hold begun again there.
+    A `relocated` belief event, as a placing window's.
+
+    ⚠ ONLY WHERE NO PROGRAM RUNS, which its caller alone knows
+    (`HubLifecycle._day_routine`'s pass). ⚠ A correction as a station's fix is,
+    no slide taken back (`_no_jump`): its body has not moved, and what it keeps
+    of what it saw was laid by the belief as it was. Not with its plug in,
+    where its place is its station's (`_hold_step`); nor as it steps aside,
+    which a pass may come in: the spot it walks to, off the other's way, was
+    chosen from where it believed it stood."""
+    if (self.known_walls is None or self.walls.axis is None or self.plugged_in()
+        or self._aside is not None):
+      return
+    x, y, th = self.pose
+    dx, dy = self.known_walls.pay(self.walls.axis)
+    if not (dx or dy):
+      return
+    self._set_pose(x + dx, y + dy, th)
+    self.face_hold.drop()
+    paid = []
+    for n, by in self.known_walls.paid:
+      way, wx, wy = self.known_walls.walls[n][:3]
+      paid.append({"wall": WAYS[way], "at": [round(wx, 2), round(wy, 2)], "cm": round(100 * by, 1)})
+    self.walls_paid.append({"t": round(float(self.data.time), 2), "by": paid})
+    del self.walls_paid[:-PAID_MOST]
+    self.belief_event("relocated", (x, y, th), walls=paid)
 
   def _no_jump(self, dx: float, dy: float) -> None:
     """The hold's move of the belief, (dx, dy), as no jump of it: what it

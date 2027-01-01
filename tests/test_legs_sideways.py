@@ -475,8 +475,10 @@ def test_where_the_two_hold_different_feet_the_count_takes_its_corner_off_its_ow
   assert calls[-1] == (0, pytest.approx(odo.low[1] - odo.low[0]))
   a0 = odo.count.ahead.copy()
   x0, y0 = odo.x, odo.y
-  for i[0] in range(4, 55):
-    psi[0] = math.radians(5) * (i[0] - 4) / 50
+  # ...in under half a second: both soles down longer, the belief holds the
+  # middle between them (`BOTH_TICKS`), which the turn of one moves
+  for i[0] in range(4, 45):
+    psi[0] = math.radians(5) * (i[0] - 4) / 40
     odo.step(None, None, tau=np.zeros(len(hm.JOINT_NAMES)))
   # the belief on the still right reads no move; so does the count on its own corner
   assert (odo.x, odo.y) == pytest.approx((x0, y0), abs=1e-12)

@@ -63,7 +63,9 @@ GAZE_WAIT_S, RELEASE_S = 4.0, 15.0
 #: A hand's carry or pull stops once the body's own odometry puts its
 #: stance this far from where it began, m: a pull toward the robot dragged
 #: it 0.3 m to the counter, its standing policy stepping under the arm
-#: (#493).
+#: (#493). It reads the turn of the sole whose corner the count holds, 12 cm a
+#: radian, and half of what one sole is dragged from the other: mostly, then,
+#: that the body has been turned.
 FEET_MOVED_M = 0.05
 #: A STEP (`step_routine`, #525; SimNotes, "Stepping toward the work"): its
 #: pace forward and back, m/s -- at the walker's slowest, 0.2, its feet slid
@@ -1100,6 +1102,8 @@ class HumanoidBody(Body):
   face_held = property(lambda self: self.mission.face_held)
   sway_m = property(lambda self: self.mission.sway_m)
   hung_s = property(lambda self: self.mission.hung_s)
+  middle_m = property(lambda self: self.mission.odo.by_middle_m)
+  walls_paid = property(lambda self: self.mission.walls_paid)
   eased_arrivals = property(lambda self: self.mission.eased_arrivals)
   face_turns = property(lambda self: self.mission.face_turns)
 
@@ -2023,17 +2027,22 @@ class HumanoidBody(Body):
     (`FEET_MOVED_M`), or `patience`; its places carried through each turn
     its stance counts, where `move` (`_Move`) says so."""
     falls = self.mission.falls
-    x0, y0, _ = self.stance
+    # ⚠ With no LIDAR by the step's own count, never the belief's: that one
+    # holds the middle between its soles as it stands (`odometry.BOTH_TICKS`),
+    # its stance is that middle, and a sole dragged 15 cm read as 0.5
+    exact = self.mission.odo.exact
+    x0, y0, _ = self.reckoned if exact else self.stance
     seen = self.mission.odo.corrected.copy()
     for _ in range(int(round(patience / self._m.opt.timestep))):
       if self.mission.falls != falls:
         return {"why": "fell", "seconds": 0.0, "moved": 0.0, "dx": 0.0, "dy": 0.0, "dz": 0.0}
       if self.reach.phase[side] != "carry":
         return self._report(self.reach.report[side])
-      x, y, _ = self.stance
+      x, y, _ = self.reckoned if exact else self.stance
       # ...a step its legs count, never its belief put right as the hand works
-      # (its place held by a face, `HumanoidMission._hold_step`)
-      put = self.mission.odo.corrected - seen
+      # (its place held by a face, `HumanoidMission._hold_step`), which
+      # `reckoned` is less of already
+      put = (0.0, 0.0) if exact else self.mission.odo.corrected - seen
       if math.hypot(x - x0 - float(put[0]), y - y0 - float(put[1])) > FEET_MOVED_M:
         self.reach.stop(side, "feet moved")
         return self._report(self.reach.report[side])
@@ -2331,7 +2340,7 @@ class HumanoidBody(Body):
     has it since now: less what corrections from outside it have moved the
     belief by since (`StanceOdometry.corrected`) -- and under `exact` moved as
     the step's own count by height has moved since, never the belief's by
-    load (`odometry.HeightCount`)."""
+    load or by the middle between its soles (`odometry.HeightCount`)."""
     odo = self.mission.odo
     at = odo.corrected.copy()
     if odo.exact:
@@ -2917,6 +2926,9 @@ class HumanoidBody(Body):
 
   def reachable(self, points):
     return self.mission.reachable(points)
+
+  def settle_place(self) -> None:
+    self.mission.settle_place()
 
   def lost_routine(self, fixture, stop=None):
     """No station in sight where the belief puts it (#476's rule): lost, it

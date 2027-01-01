@@ -911,7 +911,7 @@ def test_a_fall_with_no_lidar_keeps_what_its_imu_read_as_it_was_counted():
     m = NS(falls=0, legs="stand", knee=KneeMemory(), swing=KneeMemory(), seen_floor=FloorMemory(),
            getup=NS(begin=lambda: None),
            sensors=sensors, data=NS(time=12.5), pose=(1.0, 2.0, 0.75), _lean_toward=lambda: -150.0,
-           _fallen_at=None)
+           _fallen_at=None, known_walls=NS(fell=False) if sensors == "cameras" else None)
     HumanoidMission._fell(m)
     assert m._fallen_at == want and m.legs == "getup"
 
