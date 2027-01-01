@@ -521,12 +521,12 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   other arm, while this hand is beside or over the soles. ⚠ Never a hand on its
   way back in (`_inward`: decided once a leg as it begins, never off what is
   left of it; a path by its end; a pull only while the hand is no further out
-  than it began), one that holds something, nor the loop's own moves; one
-  straight up it ends. ⚠ Told with the plain sentence alone, never another
-  hand's hold, a load or a trunk. ⚠ The room is read with the arms where their
-  encoders have them (before `_update` poses the model at `q_cmd`). ⚠ On carries
-  alone it still fell, in the pull after. Rows count it (`toesStopped`, only
-  where it acted).
+  than it began), one that holds something (its pull has a rule of its own,
+  below), nor the loop's own moves; one straight up it ends. ⚠ Told with the
+  plain sentence alone, never another hand's hold, a load or a trunk. ⚠ The room
+  is read with the arms where their encoders have them (before `_update` poses
+  the model at `q_cmd`). ⚠ On carries alone it still fell, in the pull after.
+  Rows count it (`toesStopped`, only where it acted).
 - ⚠ And a body coming up under such a move, its room toward that hand under 8 cm
   for 0.1 s running, stops where it has got to: the move takes no other posture
   and the hand goes on (`reach.RISE_ROOM_M`, `Reach._stop_rise`; "A rise that
@@ -536,6 +536,19 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   body backing off a load (`backing`, #699): stopped, it left the hand pressed.
   ⚠ The arm solved again off its stop (`_follow`) never goes without it. Rows
   count it (`risesStopped`).
+- ⚠ A procedure's pull of a closed hand ends held fast where it draws the body
+  over its toes instead of moving what it holds (`reach.DRAWN_ROOM_M`,
+  `Reach._drawn_ended`; "A pull that draws the robot over"): that room under 6
+  cm for 0.1 s running, begun where the hand's force tips the body toward it
+  past 10 N m (`DRAWN_TIP_NM`), ⚠ the room alone from then on, until it is back
+  over the line: a body going over reads less and less on the hand. ⚠ Ended at
+  the 4.5 cm above it fell all the same. ⚠ Never on the room alone: a full hand
+  far out leans the body toward its toes by itself. ⚠ A pull's ask
+  bounds only the force along its way: 20 N asked at an angle to a bolted door
+  is 30-37 N toward it, and the body tips at about 38. In a held-fast pull's
+  words and readings, the jaws shut, the posture kept where it has got to
+  (#699's, above, gives none up). Not a carry, a reach, a hold, nor the loop's
+  own pulls. Rows count it (`drawnStops`).
 - ⚠ A procedure's pull of a hand that holds nothing takes no posture both bowed
   deeper than the posture asked before it and turned other than toward square
   from it (further round, or past square), at its ask and in its onward replans

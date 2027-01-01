@@ -948,7 +948,8 @@ def fly(job: str, k: int, info: dict | None = None, noise: str | None = None,
   each verb, whether it was ok and why it stopped), and how often its posture
   waited for a trunk held down (`trunkWaited`, `attempts.trunk_waited`), with
   the moves ended on its toes and the rises given up before them where there
-  were any (`toesStopped`, `risesStopped`), how far its turns were carried
+  were any (`toesStopped`, `risesStopped`), the pulls ended as they drew the body
+  over its toes (`drawnStops`), how far its turns were carried
   (`faceCarried`, `attempts.face_carried`), the postures ended for a
   pressed arm (`pressStops`), the hands eased as they arrived pressing
   (`easedAtArrival`), and the reaches whose place was carried through a turn
@@ -968,6 +969,7 @@ def fly(job: str, k: int, info: dict | None = None, noise: str | None = None,
     # (each the body's own list, filled as it flies)
     out["trunkWaits"], out["toeStops"] = body.trunk_waits, body.toe_stops
     out["faceTurns"], out["riseStops"] = body.face_turns, body.rise_stops
+    out["drawnStops"] = body.drawn_stops
     out["solvesAgain"] = body.solves_again
     out["pressStops"], out["easedArrivals"] = body.press_stops, body.eased_arrivals
     try:
@@ -992,6 +994,7 @@ def fly(job: str, k: int, info: dict | None = None, noise: str | None = None,
   row.update(at.toes_stopped(out.get("toeStops", ())))
   row.update(at.face_carried(out.get("faceTurns", ())))
   row.update(at.rises_stopped(out.get("riseStops", ())))
+  row.update(at.drawn_stopped(out.get("drawnStops", ())))
   row.update(at.solved_again(out.get("solvesAgain", ())))
   row.update(at.presses_stopped(out.get("pressStops", ())))
   row.update(at.arrivals_eased(out.get("easedArrivals", ())))

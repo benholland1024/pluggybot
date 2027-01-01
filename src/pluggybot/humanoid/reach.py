@@ -239,6 +239,16 @@ INWARD_M, INWARD_SHARE = 0.01, 0.3
 #: room the least left: over `TOES_ROOM_M`. ⚠ At 7 cm one flight of 207 fell; at
 #: 9 cm it acts half as often again and 5 takes of 18 were lost.
 RISE_ROOM_M = 0.08
+#: A PROCEDURE'S PULL OF A CLOSED HAND ENDS HELD FAST WHERE IT DRAWS THE BODY OVER
+#: ITS TOES INSTEAD OF MOVING WHAT IT HOLDS (SimNotes, "A pull that draws the robot
+#: over"): that same room under this, m, for `MEAN_S` running, begun where what the
+#: hand reads tips the body toward it past `DRAWN_TIP_NM` (`_tipping`), N m. ⚠ The
+#: ask bounds only the force along its way: asked at an angle to the one way a
+#: bolted door holds the hand, 20 N is 30-37 N toward the door. ⚠ Never the room
+#: alone: a full hand far out leans the body toward its toes by itself, and a lift
+#: or a set-down there must go on. ⚠ Once begun the room alone: a body going over
+#: its toes reads less and less on the hand that drew it there.
+DRAWN_ROOM_M, DRAWN_TIP_NM = 0.06, 10.0
 #: A hand that is out moves no faster than this when carried,
 #: m/s: at the reach's own 0.2 a lid's pull outran the posture, which
 #: comes a second or two behind its command, and the arm's solve missed
@@ -2042,6 +2052,9 @@ class Reach:
     #: ...and of each rise given up under one for want of that room
     #: (`RISE_ROOM_M`, `_stop_rise`), else None: evidence alike.
     self.on_rise_stop = None
+    #: ...and of each closed hand's pull ended as it drew the body over them
+    #: (`DRAWN_ROOM_M`, `_drawn_ended`), else None: evidence alike.
+    self.on_drawn_stop = None
     #: Who is told of each run of ticks an arm that is out was solved again in
     #: (`_follow`), else None, and each hand's last: evidence, read by nothing
     #: that steers.
@@ -3106,18 +3119,25 @@ class Reach:
     `TOES_ROOM_M`, s, and its room to it now, m, in the move's own record
     (`toes`), which a save carries; and for how long it has come up nearer
     than `RISE_ROOM_M` (`rising`), a hand on its way back in too -- ⚠ but backing
-    off a load (`backing`, #699): stopped there, 31-43 N stayed on the hand."""
+    off a load (`backing`, #699): stopped there, 31-43 N stayed on the hand. And
+    each one's pull of a closed hand: for how long it has drawn the body nearer
+    than `DRAWN_ROOM_M` (`drawn`)."""
     for s in hm.SIDES:
       st = self.pulls[s]
       if self.phase[s] != "carry" or not st or not st.get("verb"):
         continue
-      out = rise = False
+      out = rise = drawn = False
       # ...the way first, whoever has the legs: it is decided as the leg begins
       if not self.grippers[s].held():
         out = not self._inward(s, st) and self.standing
         rise = self.standing and self._coming_up() and not st.get("backing")
-      room = self._own_room(s) if out or rise else math.inf
-      for key, asked, least in (("toes", out, TOES_ROOM_M), ("rising", rise, RISE_ROOM_M)):
+      elif st.get("pull") is not None:
+        # ...what it reads asked as the room runs short, the room alone from then
+        # on: a body going over reads less and less on the hand that drew it
+        drawn = self.standing and ("drawn" in st or self._tipping(s) > DRAWN_TIP_NM)
+      room = self._own_room(s) if out or rise or drawn else math.inf
+      for key, asked, least in (("toes", out, TOES_ROOM_M), ("rising", rise, RISE_ROOM_M),
+                                ("drawn", drawn, DRAWN_ROOM_M)):
         if asked and room < least:
           st[key] = [st.get(key, (0.0, 0.0))[0] + dt, room]
         else:
@@ -3143,6 +3163,24 @@ class Reach:
     self._stay_short()
     self._end(side, "out of reach", h, r)
     self.report[side]["toes"] = True
+    return True
+
+  def _drawn_ended(self, side: str, h: np.ndarray, r: np.ndarray) -> bool:
+    """A closed hand's pull that has drawn the body over its toes for `MEAN_S`
+    (`DRAWN_ROOM_M`, `_on_toes`) ended there, held fast, as one ends on what it
+    cannot move: the body kept in the posture it has got to, the jaws shut, the
+    hand held where it is: whether it was. Told (`on_drawn_stop`). ⚠ `went`, and the
+    report's, is the hand off the body's own soles: the body's tipping is in it."""
+    st = self.pulls[side]
+    ran, room = st.get("drawn", (0.0, 0.0))
+    if ran < MEAN_S - 1e-9:
+      return False
+    if self.on_drawn_stop is not None:
+      self.on_drawn_stop({"t": round(float(self.d.time), 3), "side": side, "room": round(room, 4),
+                          "went": round(float(st["pull"]["went"]), 4),
+                          "tip": round(self._tipping(side), 1)})
+    self._stay_short()
+    self._end(side, "held fast", h, r)
     return True
 
   def _stop_rise(self, side: str) -> None:
@@ -5485,7 +5523,7 @@ class Reach:
       # the air to its distance, and its report is that free motion's
       self._end(side, "let go", h, r)
       return c.stiffness
-    if self._toes_ended(side, h, r):
+    if self._toes_ended(side, h, r) or self._drawn_ended(side, h, r):
       return self.cmd[side].stiffness
     dh = h - pv["last"]
     if float(np.linalg.norm(dh)) >= STEP_M:

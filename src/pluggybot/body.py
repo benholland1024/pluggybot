@@ -1249,6 +1249,13 @@ class Body(abc.ABC):
   #: back in, room: read as it was given up, m, at: the posture held there}.
   #: Evidence for the instruments' rows alone (`attempts.rises_stopped`).
   rise_stops: list
+  #: Every pull of a closed hand ended as it drew the body over its toes instead
+  #: of moving what it held (`humanoid.reach.DRAWN_ROOM_M`), in the order they came:
+  #: each {t, side, room: the body's to the nearest edge of its soles the hand was
+  #: out past, m, went: how far along its way the hand read it had gone, its body's
+  #: own tipping in it, m, tip: what it read tipping the body toward it, N m}.
+  #: Evidence for the instruments' rows alone (`attempts.drawn_stopped`).
+  drawn_stops: list
   #: Every run of ticks the solve of an arm that is out was made again in, the
   #: joints on their stops left out (`humanoid.reach.Reach._follow`), in the
   #: order they came: each {t, to: when it began and its last, s, side, phase:
@@ -1429,6 +1436,8 @@ class StubBody(Body):
   toe_stops = ()
   #: (nor a rise)
   rise_stops = ()
+  #: (nor a pull that draws it over)
+  drawn_stops = ()
   #: (nor an arm to solve again)
   solves_again = ()
   #: (nor an arm to press)

@@ -142,7 +142,7 @@ def test_a_flown_bodys_waits_reach_its_rows(monkeypatch):
   from pluggybot.humanoid.mission import HumanoidMission
   m = NS(reach=NS(), draw_ins=[], trunk_waits=[], toe_stops=[], hand_eased={}, press_stops=[],
          eased_arrivals=[],
-         rise_stops=[], solves_again=[])
+         rise_stops=[], drawn_stops=[], solves_again=[])
   HumanoidMission._wire_draw(m)
   m.reach.on_trunk_held({"t": 1.0, "s": 0.02, "rise": 0.02})
   assert trunk_waited(m.trunk_waits) == {"times": 1, "s": 0.02, "rise": 0.02, "at": [[1.0, 0.02]]}
@@ -377,7 +377,7 @@ def test_the_waits_are_in_the_rows_both_flyers_write(monkeypatch, tmp_path):
   def attempt(task, flown, *_, **__):
     for _ in flown(NS(trunk_waits=waits, toe_stops=[], hand_eased={}, press_stops=[],
                       eased_arrivals=[],
-                      rise_stops=[], solves_again=[], face_turns=[],
+                      rise_stops=[], drawn_stops=[], solves_again=[], face_turns=[],
                       half_turns={"kept": 1}, full_outs={"ways": 2},
                       places_carried={}, moves_carried={}, face_held={}, sway_m=0.0)):
       pass
@@ -401,7 +401,7 @@ def test_the_waits_are_in_the_rows_both_flyers_write(monkeypatch, tmp_path):
   body = NS(falls=0, head_kept=[{"t": 4.0}], lean_walks=[{"t": 5.0}], searches_opened=[{"t": 6.0}], step_hooks=[],
             run=ran, close=lambda: None, pose=(0.0, 0.0, 0.0),
             true_pose=lambda: (0.0, 0.0, 0.0), mission=NS(last_find=None), trunk_waits=waits,
-            toe_stops=[], hand_eased={}, press_stops=[], eased_arrivals=[], rise_stops=[],
+            toe_stops=[], hand_eased={}, press_stops=[], eased_arrivals=[], rise_stops=[], drawn_stops=[],
             solves_again=[], face_turns=[],
             half_turns={"kept": 1},
             full_outs={"ways": 2}, homes_turned={}, second_ways={"secondWays": [[1.0, "asked"]]},

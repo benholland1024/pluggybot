@@ -460,6 +460,16 @@ def rises_stopped(stops) -> dict:
                            for s in stops]} if stops else {}
 
 
+def drawn_stopped(stops) -> dict:
+  """What a row says of `Body.drawn_stops`: `drawnStops`, each closed hand's pull
+  ended as it drew the body over its toes as [sim s, side, the body's room to the
+  edge of its soles the hand was out past, m, how far along its way the hand read
+  it had gone, m, what it read tipping the body toward it, N m] -- and nothing at
+  all where there was none."""
+  return {"drawnStops": [[s["t"], s["side"], s["room"], s["went"], s["tip"]]
+                         for s in stops]} if stops else {}
+
+
 def solved_again(runs) -> dict:
   """What a row says of `Body.solves_again`: `solvesAgain`, its runs as they
   are -- and nothing at all where there was none, an arm's loop that did as
