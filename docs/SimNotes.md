@@ -18604,22 +18604,6 @@ error riding it). Never one down or dead, as for one seen. Pinned on made-up
 frames; the pair set flies no hand work beside a robot, so none of its
 numbers show it.
 
-**What it can name nobody's holds no walk beside a robot on its charger**
-(D52, 12-31; the fault and its numbers are whole_D's). What is kept off the map
-with no name goes to the drive all the same, and a drive stands still, and may
-not turn, for any such point within 0.75 m ahead. A robot at its charger is one
-piece with its station: of 200 pictures from 0.55 to 2.2 m before one, 74 kept
-points off with its name and 104 with none. And while its place is not known,
-a piece of wall up to 0.45 m wide within 1.5 m of its word is taken for it. So
-a walk in the house begun 0.92 m from a charging robot, a wall 0.45 m ahead of
-it, stood from its first step for as long as it was watched (15 s), asked the
-other off its way and heard that it was plugged in. Where every other robot's
-plug is in, by its port's word, such points hold no drive
-(`HubLifecycle._near_field_step`): the same walk turned at once and arrived
-after 6.5 s, 0.75 m from the other at the nearest. The front stop reads them
-as before. ⚠ Beside a robot at work, resting or dead in the open they hold it
-still: left out there too, 37 of 146 walks (without physics) passed nearer than
-0.54 m from middle to middle, against 13.
 **A robot beside it.** That look is one picture, 87 deg across and ahead,
 where the LIDAR's is all round, and two robots at one counter stand side by
 side, each out of the other's: an arm kept off nobody there. So with no LIDAR
@@ -18668,6 +18652,23 @@ the LIDAR robot's.
   60 deg there and back is about 4.5 s, sees a whole body out to about 80 deg
   and nothing behind, and swings a hanging hand 0.24 m toward the counter),
   and the bare word (0.40 m off at the median on 12-30's tree).
+
+**What it can name nobody's holds no walk beside a robot on its charger**
+(D52, 12-31; the fault and its numbers are whole_D's). What is kept off the map
+with no name goes to the drive all the same, and a drive stands still, and may
+not turn, for any such point within 0.75 m ahead. A robot at its charger is one
+piece with its station: of 200 pictures from 0.55 to 2.2 m before one, 74 kept
+points off with its name and 104 with none. And while its place is not known,
+a piece of wall up to 0.45 m wide within 1.5 m of its word is taken for it. So
+a walk in the house begun 0.92 m from a charging robot, a wall 0.45 m ahead of
+it, stood from its first step for as long as it was watched (15 s), asked the
+other off its way and heard that it was plugged in. Where every other robot's
+plug is in, by its port's word, such points hold no drive
+(`HubLifecycle._near_field_step`): the same walk turned at once and arrived
+after 6.5 s, 0.75 m from the other at the nearest. The front stop reads them
+as before. ⚠ Beside a robot at work, resting or dead in the open they hold it
+still: left out there too, 37 of 146 walks (without physics) passed nearer than
+0.54 m from middle to middle, against 13.
 
 **Where it is blind.** A robot side on within 0.14 m of a wall joins it in one
 cluster and is not found (mapped, unless it is plugged in). A word off by more
@@ -19645,8 +19646,11 @@ stands, the map taking nothing in until 4 m have been walked. On that robot's ow
 pictures the first fit took the 1.46 m to 0.16, its map being itself 0.11 m off
 there. What tells the hang is the three together: its legs walking, an arm held, its
 trunk over 12 deg off its posture, as it was in 98 % of the caught seconds and in
-none of the free ones; no other walk of that day's four runs had them. An arm held
-lightly, the trunk upright, changes nothing: two such walks went as any other.
+none of the free ones; no other walk of that day's four runs had them. The rule
+leaves an arm held lightly, the trunk upright, alone: two such walks went as any
+other; four with the hand tied and the trunk under 7 deg over ended `stalled` and
+left the belief 0.05-0.21 m off its body, with the rule and without it (`armHeld`
+marks them).
 
 It is the count that decides, not a clock: 10 s of the hang counted 0.19 m with the
 belief 0.13 m off, 12 s 0.24 and 0.18, 14 s 0.30 and 0.25. Held for less, the robot
