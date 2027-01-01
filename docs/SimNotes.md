@@ -15897,6 +15897,30 @@ built:
 The second pose, the SVD and each gripper's sample stay: each draws its own
 noise or reads what does.
 
+## What every step reads, bit for bit (the loop of 12-28)
+
+**What is true now.** The stations' catches and the joints' drivers read what
+they always read, for less (`tests/test_step_reads.py`, the old bodies as its
+oracles): the pair senses its three stations at every physics step, 1,500 times
+a simulated second, and reads its joints about 800 times. Nearly all of either
+was spent getting at the numbers: each array asked of `MjData` is a call into
+MuJoCo's binding, half a microsecond and more, and numpy's `uniform`, `normal`
+and `clip` look over their arguments each time.
+
+| one core of an i5-9600KF, the box busy | as it was | as it is |
+|---|---|---|
+| a station's step, its plug parked | 23.8 us | 14.3 us |
+| every joint's reply of one robot | 46.5 us | 33.2 us |
+
+- A catch's load is its weld's force, looked for among the equalities' rows
+  alone. MuJoCo lays them before every other constraint, `data.ne` of them, a
+  weld's six together (`mj_makeConstraint`).
+- `uniform(-0.5, 0.5, k)` is `random(k) - 0.5` and `normal(0.0, 1.0, k)` is
+  `standard_normal(k)`: the same draws to the bit, the stream left where it was
+  left.
+- Left as they were: the robots' contact check and the grippers' reading, whose
+  shorter forms took as long or longer.
+
 ## A checkout at the store (issue #764)
 
 The checkout's stage 1 (Challenges.md §15), flown in the loop of 2026-11-30 to 12-04 (task C3): the scanner as an
