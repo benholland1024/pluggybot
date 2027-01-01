@@ -20014,8 +20014,10 @@ same 16 seeds had no fall and no foot moved; it acted in 15.
   other.
 - It costs reach: with the arm over the top the hand ends about 0.60 m ahead,
   where it could get to 0.65-0.75.
-- ⚠ A hand that holds something leans the body the same way and is not covered,
-  nor is a `reach` straight out so far. The root is the policy's lean.
+- ⚠ A hand that holds something leans the body the same way. Its `pull` that
+  draws the body over has a rule of its own ("A pull that draws the robot over",
+  below); its carry is not covered, nor is a `reach` straight out so far. The
+  root is the policy's lean.
 
 ## A rise that stops short of the toes (issue #837, lane A, A131)
 
@@ -20076,6 +20078,87 @@ flights ran as without it.
 A row says where it acted: `risesStopped`, each as [sim s, the hand, "carry" or
 "pull", whether it was on its way back in, the room read, m, the posture held
 there]. No word a robot reads says so.
+
+## A pull that draws the robot over (issue #837, lane A, A144)
+
+**What went wrong.** A robot at the cupboard's door had its jaws shut on the lever
+and pulled, 20 N at a time and several pulls in a row, with the latch still shut.
+In the recorded whole days 6 of the 42 tries at that door that came to a pull
+ended in a fall, three of each robot. Three were read tick by tick: the lever up,
+the body bowed 0.30 rad, and one pull going on for about 5 s while the weight went
+out over the toes. Toward the hand it had 7.6-9.6 cm of room 4 s before the fall,
+6 cm 1.6-3.5 s before, 4.5 cm 1.4-3.2 s before, and then went on at 11 cm/s.
+
+**Why.** A pull's ask bounds only the part of the hand's force along the asked
+way. A bolted door holds the hand one way; asked at an angle to it, 20 N along the
+way is 30-37 N toward the door, and the body (440 N, 7.4-8 cm of room, the hand 0.87
+m up) goes over its toes at about 38. And the pull does not see that it is held:
+that is a hand kept within 4 mm for 0.6 s, off the robot's own soles, and a body
+that turns and tips about its hand moves it there, 1 cm in 4 s and backwards along
+its way.
+
+**The rule** (`reach.DRAWN_ROOM_M`, `Reach._on_toes`, `_drawn_ended`). A
+procedure's pull of a closed hand ends held fast, as one that met what it cannot
+move and in the same words, once the body's room toward that hand (the toe guard's
+own reading) has been under 6 cm for 0.1 s running, begun where what the hand
+reads tips the body toward it past 10 N m (`DRAWN_TIP_NM`). The body keeps the
+posture it has got to and the jaws stay shut; it comes back by itself, from 4.3 cm
+to 9 in half a second.
+
+**What it did.** The latch held shut, the robot standing as in one of the falls
+and bowed as it was, its jaws on the lever, pulls of 20 N in a row (four to ten),
+each time with other sensor noise:
+
+| robot | flights | fell, rule off | fell, rule on | least room where the rule never began, cm |
+|---|---|---|---|---|
+| LIDAR | 7 | 1 | 0 | 7.3-8.2 |
+| cameras | 6 | 0 | 0 | 7.7-8.8 |
+
+The one that fell went over in its third pull. From the same second with the rule
+on, it ended five of the ten pulls, the body had 4.3 cm at the least, and the robot
+stood 10 s after its last pull.
+
+And every pull with the jaws shut in the capability check's 27 set-outs of our
+door, drawer and lid, all passed, the rule ending none:
+
+| | pulls | least room to the toes, cm |
+|---|---|---|
+| our door, the press down | 11 | 10.8 |
+| our door, the two pulls | 22 | 8.5 |
+| the drawer | 8 | 10.6 |
+| the lid, up | 8 | 11.0 |
+| the lid, set down | 8 | 10.5 |
+
+A bolted door's pulls in the flights that stood read 7.3-9.7 cm.
+
+- *6 cm.* On the flight above that fell, ended at the toe guard's 4.5 cm the robot
+  fell all the same: it was going over at 5-11 cm/s. At 5 cm it stood with 2.6 cm
+  of room the least, at 6 cm with 4.3, at 7 cm with 5.9.
+- ⚠ Never the room alone. A full hand far out leans the body toward its toes by
+  itself, as an empty one does (above), and a lift or a set-down there must go on:
+  so the time begins where the hand's force tips the body toward it. ⚠ But from
+  then on the room alone decides, until it is back over the line: as the body goes
+  over, the hand that drew it there reads less and less (32 N m with 5.9 cm of room
+  left, 24 with 3.3, 9 past the toes).
+- A pull asked again while the body is still under the line ends again after its
+  tenth of a second, and the body comes back all the same: five in a row on that
+  flight.
+- ⚠ A guard, not the cure. That would bound the whole force on the hand, not its
+  part along the way, and it is not built: our own door's second pull asks 12 N
+  and has 16-18 on its hand on the mean, up to 20, so every door, drawer and chest
+  would fly anew.
+- ⚠ What the hand reads it has gone (`pull.moved`, `went`) still has the body's own
+  tipping in it. Left out, a pull would be held fast sooner; but a door's arc
+  crosses its way too, and one still coming would read as held.
+- A press down on a lever reads the other way (-4 to -17 N m, 8 the most at any
+  tick of 15 presses), so this does not begin in one: the door's passes that the
+  body opens by leaning on its lever (#699) are as they were. Our door's own pulls
+  do read past 10 N m, for up to 5 s: what keeps them is their room.
+- Not for a carry, a reach, a hold, a way home, nor the loop's own pulls.
+
+A row says where it acted: `drawnStops`, each as [sim s, the hand, the room read,
+m, how far along its way the hand read it had gone, m, what it read tipping the
+body toward it, N m]. No word a robot reads says so.
 
 ## The trunk stops for a pressed arm
 
