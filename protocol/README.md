@@ -1122,7 +1122,11 @@ only record of it was the box's log. One event type is new:
   - `lost`: `fixture`;
   - `searched`: `found`, `ended`, `seconds`, `viewpoints`, `arounds`, and
     where one was found its `fixture` and whether it `dropped` the map;
-  - `relocated`: `inliers`;
+  - `relocated`: `inliers`; or, a robot with no LIDAR (pluggybot #837) put
+    right between two jobs by the building's walls it remembers, `walls`: each
+    that moved it, which way it lies (`wall`: `+x`, `+y`, `-x`, `-y`), where it
+    is kept (`at`) and how far it moved the belief (`cm`, its sign along `+x` or
+    `+y`);
   - `refusing`: `seconds` (the run so far) and `verdict` (the refusal that
     reached it: `inconsistent`, `slid` or `outdone`); `matching`: `verdict`
     (the one that fit);

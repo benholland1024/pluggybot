@@ -17744,7 +17744,7 @@ plan's lane and task that builds the real answer.
 
 | what the LIDAR did (code) | under "cameras" | owner |
 |---|---|---|
-| placing the robot: the scan matcher, its verdicts, relocations, the fall's looks, the dock's window (`Navigator._match`, `ScanMatcher`) | (b) the legs' and the IMU's odometry, corrected by the stations' tag fixes (`_fix_at`), in heading alone by the walls each level D435 frame sees (lane C round 2, "The heading from the walls" below: its verdicts the samples' `matched`), in place while it stands by the faces it sees ("The place held while it stands", below), and after a fall by the placing window ("Placed again after a fall", below: each move a `relocated` event); no refusals (#697) | lane C, task 1 |
+| placing the robot: the scan matcher, its verdicts, relocations, the fall's looks, the dock's window (`Navigator._match`, `ScanMatcher`) | (b) the legs' and the IMU's odometry, corrected by the stations' tag fixes (`_fix_at`), in heading alone by the walls each level D435 frame sees (lane C round 2, "The heading from the walls" below: its verdicts the samples' `matched`), in place while it stands by the faces it sees ("The place held while it stands", below), between two jobs by the building's walls it remembers ("The walls it remembers", below), and after a fall by the placing window ("Placed again after a fall", below: each move a `relocated` event); no refusals (#697) | lane C, task 1 |
 | the map: walls and measured free floor out to 8 m (`OccupancyGrid.update`) | (a) the D435 maps (lane B, round 2): each level frame is a scan from its eye into the grid's own update (`_fold_map`, `MAP_BIN_RAD`), per 1-degree bearing a wall at its nearest return in the layer's band, else a ray ending on nothing past its farthest floor, out to the part's 3.0 m along its axis (floor about 2.9 m ahead); a wall stays until a ray passes through its cell. ⚠ Nearer than a bearing's first return (the blind strip, about 0.57 m ahead of the pelvis) cells are freed by rays passing over them, never measured, as the LIDAR's near rule freed them: nothing measures that floor until it bows. ⚠ Another robot is no wall where the camera finds it ("The other robot by camera", below); one it does not find is, unless it is unaccounted after a fall (the pair instrument counts those cells, `leakCells`). ⚠ With no placing, walls laid by a drifting belief stand where it laid them (below) | lane B round 2; placing, lane C |
 | the mask keeping the D435's layer off the LIDAR's walls (`_walls`, keyed on `_next_scan`) | (b) keyed on each frame folded instead (no scan moves `_next_scan`), over the walls the D435 lays in the map | lane C, task 2 |
 | the plan, a station by walk, a stand-in, a search's viewpoints, a building, an address's floor | (b) the same code over the planning grid: measured floor free, the layer's obstacles burned in, the rest unknown at `UNKNOWN_COST`; a plan the walls shut off runs once more doubting the walls last seen over `FRESH_M` of walk back, and the fifth such in a row ends the walk `no_route` (lane B round 2, below); a find's building also gives its open edges ("With no LIDAR, a find looks from its building's open edges") | lane C, tasks 2 and 3 |
@@ -19219,6 +19219,68 @@ on the bare floor (noise `side/0`) is the step rule alone's to the last bit
 of the world (soles 0.2501 m, report 0.1996), its belief 0.2466. Under the
 LIDAR none of it runs. A truthful step (a right carry, a right report, the
 references and the words made again) is #838's question for both bodies.
+
+## The walls it remembers (issue #837, lane D, D53 and D54)
+
+The faces a stand is held by are let go at the next step asked ("The place held
+while it stands"). What the legs had lost by then stayed in the belief: the last
+of a pull's slide, a walk's own error, whatever went on with no face in sight.
+Nothing gave it back before the next station. In one recorded hour a robot did
+eleven jobs at one counter without a charge. Its place went 43 cm off, and five of
+the eleven ended with it within 25 cm of where it believed it was.
+
+The building's walls do not move. So each is remembered from stand to stand
+(`facehold.KnownWalls`). Three looks of one stand at a run of a metre or more keep
+it where the belief then has it; a later stand that reads it within 15 cm of there
+says how far the place has gone off since. Each of the building's two ways is
+counted by itself, and speaks after three looks.
+
+**Paid between two jobs, never in one.** A program measures a point, walks, turns
+and reaches by it: a belief moved in between would put the hand off by just that.
+So what the walls say is kept, and the day loop's own pass pays it, whole
+(`HumanoidMission.settle_place`), as a station's fix would: the stand's hold
+begins again, and what the robot keeps of what it saw stays where it was laid. An
+idle robot comes by there every 4 to 5 s. Replayed with a pass a second through
+eleven idle minutes it was paid once, and never by drips.
+
+**What a replay of that hour gives.** Its first 53 minutes, flown again, hold nine
+job ends; how far the robot stood from where it believed it did, at each:
+
+| its place counted by | within 25 cm | mean | most |
+|---|---|---|---|
+| a corner of one sole, as it was | 5 of 9 | 24 cm | 39 cm |
+| the middle between its soles | 9 | 18 | 22 |
+| a corner, and the walls it remembers | 9 | 14 | 18 |
+| the middle, and the walls | 9 | 13 | 18 |
+
+⚠ The walls are no cure alone. With the same minutes three times over, begun at
+ten different places, they lost the place for good at three: between two stands
+the corner's count went off by more than the 15 cm a wall is known again within.
+With the middle between the soles they held it at all ten.
+
+**Two faults it had first.** A wall was kept by its distance from the world's
+origin; the axes go on being learnt, and a tenth of a degree of them is 5 cm at
+the storeroom, 27 m out. A point of it is kept instead. And a wall met while the
+belief was already off was kept where the belief had it: beside one known from
+before, the two disagreed from then on, and that way was silent for good. It is
+kept less what its way owes, by the look that saw a known one last.
+
+**What it does not do.** It puts the place back to where it was when the wall was
+learnt, not to the truth: the 7 to 12 cm of a 50 m walk in stay for the hour. Put
+wrong on purpose, the place came right up to 10 cm, and was left alone at 20 to
+40; at 45 to 75 the counter's front and the wall behind it, 0.6 m apart, were
+taken one for the other in up to 9 of 19 stands, which moved it by 15 cm at the
+most. A wall learnt before a known one of its way is in sight is kept as far off
+as the belief is (one of seven, by 2.5 cm). A point a mind copies from one
+program's report into its next is off by what was paid in between. After a fall,
+or a hang of 0.30 m, nothing is said until a station has put the place right.
+
+**What is true now:** under "cameras" a robot remembers up to 40 walls, pays what
+they say at its day loop's pass alone, and forgets them wherever its place is put
+afresh (`tests/test_known_walls.py`). Each payment is a `relocated` drift row with
+`walls`, and is in a flight's row (`wallsPaid`); `scripts/solve.py` runs no day
+loop, and its flights are never paid. The numbers above are replays of one
+recorded hour: no day has been flown with it. Under the LIDAR nothing of it runs.
 
 ## Placed again after a fall (issue #837, lane C, C71)
 

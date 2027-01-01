@@ -1101,6 +1101,7 @@ class HumanoidBody(Body):
   sway_m = property(lambda self: self.mission.sway_m)
   hung_s = property(lambda self: self.mission.hung_s)
   middle_m = property(lambda self: self.mission.odo.by_middle_m)
+  walls_paid = property(lambda self: self.mission.walls_paid)
   eased_arrivals = property(lambda self: self.mission.eased_arrivals)
   face_turns = property(lambda self: self.mission.face_turns)
 
@@ -2923,6 +2924,9 @@ class HumanoidBody(Body):
 
   def reachable(self, points):
     return self.mission.reachable(points)
+
+  def settle_place(self) -> None:
+    self.mission.settle_place()
 
   def lost_routine(self, fixture, stop=None):
     """No station in sight where the belief puts it (#476's rule): lost, it

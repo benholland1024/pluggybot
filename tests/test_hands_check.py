@@ -367,6 +367,18 @@ def test_a_checks_row_says_how_far_its_stands_count_parted(monkeypatch):
   assert hc.fly("place", 0)["middleCm"] == 4.2
 
 
+def test_a_checks_row_says_what_its_walls_paid_back_and_only_then(monkeypatch):
+  """...`wallsPaid` (#837; `Body.walls_paid`): a row without it is the flight
+  as without the walls it remembers."""
+  from pluggybot.body import StubBody
+  monkeypatch.setattr(hc.at, "builder", lambda *a, **kw: _stub_set_out)
+  monkeypatch.setattr(hc, "skill", lambda job, out, k: lambda body: iter([body.STILL]))
+  assert "wallsPaid" not in hc.fly("place", 0)
+  paid = [{"t": 7.0, "by": [{"wall": "+x", "at": [27.38, 1.2], "cm": 6.1}]}]
+  monkeypatch.setattr(StubBody, "walls_paid", paid)
+  assert hc.fly("place", 0)["wallsPaid"] == paid
+
+
 def test_a_checks_row_says_where_a_finds_search_went_on_and_only_then(monkeypatch):
   """...`searchesOpened` (#837; `Body.searches_opened`): a row without it is the
   flight as without those rules."""

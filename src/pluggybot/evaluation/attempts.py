@@ -612,6 +612,7 @@ def attempt_in(world: World, skill, n: int = 1, *, budget_s: float | None = None
     **({"leanWalks": body.lean_walks} if body.lean_walks else {}),
     "hungS": round(body.hung_s, 3),
     **({"middleCm": round(100 * body.middle_m, 1)} if body.middle_m else {}),
+    **({"wallsPaid": list(body.walls_paid)} if body.walls_paid else {}),
     **({"searchesOpened": body.searches_opened} if body.searches_opened else {}),
   }
 

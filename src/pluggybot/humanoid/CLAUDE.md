@@ -1060,6 +1060,12 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   lifted sole on (until then the two counts part by 1 mm in the median, 10 at the
   most). Its half second rides a restart (`onBoth`, `bothRun`) and begins again
   after a get-up; a flight's row says how far the two counts parted (`middleCm`).
+- ⚠ Under `sensors="cameras"` the building's walls it remembers put its place
+  right at the day loop's pass alone (`settle_place`, `known_walls`; the rules are
+  `mapping/CLAUDE.md`'s), by up to 15 cm each way at once: never ask it where a
+  program, a walk or a hand is under way. ⚠ Whatever puts its place afresh goes
+  through `_close_placing`, which clears them, and whatever loses it says so to
+  them (`known_walls.fell`: a fall, a hang of `placing.HUNG_M`).
 - ⚠ A procedure's `face` ends when a hanging hand is caught ("A turn that is
   carried away"; `mission.verb_face_routine`): a joint of an arm 0.11 rad further
   off its command than as the turn began, 0.3 s running (`FACE_CAUGHT_RAD`), or

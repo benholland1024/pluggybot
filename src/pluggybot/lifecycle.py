@@ -8110,6 +8110,10 @@ class HubLifecycle:
       # same sweep runs on the physics seam. Kept so a lifecycle driven
       # without its body stepping still keeps its board honest.
       self._task_step()
+      # ...and its place put right by the walls it remembers (#837, no LIDAR).
+      # ⚠ HERE, never in the sweep above, which every physics step runs too: a
+      # program's measured points are in use until it is over
+      self.body.settle_place()
       self._run_out_held()
       # ...and the same for the appetite (issue #36), for the same reason
       # and with the same result: a no-op here on any mission whose physics

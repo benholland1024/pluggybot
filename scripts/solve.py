@@ -444,6 +444,7 @@ def hand_job(feature: str, start: str, draw: int | None, view: bool = False,
            **({"leanWalks": body.lean_walks} if body.lean_walks else {}),
            "hungS": round(body.hung_s, 3),
            **({"middleCm": round(100 * body.middle_m, 1)} if body.middle_m else {}),
+           **({"wallsPaid": list(body.walls_paid)} if body.walls_paid else {}),
            **({"searchesOpened": body.searches_opened} if body.searches_opened else {})}
     if WALKER:
       row["walker"] = os.path.basename(WALKER)
