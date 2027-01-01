@@ -17114,36 +17114,77 @@ on the camera robot):
   about a kilogram that slips could reach the line at the wrist. Neither is
   measured, nor the other robot pushing an arm, nor a hand on the robot's own
   body. The camera robot has no turn into a bin on record.
-- A turn ended so is not begun again where it was: until its legs have reckoned
-  5 cm while a walk is commanded, or an arm has been sent somewhere
-  (`FACE_AGAIN_M`, `FACE_AGAIN_RAD`), `face` answers no at once and
-  takes no step, because asked again at once the turn went on, each ask with 18 cm of its
-  own, and 5 of 10 of these keys fell within three asks, where none does now
-  (flown so, and again with a 0.45 rad bow between the asks: every later ask was
-  refused and moved nothing).
-  Every heading is refused, also one it already faces; and a hand sent out and
-  brought home frees the turn, as a robot gone 5 cm and come back is free.
-- ⚠ The 5 cm are the legs' reckoning on the ticks a walk is commanded, the
-  stride's coast after it left out, so they are not how far the feet went. A `step`
-  asked under about 10 cm may not free the turn (all 9 asked 10 cm did; of 30 asked
-  5 to 10 cm whose feet went 5 cm or more, 14 did not), and several short ones add
-  up even where the feet end where they began (three of 3 cm back freed it, the
-  feet 0.5 cm away).
-- ⚠ No bow, sway or correction of the belief lifts it. On a bare floor,
-  standing, the believed place of the pelvis moved 4.3 to 6.1 cm in three bows
-  and up to 5.65 cm by sway alone, and a scan's match may move it too; so only
-  the legs' own reckoning counts, on the odometry's ticks with a walk commanded.
-  The targets in `data.ctrl` moved up to 0.026 rad in a bow, with the gravity fed
-  forward in them, so the joints commanded are compared (`Reach.q_cmd`). And a
-  hanging hand drawn in for a push (#798) is the reflex's, not a program's, so
-  that side is not compared until the hand is sent out. A turn in place asked as
-  anything but a `face`, the loop's own or a `step`'s, is a walk asked and frees
-  it from about 0.7 rad and may not below (on that floor 0.3 rad kept the refusal
-  in 2 of 5, 0.5 rad in 1 of 4).
-- ⚠ One thing nobody asked for lifts it too: the hand-over to the walking legs
-  sends home an arm left held on its way home, or carried with nothing in its
-  gripper (`to_walk_routine`), and that is an arm sent. Seen on a state set by
-  hand, in no flight.
+- A turn ended so is not begun again where it was: until the walks since have
+  moved its stance 5 cm or turned it 0.5 rad by its legs' own reckoning, or a
+  program has sent an arm somewhere (`FACE_AGAIN_M`, `FACE_AGAIN_TURN_RAD`,
+  `FACE_AGAIN_RAD`), `face` answers no at once and takes no step, because asked
+  again at once the turn went on, each ask with 18 cm of its own, and 5 of 10 of
+  these keys fell within three asks, where none did refused (flown so, and again
+  with a 0.45 rad bow between the asks, on the refusal's first form, which
+  counted 5 cm of a walk's own ticks: every later ask was refused and moved
+  nothing). Every heading is refused, also one it already faces; and a hand sent
+  out and brought home frees the turn, as a robot that came to rest 5 cm away
+  and came back is free. ⚠ So does a run that ends, or is cut off, within the
+  half second a hand-over's own arm is on its way home: the rest of that way
+  reads as an arm sent.
+- ⚠ Each walk is read from where the legs reckon the stance as it is asked to
+  where they reckon it once they have come to rest (no walk asked, both soles
+  planted 0.1 s, and the standing legs or 0.8 s since the last walk asked), and
+  the walks are added as vectors, so out and back is nowhere; a `face` asked
+  before that rest reads the walk as it is then. Never a sum of its ticks: so
+  read, three steps of 3 cm freed the turn with the feet 0.5 cm away, and of 30
+  steps whose feet went 5 cm or more 14 did not. The wait for planted soles ends
+  2 s after the last walk asked, as the hand-over's own does: a sole on something
+  5 to 12 mm thick never reads planted, and the walk, never read, took in what
+  the legs count as it stands.
+- ⚠ A walk its legs read under 1 cm moved it nowhere (`FACE_WALK_LEAST_M`). A
+  step too short to be a stride reads 0.5 to 0.7 cm out as it walks and most of
+  it back as it stands, so the walks alone added up: with a hand held on a bare
+  floor, six to eight steps of 3 cm back freed the turn, the feet 1.8 to 3.1 cm
+  away.
+- ⚠ Standing adds nothing. The soles twist where they are after a turn (0.14
+  to 0.29 rad in a minute, which the legs read to 0.05), and the legs' count of
+  the place follows a corner of the sole: in eight stands of 60 s on a bare
+  floor it went 4.1 to 6.6 cm from where it began, the feet's middle 0.7 cm at
+  most. Bows and corrections of the belief drop out with it.
+- ⚠ But what the stance twists back as it stands after a walk comes off what the
+  walks turned it, down to nothing: of three turning steps of 0.3 rad two stood
+  at 0.12 and 0.21 a minute later, the legs within 0.02, the third at 0.30. Never
+  added: after the ended turn itself the whole robot turns back too, with nothing
+  asked of it (hands free 0.10 to 0.35 rad in the first minute and no further by
+  300 s; with a hand held by a spring up to 0.41), and that is no way a program
+  took it. And by where that stand has left it, never tick by tick: only ever
+  taken off, the noise of the reading wore the same two to nothing in 15 s.
+- ⚠ A walk that only turned on the spot counts by its heading alone: the legs
+  read up to 7.8 cm there that the feet did not go, and the turn itself within
+  0.007 rad. On 120 steps (ahead, back, to each side, turning), half of them after
+  12 s of standing, the two rules, worked out beside the flights, freed 61 of the
+  62 that went 6 cm or 0.6 rad and kept all 35 under 4 cm and 0.4 rad. ⚠ They were
+  shaped on those same steps.
+- Flown as it stands on a bare floor, a hand held by a spring and the turn ended
+  by the rule itself, 32 runs of up to eight steps of 3 or 4 cm, `face` asked
+  after each: none was begun again with the feet under 4 cm and 0.4 rad from where
+  it ended (before the 1 cm line and the twist taken off, two of the review's own
+  such runs were, 1.3 and 1.5 cm away). Steps ahead freed it at the first or
+  second, the feet 6.1 to 10.6 cm away; steps back never, 1.3 to 4.9 cm away.
+  Turning steps of 0.1 and 0.15 rad, the hands free, freed it in 8 runs of 8, the
+  stance 0.46 to 0.53 rad round.
+- ⚠ What stays wrong: steps each read over 1 cm still add up past the truth
+  (after eight of 4 cm back, a hand held, one count read 4.6 cm with the feet 1.9
+  cm away; asked on, two such runs of four were begun again, at the ninth and the
+  eleventh, 2.1 and 2.3 cm away). A sidestep to the left is read short: 3 cm asked up to eight times,
+  the hands free, freed the turn at the second in two runs of four, at the seventh
+  in one, the feet 16 cm away, and not at all in one, 23 cm away; with a hand held
+  eight of 3 or 4 cm never did, 3.7 to 6.6 cm away. A step that turns and walks
+  counts the turn's false metres too. A correction made during a walk leaves its
+  error in that walk (0.5 rad moved the reckoned place 2.5 to 4 cm).
+- ⚠ Of the arms only what a program sent counts. The targets in `data.ctrl`
+  moved up to 0.026 rad in a bow, with the gravity fed forward in them, so the
+  joints commanded are compared (`Reach.q_cmd`). A hanging hand drawn in for a
+  push (#798) is the reflex's, so that side is not compared until the hand is
+  sent out. And what the hand-over to the walking legs sends home (an arm left
+  held on its way, or carried with nothing in its gripper) is the walk's: what
+  was sent is taken afresh all through `to_walk_routine` and as it ends.
 - ⚠ Each other `face` takes its zero, the place and the arms' readings, as it
   begins. So a turn begun with a hand already caught, after a walk, is not ended
   by that hand; and a leg or the trunk caught with quiet arms has no line at all.
