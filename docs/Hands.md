@@ -264,10 +264,11 @@ and 100,000 statements a run.
   its force over `MEAN_S`, or went nowhere along its way that long with its
   command as far ahead as it may go: at its lead's end whatever it read, at
   its arm's reach only pushing that share, else out of reach (in free air,
-  past the arm's reach, it said held fast: #547), or its jaws are shut and it
-  draws the body over its toes instead (`reach.DRAWN_ROOM_M`; SimNotes, "A
-  pull that draws the robot over"); a grip it began with lost ("let go"); out
-  of reach; its feet moved; out of time. Then it holds where the hand is.
+  past the arm's reach, it said held fast: #547), or, begun closed on
+  something, it draws the body over its toes instead (`reach.DRAWN_ROOM_M`;
+  SimNotes, "A pull that draws the robot over"); a grip it began with lost
+  ("let go"); out of reach; its feet moved; out of time. Then it holds where
+  the hand is.
 - **Its report** is how far it went, the hardest it pushed along its way
   as the hand felt it, and the way the hand was going over its last
   `TRAIL_M` -- what the mechanism allowed, which a procedure re-aims by.
