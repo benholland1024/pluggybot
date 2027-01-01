@@ -7590,6 +7590,24 @@ geoms and bodies left in the cast):
 | the depth camera's | 18.0 ms (169 on 289) | 12.0 ms (169 on 82) | 7.2 ms (13 on 10) |
 | the LIDAR's band, its map's scan | 14.0 ms (133 on 289) | 9.9 ms (133 on 73) | |
 
+**The pair's day before and after.** Four changes of one kind came together:
+this one, the map's update over the cells a scan touched (#755, "What grows"
+above), "What every step reads" and "A tag camera draws only what stands in its
+picture". The pair's scripted day (`determinism_spike.py --pair`: a charge, a
+fall, a flat death and its stand-up) flown without them and with them is one
+day. Every half second's bodies, every LIDAR reading, every depth frame whole,
+every tag picture with its decode, and every 10 s the whole world as a save
+would hold it, maps and noise streams too, came out the same: 384 simulated
+seconds with the LIDAR (7,394 readings, 3,557 frames, 149 pictures), 262 with
+the cameras in its place (#837's line: 2,555 frames, 135 pictures). What the
+whole process took, every thread of it, on the same i5-9600KF, one flight each
+with the box busy (two flights of one code there have read 10 % apart):
+
+| processor seconds a simulated second | without | with |
+|---|---|---|
+| the pair with the LIDAR | 1.41 | 1.18 |
+| the pair with the cameras (the map's update in both) | 1.34 | 1.24 |
+
 ## The table set served (issue #560)
 
 **What is true now.** The restaurant's dining tables are a top on legs and
