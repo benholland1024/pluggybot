@@ -109,9 +109,11 @@ def _put(model, data, station, pos, axis):
 def _day(cls):
   """A plug's day, every step's whole state: parked; pulled across its cup
   (kept) and straight out of it (let go); set at the first robot's port
-  (taken, drawn in), pulled there under the port's hold and past it (let
-  go), left in its funnel (not taken), carried off and set at the second's;
-  put back in the cup's mouth (taken, drawn in)."""
+  (taken, drawn in), pulled there under the port's hold, pushed into it and
+  pulled past the hold (let go), left in its funnel (not taken), carried off
+  and set there again under that pull (let go the step it is seated), then at
+  the second's; put back in the cup's mouth (taken, drawn in), and there
+  again under a pull past the cup's."""
   model, data, stations = _world(cls)
   s, j = stations[0], model.joint("station_plug").dofadr[0]
   plug = s.plug
@@ -146,11 +148,16 @@ def _day(cls):
   step(20, 60.0 * out)                   # drawn in against a pull past its hold: kept
   step(50)                               # seated
   step(30, 12.0 * out)                   # under the port's hold
+  step(10, -60.0 * out)                  # pushed into it, past any hold: kept
   step(3, 60.0 * out)                    # past it
   at_port("", 0.008)
   step(5)                                # ...in its funnel yet: not taken again
   at_port("", 0.2)
   step(3)                                # out of it: armed
+  out = at_port("", 0.008)
+  step(60, 60.0 * out)                   # pulled past its hold all through its draw-in: let go as it is seated
+  at_port("", 0.2)
+  step(3)
   at_port("r2_", 0.005)
   step(70)
   data.eq_active[list(s.ports)] = 0
@@ -159,6 +166,9 @@ def _day(cls):
   s._armed[s.cup] = True
   step(60, (-12.0, 0.0, 0.0))            # the cup's own draw-in, pulled as before: kept
   step(110)
+  s._let_go(data, s.cup)
+  s._armed[s.cup] = True
+  step(200, (-12.0, 0.0, 0.0))           # ...and by the cup, as it is seated there; taken again
   assert abs(data.qvel[j:j + 6]).max() < 50.0, "the world was thrown"
   return rows, seen, loads, [len(x.catches) for x in stations]
 
@@ -171,8 +181,9 @@ def test_a_stations_step_is_bit_for_bit_what_it_was():
   now, same, new_loads, _ = _day(Station)
   assert seen == same and seen == [
     ("", True, 0), ("", True, 0), ("", False, 0),
-    ("pluggybot", False, 0), ("pluggybot", False, 0), ("pluggybot", False, 0), ("", False, 1),
-    ("", False, 1), ("", False, 1), ("r2_pluggybot", False, 1), ("", True, 1), ("", True, 1)], seen
+    ("pluggybot", False, 0), ("pluggybot", False, 0), ("pluggybot", False, 0), ("pluggybot", False, 0),
+    ("", False, 1), ("", False, 1), ("", False, 1), ("", False, 2), ("", False, 2),
+    ("r2_pluggybot", False, 2), ("", True, 2), ("", True, 2), ("", True, 2)], seen
   for i, (a, b) in enumerate(zip(was, now, strict=True)):
     assert a == b, f"step {i}"
   laid = 0
