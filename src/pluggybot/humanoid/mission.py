@@ -1603,6 +1603,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: ...and every rise it gave up under one for want of room to its toes
     #: (`Reach._stop_rise`), kept so too: `Body.rise_stops`.
     self.rise_stops: list[dict] = []
+    #: ...and every pull of a closed hand it ended as it drew the body over its
+    #: toes (`Reach._drawn_ended`), kept so too: `Body.drawn_stops`.
+    self.drawn_stops: list[dict] = []
     #: ...and every run of ticks it solved an arm again in (`Reach._follow`),
     #: kept so too: `Body.solves_again`.
     self.solves_again: list[dict] = []
@@ -1984,7 +1987,8 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     another robot ONE look sees as it is judged (#678: `look_round`,
     `keep_out` -- alone, no look at all), and each told to `draw_ins`, as each wait for a
     trunk held down is to `trunk_waits`, each move ended on its toes to `toe_stops`,
-    each rise given up before them to `rise_stops`, each lift that left a posture as
+    each rise given up before them to `rise_stops`, each closed hand's pull ended as it
+    drew the body over them to `drawn_stops`, each lift that left a posture as
     too far to `lifts_near`, each run of ticks an arm was solved again in to
     `solves_again`, each posture ended for a pressed arm to
     `press_stops` and each hand eased as it arrived to `eased_arrivals`."""
@@ -1993,6 +1997,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     self.reach.on_trunk_held = self.trunk_waits.append
     self.reach.on_toe_stop = self.toe_stops.append
     self.reach.on_rise_stop = self.rise_stops.append
+    self.reach.on_drawn_stop = self.drawn_stops.append
     self.reach.on_press_stop = self.press_stops.append
     self.reach.on_arrival_eased = self.eased_arrivals.append
     self.reach.on_too_far = lambda said: self.lifts_near.append({**said, "up": None, "kept": False})

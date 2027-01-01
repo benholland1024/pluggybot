@@ -517,7 +517,7 @@ def test_a_stop_reaches_the_rows_both_flyers_write_and_only_where_there_was_one(
   from pluggybot.challenge import solutions
   from pluggybot.evaluation import hands_check as hc
   from pluggybot.humanoid.mission import HumanoidMission
-  m = NS(reach=NS(), draw_ins=[], trunk_waits=[], toe_stops=[], hand_eased={}, rise_stops=[], solves_again=[],
+  m = NS(reach=NS(), draw_ins=[], trunk_waits=[], toe_stops=[], hand_eased={}, rise_stops=[], drawn_stops=[], solves_again=[],
          press_stops=[], eased_arrivals=[])
   HumanoidMission._wire_draw(m)
   assert presses_stopped(m.press_stops) == {}
@@ -535,7 +535,7 @@ def test_a_stop_reaches_the_rows_both_flyers_write_and_only_where_there_was_one(
     return run
   b = NS(falls=0, head_kept=[], searches_opened=[], lean_walks=[], hung_s=0.0, middle_m=0.0, walls_paid=[], step_hooks=[], run=ran, close=lambda: None, pose=(0.0, 0.0, 0.0),
          true_pose=lambda: (0.0, 0.0, 0.0), mission=NS(last_find=None), trunk_waits=[],
-         toe_stops=[], places_carried={}, moves_carried={}, face_held={}, sway_m=0.0, hand_eased={}, rise_stops=[],
+         toe_stops=[], places_carried={}, moves_carried={}, face_held={}, sway_m=0.0, hand_eased={}, rise_stops=[], drawn_stops=[],
          solves_again=[], press_stops=m.press_stops,
          eased_arrivals=[], face_turns=[], half_turns={}, full_outs={}, homes_turned={},
          second_ways={}, lifts_kept=[], lifts_near=[], floor_share=None, low_kept=[])

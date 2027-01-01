@@ -142,6 +142,28 @@ A body it stopped stays bowed until its next posture is asked. Nothing in the
 log or in the rows of the served world says where it acted (only a flown job's
 row does, `risesStopped`). The geometry and the maps do not move.
 
+### A pull that draws the robot over ends held fast (`loop-cam-heldpull`) — opens when this PR is deployed
+
+**What the robots read** does not move: no prompt, hello, verdict or sentence
+changes. A pull this ends reads as one held fast always has, `pull.held` 1; but the
+next one, begun while the body is still coming back, may end so after 0.1 s. A
+program that gives up after so many pulls held fast gets there sooner.
+
+**The change** (`reach.DRAWN_ROOM_M`, `Reach._drawn_ended`; SimNotes, "A pull that
+draws the robot over"). A procedure pulls with its jaws shut on a thing that does
+not come: the cupboard's door with its latch still shut. Where the robot's own
+room to its toes reads under 6 cm for 0.1 s while the hand's force tips the body
+toward it, the pull now ends held fast, and the body comes back with its hand
+still shut. Pulled on, 6 of the 42 recorded tries at that door that came to a
+pull ended in a fall.
+
+**How it is read**: in the `fall` rows of `pull` with the hand closed, above all
+at the cupboard's door. It should end no pull that moves its thing: in the
+capability check's doors, drawers and lids those kept 8.5 cm at the least. Nothing
+in the log or in the rows of the served world says where it acted (only a flown
+job's row does, `drawnStops`); a pull held fast after a tenth of a second, right
+after another, is its mark. The geometry and the maps do not move.
+
 ### A hand goes home by the way that is clear as its body stands up beside it (`loop-1228-arm`) — opens when this PR is deployed
 
 **What the robots read** does not move: no prompt, hello, verdict or sentence

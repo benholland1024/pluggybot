@@ -255,7 +255,7 @@ def test_each_reaches_the_rows_both_flyers_write_and_only_where_there_was_one(mo
   from pluggybot.humanoid.body import HumanoidBody
   from pluggybot.humanoid.mission import HumanoidMission
   m = NS(reach=_rising("carry", IN), draw_ins=[], trunk_waits=[], toe_stops=[], hand_eased={}, press_stops=[],
-         eased_arrivals=[], rise_stops=[],
+         eased_arrivals=[], rise_stops=[], drawn_stops=[],
          solves_again=[], lifts_near=[])
   HumanoidMission._wire_draw(m)
   assert rises_stopped(m.rise_stops) == {}
