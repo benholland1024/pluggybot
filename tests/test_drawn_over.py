@@ -20,6 +20,10 @@ UNDER, OVER = rc.DRAWN_ROOM_M - 0.001, rc.DRAWN_ROOM_M + 0.001
 DRAWS = 30.0 * IN + 12.0 * UP
 
 
+# ...a tick after the pull begins: its mean of the force has a reading in it then.
+ENDED_S = RUN_S + DT
+
+
 def _pulled(way=IN, force=DRAWS, room: float = UNDER, verb: bool = True):
   """`test_toes._moved`'s pull with the jaws shut on something, what the arm reads
   it push with `force` and its body's room `room`."""
@@ -39,7 +43,7 @@ def _reach():
 
 def test_a_pull_that_draws_the_body_over_ends_held_fast():
   r = _pulled()
-  assert _ends(r) == pytest.approx(RUN_S)
+  assert _ends(r) == pytest.approx(ENDED_S)
   assert r.report["left"]["why"] == "held fast" and r.phase["left"] == "hold"
   assert np.allclose(r.goal["left"].pos, H)           # ...held where the hand is
   (told,), tip = r.drawn, H[2] * 30.0 + np.hypot(*H[:2]) * 12.0
@@ -48,7 +52,7 @@ def test_a_pull_that_draws_the_body_over_ends_held_fast():
   assert not r.told                                   # ...no stop of an empty hand's
   # ...and asked again while the body still leans, again
   assert r.pull("left", IN, 10.0, 0.2, verb=True)
-  assert _ends(r) == pytest.approx(RUN_S) and len(r.drawn) == 2
+  assert _ends(r) == pytest.approx(ENDED_S) and len(r.drawn) == 2
   r = _pulled(room=OVER)
   assert _ends(r) is None and not r.drawn
 
@@ -79,14 +83,25 @@ def test_the_draw_begins_the_time_and_the_room_alone_keeps_it():
   there: asked all along, the draw dropped out just as it was needed."""
   r = _pulled()
   assert _ends(r, RUN_S / 2) is None
-  r.force["left"] = np.zeros(3)
-  assert _ends(r) == pytest.approx(RUN_S / 2)
+  r.force["left"] = -2.0 * DRAWS                      # ...no draw left in its mean in 2 ticks
+  assert _ends(r) == pytest.approx(ENDED_S - RUN_S / 2)
   # ...and asked again once the body has come back over the line
   r = _pulled()
   assert _ends(r, RUN_S / 2) is None
   r.room, r.force["left"] = OVER, np.zeros(3)
-  assert _ends(r, DT) is None
+  assert _ends(r) is None
   r.room = UNDER
+  assert _ends(r) is None and not r.drawn
+
+
+def test_one_tick_of_a_draw_begins_nothing():
+  """A set-down's or a lift's reading spikes as it begins or meets something: a
+  time begun on one tick ended it in mid-air, which a program reads as set down."""
+  r = _pulled(way=-UP, force=5.0 * IN)
+  assert _ends(r, RUN_S) is None
+  r.force["left"] = DRAWS
+  assert _ends(r, DT) is None
+  r.force["left"] = 5.0 * IN
   assert _ends(r) is None and not r.drawn
 
 
@@ -101,14 +116,22 @@ def test_a_full_hand_that_draws_the_body_nowhere_goes_on(force):
   assert _ends(_pulled(way=UP, force=force)) is None
 
 
+@pytest.mark.parametrize("tip, ended", [(13.0, None), (24.0, ENDED_S)])
+def test_the_line_lies_between_a_full_hands_moves_and_the_falls(tip, ended):
+  """N m: what a full hand lowered, lifted and pushed far out read 11 at the most
+  over the tenth of a second; the recorded falls 24 and more."""
+  assert _ends(_pulled(force=tip / H[2] * IN)) == (ended and pytest.approx(ended))
+
+
 def test_only_a_procedures_pull_of_a_closed_hand_on_a_standing_body(_reach, monkeypatch):
   assert _ends(_pulled(verb=False)) is None           # ...the loop's own
   r = _pulled()
   r.standing = False                                  # ...the walker has the legs
   assert _ends(r) is None
-  r = _pulled()                                       # ...an empty hand's: its own rule
-  r.grippers["left"].held, r.pulls["left"]["pull"]["gripped"] = (lambda: False), False
-  assert _ends(r) is None and not r.drawn
+  for held in (False, True):                          # ...one begun with an empty hand, whose
+    r = _pulled()                                     # gripper may read held on its way
+    r.grippers["left"].held, r.pulls["left"]["pull"]["gripped"] = (lambda: held), False
+    assert _ends(r) is None and not r.drawn
   # ...a full hand's carry
   r = _reach
   _carried(r, monkeypatch)

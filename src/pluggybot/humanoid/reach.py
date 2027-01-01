@@ -242,13 +242,17 @@ RISE_ROOM_M = 0.08
 #: A PROCEDURE'S PULL OF A CLOSED HAND ENDS HELD FAST WHERE IT DRAWS THE BODY OVER
 #: ITS TOES INSTEAD OF MOVING WHAT IT HOLDS (SimNotes, "A pull that draws the robot
 #: over"): that same room under this, m, for `MEAN_S` running, begun where what the
-#: hand reads tips the body toward it past `DRAWN_TIP_NM` (`_tipping`), N m. ⚠ The
-#: ask bounds only the force along its way: asked at an angle to the one way a
-#: bolted door holds the hand, 20 N is 30-37 N toward the door. ⚠ Never the room
-#: alone: a full hand far out leans the body toward its toes by itself, and a lift
-#: or a set-down there must go on. ⚠ Once begun the room alone: a body going over
-#: its toes reads less and less on the hand that drew it there.
-DRAWN_ROOM_M, DRAWN_TIP_NM = 0.06, 10.0
+#: hand reads over `MEAN_S` tips the body toward it past `DRAWN_TIP_NM` (`_tipping`),
+#: N m. ⚠ The ask bounds only the force along its way: asked at an angle to the one
+#: way a bolted door holds the hand, 20 N is 30-37 N toward the door. ⚠ Never the
+#: room alone: a full hand far out leans the body toward its toes by itself, and a
+#: lift or a set-down there must go on; ⚠ nor one tick's reading: theirs spike to 20
+#: as the body turns or bows for them, 11 at the most over `MEAN_S`. At this room its
+#: weight holds the body back with 26 N m: a hand that draws it over from here reads
+#: more (26-32 in the recorded falls), and the line is the margin under that. ⚠ Once
+#: begun the room alone: a body going over its toes reads less and less on the hand
+#: that drew it there.
+DRAWN_ROOM_M, DRAWN_TIP_NM = 0.06, 20.0
 #: A hand that is out moves no faster than this when carried,
 #: m/s: at the reach's own 0.2 a lid's pull outran the posture, which
 #: comes a second or two behind its command, and the arm's solve missed
@@ -3131,10 +3135,11 @@ class Reach:
       if not self.grippers[s].held():
         out = not self._inward(s, st) and self.standing
         rise = self.standing and self._coming_up() and not st.get("backing")
-      elif st.get("pull") is not None:
-        # ...what it reads asked as the room runs short, the room alone from then
-        # on: a body going over reads less and less on the hand that drew it
-        drawn = self.standing and ("drawn" in st or self._tipping(s) > DRAWN_TIP_NM)
+      elif (st.get("pull") or {}).get("gripped"):
+        # ...begun closed on something: the mean it keeps (`_pulled`) asked as the
+        # room runs short, the room alone from then on
+        drawn = self.standing and ("drawn" in st or (
+          "fm" in st and self._tipping(s, st["fm"]) > DRAWN_TIP_NM))
       room = self._own_room(s) if out or rise or drawn else math.inf
       for key, asked, least in (("toes", out, TOES_ROOM_M), ("rising", rise, RISE_ROOM_M),
                                 ("drawn", drawn, DRAWN_ROOM_M)):
@@ -3205,18 +3210,19 @@ class Reach:
                          "inward": bool(st.get("inward")), "room": round(room, 4),
                          "at": [round(float(v), 3) for v in self.posture]})
 
-  def _tipping(self, side: str) -> float:
+  def _tipping(self, side: str, f: np.ndarray | None = None) -> float:
     """How hard what a hand's arm reads would tip the body toward the hand,
     N m (`OUT_TIP_NM`, #708): its pull toward the body at the hand's height,
     less its press down at the hand's reach -- off the force its arm reads it
-    push with (`force`) and where its senses put it, stance frame."""
+    push with (`force`; `f`, a mean of it) and where its senses put it, stance
+    frame."""
     at = self.sensed_grip[side]
     if at is None:
       return 0.0
     reach_m = math.hypot(float(at[0]), float(at[1]))
     if reach_m < 1e-6:
       return 0.0
-    f = self.force[side]
+    f = self.force[side] if f is None else f
     pull = -(float(f[0]) * float(at[0]) + float(f[1]) * float(at[1])) / reach_m
     return float(at[2]) * pull + reach_m * float(f[2])
 
