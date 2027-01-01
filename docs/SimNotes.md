@@ -608,6 +608,40 @@ process: a forked child inherits the model object, id and all, and builds
 its own renderer, as no GL context survives a fork (forked from a process
 holding one, the GTX's EGL took the parent down at its next close).
 
+## A tag camera draws only what stands in its picture (the loop of 12-28)
+
+**What is true now.** For a tag camera's picture MuJoCo is given only the geoms
+that reach into it (`TagDetector.unseen`, by the casts' own `Cull.outside`), and
+the picture's gray is made sixteen rows at a time (`tags.gray_of`). The picture
+and every decode are the same byte for byte
+(`tests/test_tag_picture_cost.py`).
+
+In the served pair's house 440 of 531 geoms stand outside a picture, and
+software drawing worked through each. The gray was made in doubles over the
+whole picture, 7 MB a colour, which the processor fetched from main memory each
+time; a few rows of it stay in its cache. A look of the LIDAR robot's navigation
+camera (1280 x 720, under osmesa; one core of an i5-9600KF, the box busy, 64
+looks at eight places):
+
+| processor time | the physics thread | every thread, Mesa's too |
+|---|---|---|
+| as it was | 43.7 ms | 73.1 ms |
+| as it is | 27.5 ms | 57.1 ms |
+
+**Why no pixel changes.** MuJoCo draws each geom by itself, in the world's order,
+the see-through ones by distance in a sort that keeps that order
+(`render_gl3.c`, `engine_sort.h` at 3.10.0), and shadows and reflections, by
+which something outside could reach into a picture, are off (the section on
+shadows above). One thing does read the whole list: the first reflective plane or
+box becomes the one mirror, drawn before the rest. So a reflective geom is never
+left out; no world of ours has one.
+
+**On the card.** The GTX's EGL gives the same bytes too: 128 house pictures of
+128, and 150 scenes of opaque shapes of 150. ⚠ With a see-through shape in the
+picture it does not repeat itself: one scene drawn twice, nothing left out, came
+out a count or two apart in a few pixels in 123 scenes of 300. Software drawing
+repeats every one.
+
 ## The physics thread was four-fifths bookkeeping (rooftop-media-2026 #296, the profile)
 
 With the shadows off the served pair still ran at 0.5×, so the thread was

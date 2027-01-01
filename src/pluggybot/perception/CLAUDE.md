@@ -171,7 +171,12 @@ tag watched (`watch.py`) too.
   generators' STATE.
 - **The tag cameras** (`tags.py`): ⚠ THE TAG CAMERA RENDERS WITHOUT SHADOWS:
   under osmesa a 1280×720 home frame cost 1113 ms with its sixteen
-  shadow-casting lights and 32 ms without (`tests/test_render_context.py`). ⚠ A
+  shadow-casting lights and 32 ms without (`tests/test_render_context.py`). ⚠ AND
+  ONLY WHAT REACHES INTO ITS PICTURE (`TagDetector.unseen`,
+  `tests/test_tag_picture_cost.py`; SimNotes, "A tag camera draws only what
+  stands in its picture"), the same bytes: so neither a shadow nor a reflection
+  may be drawn, which would fall in from outside, and a reflective geom is never
+  left out (MuJoCo makes the first it is given its one mirror). ⚠ A
   MODEL'S TAG CAMERAS DRAW THROUGH ONE RENDERER (#713; `tags._renderer_for`,
   `tests/test_shared_renderer.py`): a renderer each, ~210 MiB under osmesa, the
   pair held four; every picture is the same bit for bit through the one, in any
