@@ -385,26 +385,60 @@ def test_no_pixel_lies_past_a_side_of_its_picture(shapes):
   assert np.allclose(within.min(axis=1), 0.0)     # ...and the outermost ones in it
 
 
+#: How each shape is laid against a side of the picture, a direction in its
+#: own frame: along each of its axes, so that every half of its box is asked
+#: for -- a round shape's a radius, a capsule's its radius and half its length,
+#: a mesh's its compiled box's, off its middle -- and a box turned anyhow, its
+#: corner first, which reaches by all three at once.
+WAYS = ([(name, way) for name in (*SHAPES, "wedge") for way in np.eye(3)]
+        + [("wedge", np.array([0.0, 0.0, -1.0])), ("box", np.array([0.48, 0.60, 0.64]))])
+
+
+def _tip(model, name: str, way: np.ndarray) -> np.ndarray:
+  """The point of a shape that lies farthest along `way`, in its own frame."""
+  size, end = model.geom_size[model.geom(name).id], np.sign(way[2])
+  if name == "wedge":
+    points = np.array([(x, y, 0.0) for x in (-0.1, 0.1) for y in (-0.1, 0.1)]
+                      + [(0.0, y, WEDGE_M) for y in (-0.1, 0.1)])
+    along = points @ way
+    return points[along > along.max() - 1e-9].mean(axis=0)
+  return {"box": np.sign(way) * size, "sphere": size[0] * way, "ellipsoid": size * way,
+          "capsule": size[0] * way + [0.0, 0.0, size[1] * end],
+          "cylinder": np.array([*size[0] * way[:2], size[1] * end])}[name]
+
+
 def test_what_reaches_a_hair_into_the_picture_is_read(shapes):
+  """Every shape's very tip on an outermost pixel's ray, 1.2 m out: a
+  twentieth of a millimetre into the picture it is read, as far out of it it
+  is not, and 2 mm out it is left out. So a box whose half along any axis came
+  out 1.1 mm short would lose a pixel here (`SIDE_M` covers the first 1)."""
   model, data, cams = shapes
   eye, turn, sides = _eye(data, cams[1])
-  # a box's face, and a mesh's edge (whose box is off its middle)
-  for name, top in (("box", model.geom("box").size[2]), ("wedge", WEDGE_M)):
-    g, at = model.geom(name).id, model.jnt_qposadr[model.body(name).jntadr[0]]
+  hair = SIDE_M / 20
+  for name, way in WAYS:
+    g, at, tip = model.geom(name).id, model.jnt_qposadr[model.body(name).jntadr[0]], _tip(model, name, way)
+    across = np.cross(way, np.roll(way, 1))
+    across /= np.linalg.norm(across)
     for k, n in enumerate(sides):
-      ahead = -turn[:, 2] - (-turn[:, 2] @ n) * n   # the optical axis laid in this side
-      ahead /= np.linalg.norm(ahead)
+      rays = np.flatnonzero(np.abs(cams[1]._sides_cam[k] @ cams[1]._dirs_cam.T) < 1e-12)
+      ray = cams[1]._dirs_cam[rays[len(rays) // 2]] @ turn.T
+      ray /= np.linalg.norm(ray)
+      # ...`way` along the side's normal, which the ray is square to
+      laid = (np.column_stack((n, ray, np.cross(n, ray)))
+              @ np.column_stack((way, across, np.cross(way, across))).T)
       quat = np.empty(4)
-      mujoco.mju_mat2Quat(quat, np.column_stack((ahead, np.cross(n, ahead), n)).ravel())
-      # 1.2 m out, its top along the side, that far into the picture
-      for into, read, left_out in ((SIDE_M / 2, True, False), (-SIDE_M / 2, False, False), (-2 * SIDE_M, False, True)):
-        case = f"the {name}, side {k}, {into * 1e3} mm into the picture"
-        data.qpos[at:at + 7] = [*(eye + 1.2 * ahead + (into - top) * n), *quat]
+      mujoco.mju_mat2Quat(quat, laid.ravel())
+      for into in (hair, -hair, -2 * SIDE_M):
+        case = f"the {name} {way}, side {k}, {into * 1e3} mm into the picture"
+        data.qpos[at:at + 7] = [*(eye + 1.2 * ray + into * n - laid @ tip), *quat]
         mujoco.mj_kinematics(model, data)
-        assert (g in _left_outside(cams[1], data)) == left_out, case
-        assert _same(*[cam.frame(data, W0) for cam in cams]), case
-        for cam in cams:
-          assert (g in cam._geomid[cam._dist >= 0.0]) == read, case
+        assert (g in _left_outside(cams[1], data)) == (into < -SIDE_M), case
+        if into > 0.0:
+          assert _same(*[cam.frame(data, W0) for cam in cams]), case
+          assert all(g in cam._geomid[cam._dist >= 0.0] for cam in cams), case
+        elif into == -hair and k == 0:
+          assert _same(*[cam.frame(data, W0) for cam in cams]), case
+          assert g not in cams[0]._geomid[cams[0]._dist >= 0.0], case
     data.qpos[at:at + 3] = [0.0, 0.0, -9.0]
     mujoco.mj_kinematics(model, data)
 
