@@ -21,8 +21,10 @@ L_OCC = 0.85    # amount to add when a ray collides a cell
 #:   1,408,000   2.3       144             2.64           1.29x          82
 #:   1,876,800   2.6       177             3.79           1.30x         138
 #:
-#: What grows is each scan's update (its evidence is a grid-sized `bincount`
-#: added to every cell and clipped), each plan's inflation transform and
+#: What grows is each scan's update (the table's column is from before
+#: #755: its evidence was a grid-sized `bincount` added to every cell and
+#: clipped; now only the run of cells it touched, `add_evidence`, which
+#: grows with the grid's width), each plan's inflation transform and
 #: lattice weights (32 of a 3 m hop's 42 ms at 4x), the explore's frontier
 #: leg (A* in pure Python), the wire's image and the save; what does not is
 #: the scan matcher's field (a 15 m window) or the height map (4 m); since
@@ -92,6 +94,7 @@ class OccupancyGrid:
   def update(self, pose, angles, ranges, max_range, origin=(0.03, 0.03), free_from=None,
              graze_m=None):
     """Update the occupancy map. pose = (x, y, theta) at the AXLE midpoint.
+    Returns the flat cells its hits landed in.
 
     `origin` is where the sensor sits relative to that axle, in robot-frame
     (forward, left) metres. It defaults to the head camera's offset; the
@@ -120,7 +123,7 @@ class OccupancyGrid:
     angles = np.asarray(angles, dtype=float)
     ranges = np.asarray(ranges, dtype=float)
     if angles.size == 0:
-      return
+      return np.zeros(0, dtype=np.int64)
 
     a = theta + angles                         # ray directions in world frame
     cos_a, sin_a = np.cos(a), np.sin(a)
@@ -187,11 +190,9 @@ class OccupancyGrid:
       free_weights = np.full(free_cells.size, L_FREE)
     hit_cells = (hys * cols + hxs)[hin]
     weights = np.concatenate([free_weights, np.full(hit_cells.size, L_OCC)])
-    evidence = np.bincount(np.concatenate([free_cells, hit_cells]),
-                           weights=weights, minlength=rows * cols)
-    self.grid += evidence.reshape(rows, cols)
+    add_evidence(self.grid, np.concatenate([free_cells, hit_cells]), weights, -5.0, 5.0)
+    return hit_cells
 
-    np.clip(self.grid, -5.0, 5.0, out=self.grid)
 
 
   def to_image(self) -> np.ndarray:             # uint8: 0 wall / 255 free / 127 unknown
@@ -243,3 +244,29 @@ def _slant(a: np.ndarray, ex: np.ndarray, ey: np.ndarray, hit: np.ndarray,
   # beside it has no end to read a jump off (the far ray of a graze's)
   out[order] = np.where(f1 & f2, np.maximum(s1, s2), np.where(f1, s1, s2))
   return out
+
+
+def add_evidence(grid: np.ndarray, cells: np.ndarray, weights: np.ndarray, lo: float, hi: float) -> None:
+  """`grid` gains each flat cell's `weights` summed, then clipped to [`lo`, `hi`] -- over the run of
+  flat cells from the lowest named to the highest alone (#755): BIT FOR BIT the whole grid's
+  `bincount(minlength=)`, add and clip (an unnamed cell outside the run gains +0.0 and is in range
+  already; inside it, the same sums in the same order), at a frame's rows' cost, not the grid's --
+  on the served house's 856,800 cells three whole passes were ~4 ms a depth frame. ⚠ Not
+  `np.unique` (its sort cost a LIDAR scan's 36k samples more than the passes it saved on a 40k
+  grid) nor `np.add.at` (it adds each weight to the cell in turn: another rounding)."""
+  if not cells.size:
+    return
+  first, last = int(cells.min()), int(cells.max())
+  run = flat_view(grid)[first:last + 1]
+  run += np.bincount(cells - first, weights=weights, minlength=last + 1 - first)
+  np.clip(run, lo, hi, out=run)
+
+
+def flat_view(a: np.ndarray) -> np.ndarray:
+  """`a`'s cells as one flat VIEW to write through, or a sentence: `reshape` COPIES an array that
+  is not C-contiguous (a transposed or step-sliced grid), and a write through the copy is lost
+  without a word (#755)."""
+  if not a.flags.c_contiguous:
+    raise ValueError(f"a layer written through a flat view must be C-contiguous, and this one "
+                     f"(shape {a.shape}, strides {a.strides}) is not: its writes would be lost")
+  return a.reshape(-1)
