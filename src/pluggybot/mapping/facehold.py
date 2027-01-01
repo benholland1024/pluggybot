@@ -73,12 +73,18 @@ LEARN_M = 1.0
 #: ...after this many looks of one stand; and known, it speaks after as many.
 LOOKS = 3
 #: A wall is known again within this of where it was first read, m: so the most
-#: a pass ever pays, each way. ⚠ A counter's front and the wall behind it stand
-#: 0.6 m apart: a run off a wall known by more than this and by no more than
-#: twice this is neither that wall nor a new one, and its way is silent. So a
-#: place put wrong by up to 10 cm on purpose came right, and one 20-40 cm wrong
-#: was left; of one 45-75 cm wrong the OTHER of the two spoke in up to 9 of 19
-#: stands, and moved it by this at the most.
+#: a pass ever pays, each way. A run off a wall known by more than this and by no
+#: more than twice this is neither that wall nor a new one, and its way is
+#: silent: the storeroom counter's front and the wall behind it stand 0.6 m
+#: apart. There a place put wrong by up to 10 cm on purpose came right, and one
+#: 20-40 cm wrong was left; of one 45-75 cm wrong the OTHER of the two spoke in
+#: up to 9 of 19 stands, and moved it by this at the most. ⚠ The restaurant's
+#: pass counter stands 0.28 m before its wall: whichever is learnt first, the
+#: other silences that way while it is in view, and from 13 cm off, seen alone,
+#: is taken for it: the place is put 28 cm off, and stays there. ⚠ Not less than
+#: this all the same: in a recorded hour's minutes three times over payments of
+#: 12 cm came, each right within 0.2, and known again within 0.10 the place was
+#: lost for good at 8 of 10 starts, at none within this.
 KNOWN_M = 0.15
 #: ...and only beside the stretch of it seen before, or this near its end, m.
 ALONG_M = 0.30
@@ -235,8 +241,9 @@ class KnownWalls:
     #: and their looks, to `LOOKS`.
     self.fresh: list[list[float]] = []
     #: What each of the building's two ways has said since it was last paid:
-    #: the gap, m (where the walls stand now, less where they stood); the looks
-    #: that said it; whether it is to be heard; and the wall that said it last.
+    #: the gap, m (where the walls stand now, less where they stood), None from
+    #: a silence until a wall known is read; the looks that said it; whether it
+    #: is to be heard; and the wall that said it last.
     self.said: dict[int, list] = {}
     #: It fell, or hung by an arm: nobody has said since where it is, so until
     #: `clear` nothing is learnt, said or paid.
@@ -299,7 +306,7 @@ class KnownWalls:
           new.append(f)
       gaps = [h[0] for h in hits]
       if odd or (hits and max(gaps) - min(gaps) > AGREE_M):
-        said[2] = False                       # ...or two known, one of them moved: silent until the next pass
+        said[:3] = None, 0, False             # ...or two known, one of them moved: silent until the next pass
         continue
       # ...what this way owes: by the walls known in this look, or as they last had
       # it, said out loud or not (a wall behind a counter comes and goes)
@@ -316,6 +323,8 @@ class KnownWalls:
         for _, at, n, f in hits:
           w = self.walls[n]
           w[3], w[4] = min(w[3], at - f[3]), max(w[4], at + f[3])
+      if owed is None:
+        continue                              # ...and nothing new learnt, which it would keep as far off as the place is
       ox, oy = (ca * owed, sa * owed) if way == 0 else (-sa * owed, ca * owed)
       for f in new:
         # ...where the walls known would have it. ⚠ By this look: kept as the
@@ -340,13 +349,13 @@ class KnownWalls:
     m, (0, 0) for not at all: each way's gap, whole, where `LOOKS` looks have
     said it and nothing spoke against it. ⚠ What is not worth it stays said:
     dropped, a robot whose loop passes faster than three looks would never be
-    paid. A way silenced begins afresh."""
+    paid. A way silenced begins afresh, unpaid: what it owes, it still does."""
     d, self.paid = [0.0, 0.0], []
     for way, (gap, looks, sound, wall) in list(self.said.items()):
-      if sound and (looks < LOOKS or abs(gap) < PAID_M):
-        continue
-      del self.said[way]
-      if sound and not self.fell:
+      if not sound:
+        self.said[way] = [gap, 0, True, -1]
+      elif looks >= LOOKS and abs(gap) >= PAID_M and not self.fell:
+        del self.said[way]
         d[way] = -gap
         self.paid.append((wall, -gap))
     return math.cos(axis) * d[0] - math.sin(axis) * d[1], math.sin(axis) * d[0] + math.cos(axis) * d[1]

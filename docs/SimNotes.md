@@ -19269,24 +19269,37 @@ job ends; how far the robot stood from where it believed it did, at each:
 ⚠ The walls are no cure alone. With the same minutes three times over, begun at
 ten different places, they lost the place for good at three: between two stands
 the corner's count went off by more than the 15 cm a wall is known again within.
-With the middle between the soles they held it at all ten.
+With the middle between the soles they held it at all ten. ⚠ The 15 cm are needed
+then too: at six of the ten a payment of 12 cm came, each right within 0.2, and
+with a wall known again within 10 cm the place was lost for good at eight.
 
-**Two faults it had first.** A wall was kept by its distance from the world's
+**Three faults it had first.** A wall was kept by its distance from the world's
 origin; the axes go on being learnt, and a tenth of a degree of them is 5 cm at
 the storeroom, 27 m out. A point of it is kept instead. And a wall met while the
 belief was already off was kept where the belief had it: beside one known from
 before, the two disagreed from then on, and that way was silent for good. It is
-kept less what its way owes, by the look that saw a known one last.
+kept less what its way owes, by the look that saw a known one last. And a way once
+silenced owes nobody knows what, which was taken for nothing: a new wall seen
+there next was kept as far off as the place was. Such a way learns nothing new
+until a known wall of it has been read again, in the next room neither. (Tried in
+5.6 million orders of looks: none keeps a new wall wrong where a known one had been
+in view since the place last slid.)
 
 **What it does not do.** It puts the place back to where it was when the wall was
 learnt, not to the truth: the 7 to 12 cm of a 50 m walk in stay for the hour. Put
-wrong on purpose, the place came right up to 10 cm, and was left alone at 20 to
-40; at 45 to 75 the counter's front and the wall behind it, 0.6 m apart, were
-taken one for the other in up to 9 of 19 stands, which moved it by 15 cm at the
-most. A wall learnt before a known one of its way is in sight is kept as far off
-as the belief is (one of seven, by 2.5 cm). A point a mind copies from one
-program's report into its next is off by what was paid in between. After a fall,
-or a hang of 0.30 m, nothing is said until a station has put the place right.
+wrong on purpose at the storeroom's counter, the place came right up to 10 cm, and
+was left alone at 20 to 40; at 45 to 75 the counter's front and the wall behind it,
+0.6 m apart, were taken one for the other in up to 9 of 19 stands, which moved it by
+15 cm at the most. ⚠ The restaurant's pass counter stands 28 cm before its wall.
+Whichever of the two is learnt first, the other is never learnt and silences that
+way while it is in view; and with the place 13 cm or more off towards it, seen
+alone it is taken for the first: one payment then puts the place 28 cm off, and
+there it stays (the class's own arithmetic, not flown). A wall learnt before a known
+one of its way is in sight is kept as far off as the belief is (one of seven, by 2.5
+cm). A point a mind copies from one program's report into its next is off by what
+was paid in between, 15 cm each way at the most; a station's fix does the same to
+it, and by all the place was off. After a fall, or a hang of 0.30 m, nothing is said
+until a station has put the place right.
 
 **What is true now:** under "cameras" a robot remembers up to 40 walls, pays what
 they say at its day loop's pass alone, and forgets them wherever its place is put

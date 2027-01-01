@@ -341,9 +341,13 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   by then stayed in the belief, 43 cm in an hour's work at one counter. Learnt
   from three looks of one stand at a run of 1.0 m or more (⚠ the stock cart
   moves, and has a side of 0.80 m); known again within 15 cm (`KNOWN_M`), the
-  most ever paid each way. ⚠ From there to twice that its way is silent: a
-  counter's front and the wall behind it stand 0.6 m apart. ⚠ Silent too, until
-  the next pass, where two known of one way disagree by over 3 cm.
+  most ever paid each way (⚠ not less: within 10 a repeated hour lost the place
+  for good at 8 of 10 starts). ⚠ From there to twice that its way is silent: the
+  storeroom counter's front and the wall behind it stand 0.6 m apart -- but the
+  restaurant's pass counter and its wall 0.28, and from 13 cm off the one is taken
+  for the other. ⚠ Silent too, until the next pass, where two known of one way
+  disagree by over 3 cm. ⚠ What a silenced way owes nobody knows: it learns
+  nothing new until a wall known of it is read again, the pass between or not.
 - ⚠ **IT MOVES NOTHING AS IT READS: the day loop's own pass pays what is owed,
   whole** (`Body.settle_place`, beside `_task_step` in
   `HubLifecycle._day_routine`, ⚠ never in it: every physics step runs that too).

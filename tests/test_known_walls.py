@@ -189,6 +189,18 @@ def test_a_run_that_could_be_either_of_two_walls_says_nothing(first, second):
   assert k.pay(0.0) == (0.0, 0.0)
 
 
+def test_a_way_silenced_is_heard_again_three_looks_after_the_pass():
+  """...and by nothing it read in its silence, the known wall alone or not."""
+  k, at = _known(_run(1.6)), (0.06, 0.0, 0.0)
+  _looks(k, _run(1.6), _run(1.32), at=at, n=1)
+  _looks(k, _run(1.6), at=at)
+  assert k.pay(0.0) == k.pay(0.0) == (0.0, 0.0)
+  _looks(k, _run(1.6), at=at, n=2)
+  assert k.pay(0.0) == (0.0, 0.0)
+  _looks(k, _run(1.6), at=at, n=1)
+  assert k.pay(0.0) == (pytest.approx(-0.06), 0.0)
+
+
 def test_a_run_is_a_known_walls_only_beside_the_stretch_of_it_seen():
   """Another wall further along, 5 cm out of line with the first: no word of it."""
   k = _known(_run(1.0))
@@ -220,24 +232,42 @@ def test_beside_a_wall_it_does_not_know_a_known_one_waits_till_it_is():
   assert k.pay(0.0) == (pytest.approx(-0.06), 0.0)
 
 
-@pytest.mark.parametrize("looks", ["BBBBBB", "BBNNNN", "KKBNNNN", "NNBBNN", "NNBNBNN", "2KKK7BBNNN", "KKKNNNN"])
+@pytest.mark.parametrize("looks", ["BBBBBB", "BBNNNN", "KKBNNNN", "NNBBNN", "NNBNBNN", "2KKK7BBNNN", "KKKNNNN",
+                                   "ONNNKNNN", "OPNNNKNNN", "OKPNNN", "OKNNN", "KKKONNNBNN"])
 def test_the_new_one_is_kept_right_whichever_of_the_two_a_look_sees(looks):
-  """K the known wall alone, N the new one alone, B both, a digit: the belief is
-  that many cm off from there on (6 to begin with). The wall behind a counter
-  drops under 0.8 m of a turning body's view, and is gone for looks on end.
-  ⚠ Not of the new one learnt before the known one is seen at all: nothing says
-  then what that way owes."""
+  """K the known wall alone, N the new one alone, B both, O the known one and a
+  face 28 cm before it, which silences their way; P the loop's pass; a digit: the
+  belief is that many cm off from there on (6 to begin with). The wall behind a
+  counter drops under 0.8 m of a turning body's view, and is gone for looks on
+  end. ⚠ A way silenced learns nothing new until a wall known has said again what
+  it owes, the pass between them or not, nor a restart. ⚠ Not of the new one
+  learnt before the known one is seen at all: nothing says then what that way
+  owes."""
   k, off = _known(_run(1.6)), 0.06
   for q in looks:
+    k.restore_kept(json.loads(json.dumps(k.kept_state())))
     if q.isdigit():
       off = int(q) / 100.0
+    elif q == "P":
+      assert k.pay(0.0) == (0.0, 0.0)
     else:
-      k.see([_run(1.6)] * (q in "KB") + [_run(1.0)] * (q in "NB"), (off, 0.0, 0.0), 0.0)
+      k.see([_run(1.6)] * (q in "KBO") + [_run(1.0)] * (q in "NB") + [_run(1.32)] * (q == "O"), (off, 0.0, 0.0), 0.0)
   k.pay(0.0)
   k.stand()
   assert _points(k) == [(0, 1.6, 0.0), (0, 1.0, 0.0)]
   _looks(k, _run(1.0))
   assert k.pay(0.0) == (0.0, 0.0), "a belief that is right is not moved by it"
+
+
+def test_two_that_disagree_teach_nothing_new_until_one_of_them_is_read_alone():
+  """One of the two was moved by 5 cm: what their way owes nobody knows."""
+  k, at = _known(_run(1.6), _run(1.0)), (0.06, 0.0, 0.0)
+  _looks(k, _run(1.6), _run(1.05), at=at, n=1)
+  _looks(k, _run(2.2), at=at)
+  assert k.pay(0.0) == (0.0, 0.0) and len(k.walls) == 2
+  _looks(k, _run(1.6), at=at, n=1)
+  _looks(k, _run(2.2), at=at)
+  assert _points(k)[2:] == [(0, 2.2, 0.0)]
 
 
 def test_a_wall_met_after_another_has_spoken_is_kept_less_what_that_said():
