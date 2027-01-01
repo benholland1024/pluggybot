@@ -8,6 +8,10 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
 
 ## The occupancy grid's update (`OccupancyGrid.update`; #581)
 
+- ⚠ A scan's evidence is added and clipped over the run of cells it touched,
+  bit for bit as over the whole grid (#755; `add_evidence`,
+  `tests/test_grid_update_cost.py`): so nothing else may leave a cell outside
+  ±5 or at -0.0, which no later scan elsewhere puts right.
 - ⚠ NEARER THAN WHERE ITS STEEPEST RAY COMES DOWN THROUGH THE BAND'S FLOOR
   (`Scan.free_from`, about 1 m) A BEARING CLEARS NO WALL
   (`OccupancyGrid.update`): its rays pass over what is lower, and cleared a low
