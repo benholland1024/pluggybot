@@ -7,6 +7,7 @@ import math
 import numpy as np
 
 from pluggybot.mapping import placing
+from pluggybot.mapping.frontier import OCC_THRESH
 from pluggybot.mapping.occupancy_grid import OccupancyGrid
 
 
@@ -215,8 +216,11 @@ def test_a_tight_peak_on_too_little_wall_fixes_nothing():
 import mujoco  # noqa: E402
 import pytest  # noqa: E402
 
-from pluggybot.body import body_for  # noqa: E402
+from pluggybot.body import KeepClear, body_for  # noqa: E402
 from pluggybot.humanoid import model as hm  # noqa: E402
+from pluggybot.navigator import STAGNATION_S, Navigator  # noqa: E402
+
+from test_failure_words import _Drive, _drive  # noqa: E402 -- tests/ is on sys.path
 
 
 @pytest.fixture(scope="module")
@@ -930,3 +934,187 @@ def test_the_lean_is_read_in_the_robots_own_frame_off_its_imu():
   assert math.isclose(lean((math.cos(h), 0.0, math.sin(h), 0.0)), 0.0, abs_tol=1e-9)  # forward
   assert math.isclose(lean((math.cos(h), math.sin(h), 0.0, 0.0)), -90.0)            # its right
   assert lean((1.0, 0.0, 0.0, 0.0), tilt=0.0) is None
+
+
+# ---- a walk that gets nowhere ends the search --------------------------------------
+# A wall the map has not is on no plan while the window is open, so a walk the front stop halted at one
+# was led into it again: 7 halts in 10 s and the walk given up, and 25 in 36 s where the way to its goal bent.
+
+
+class _Halted(_Drive):
+  """The drive's own loop under "cameras", its search open, on a stand-in whose legs do what they are
+  asked along x: its `route`, and a wall `wall` m on, which its front stop halts it at (or, not `stops`,
+  it stands against) and only a plan made once the search is over leads round, if any does (`round_it`)."""
+  making_way, _plan_memo = None, "held"
+  _backoff_routine = Navigator._backoff_routine
+  _round_unseen = lambda self, *_: None  # noqa: E731
+
+  def __init__(self, route, wall=1.0, stops=True, round_it=True, sensors="cameras", **kw):
+    super().__init__(self._planned, **kw)
+    self.sensors = sensors
+    self.route, self.wall, self.stops, self.round_it = route, wall, stops, round_it
+    self.placing, self.ended, self.plans = object(), [], []
+
+  def _planned(self, _):
+    self.plans.append((self.data.time, self._plan_memo))
+    self._plan_memo = "held"
+    return list(self.route)
+
+  def _nav_routine(self, v, w):
+    self.data.time += 0.1
+    self.pose = (min(self.pose[0] + 0.1 * v, self.wall), 0.0, 0.0)
+    if self.stops and self.pose[0] == self.wall and self.data.time >= self.backoff_until:
+      self.backoff_until = self.data.time + 0.8
+    yield v, w
+
+  def _end_search(self):
+    self.placing = None
+    self.ended.append(self.data.time)
+    self.wall = math.inf if self.round_it else self.wall
+    return True
+
+
+STRAIGHT, BENT = [(6.0, 0.0)], [(6.0, 0.0), (6.0, 3.0), (0.0, 3.0)]
+
+
+@pytest.mark.parametrize("route", [STRAIGHT, BENT], ids=["straight on", "round a bend"])
+def test_a_walk_halted_at_a_wall_its_map_has_not_ends_the_search_and_goes_on(route):
+  """`STAGNATION_S` after the last half metre gained, and planned again. ⚠ Round a bend too: a halt drops the
+  plan, and the straight line read for it was metres gained at every halt."""
+  walk = _Halted(route)
+  _drive(walk, route[-1], timeout=20.0)
+  assert len(walk.ended) == 1 and 2.5 - 1.3 < walk.ended[0] - STAGNATION_S < 2.5 + 0.2, "it met the wall at 2.5 s"
+  t, held = next(p for p in walk.plans if p[0] >= walk.ended[0])
+  assert t - walk.ended[0] < 1.0 and held is None, "not the plan it held"
+  assert walk.pose[0] > 3.0 and walk.last_drive["why"] == "timeout"
+
+
+@pytest.mark.parametrize("searching", [True, False], ids=["its search open", "none open"])
+def test_a_creep_along_the_wall_is_no_metre_gained(searching):
+  """Each halt 4 cm further on: a clock every centimetre restarts ran out 20 s late, or never. With no search
+  open it is read as it always was."""
+  walk = _Halted(STRAIGHT)
+  walk.placing, on = walk.placing if searching else None, walk._nav_routine
+
+  def creeps(v, w):
+    halted = walk.backoff_until
+    yield from on(v, w)
+    walk.wall += 0.04 if walk.backoff_until > halted else 0.0
+  walk._nav_routine = creeps
+  _drive(walk, STRAIGHT[-1], timeout=20.0)
+  assert walk.last_drive["why"] == "timeout" and bool(walk.ended) == searching
+  assert not searching or walk.ended[0] < 2.5 + STAGNATION_S + 2.0, "12 cm of creep, and never half a metre"
+
+
+def test_the_clock_runs_afresh_once_the_search_is_over_and_the_next_stall_ends_the_walk():
+  """Its last gain made at the wall itself: backed off as the clock runs out, it is no nearer than it was."""
+  walk = _Halted(STRAIGHT, wall=1.05, round_it=False)
+  _drive(walk, STRAIGHT[-1])
+  assert len(walk.ended) == 1 and walk.last_drive["why"] == "stalled"
+  assert walk.data.time - walk.ended[0] == pytest.approx(STAGNATION_S, abs=1.0)
+
+
+@pytest.mark.parametrize("goal, at, kw, why", [
+  ((6.0, 0.0), None, {"others": [lambda: KeepClear(1.8, 0.0)]}, "peer"),
+  ((6.0, 0.0), None, {"others": [lambda: KeepClear(6.0, 0.0, down=True)]}, "peer"),
+  ((6.0, 0.0), (1.2, 0.0), {}, "no_route"),
+  ((1.1, 0.0), None, {"stops": False}, ""),
+  ((6.0, 0.0), None, {"sensors": "lidar"}, "stalled")],
+  ids=["another robot by it", "one lying on its goal", "at its stand-in", "close enough", "a LIDAR's robot"])
+def test_a_walk_that_ends_for_another_reason_leaves_its_search_open(goal, at, kw, why):
+  """A wait for another robot, whose clock stands, every end but "stalled", and a robot that has no search."""
+  walk = _Halted([goal], **kw)
+  if at:
+    walk._plan = lambda me: setattr(me, "_stand_in", at) or [at]
+  _drive(walk, goal, timeout=30.0)
+  assert walk.last_drive["why"] == why and not walk.ended and walk.placing is not None
+
+
+def test_a_hold_for_another_robot_is_no_halt_at_a_wall():
+  """Halted for 7 s and then held for a robot that walks by: a walk's clock begins afresh at a hold, as ever."""
+  walk = _Halted(BENT)
+  walk.peer_sighting = lambda: 0.8 if 9.5 < walk.data.time < 14.0 else None
+  _drive(walk, BENT[-1], timeout=30.0)
+  assert walk.last_drive["why"] == "timeout" and walk.ended[0] > 14.0 + STAGNATION_S - 1.0
+
+
+@pytest.mark.parametrize("name, value, ends", [
+  ("making_way", None, True), ("making_way", "r2_", False), ("_hangs", lambda: True, False), ("placing", None, False)],
+  ids=["a walk", "steps aside", "hangs by an arm", "none open"])
+def test_a_walks_stall_ends_the_search_and_leaves_what_it_saw_to_the_plan(mi, monkeypatch, name, value, ends):
+  """⚠ Not put back as the fall left it, as every other close is: over floor seen often the fence 0.5 m ahead
+  takes 8 frames to be a thing again, and flown the robot walked on against it, no plan and no stop holding it."""
+  from pluggybot.humanoid.mission import LOW_OCC
+  x, y, th = mi.pose
+  c, s = math.cos(th), math.sin(th)
+  fence = [((x + 0.6 * c + s, y + 0.6 * s - c), (x + 0.6 * c - s, y + 0.6 * s + c))]
+  monkeypatch.setattr(mi, "low", np.full_like(mi.low, -4.0))
+  mi.placing = placing.Window(mi.grid, (x, y), placing.WIDE_HALF_M, mi.walked_m)
+  mi._placing_low = mi.low.copy()
+  monkeypatch.setattr(mi, "hung_by", np.array([0.1, 0.0]))
+  for _ in range(8):
+    mi._fold_low(_frame_of(fence, mi.pose, floor=False))
+  held = mi.low > LOW_OCC
+  assert held.sum() > 20 and not (mi._planning_grid() > OCC_THRESH).any(), "the premise: seen, and on no plan"
+  monkeypatch.setattr(mi, name, value)
+  was = mi.placing
+  assert mi._end_search() == ends
+  assert mi.placing is (None if ends else was)
+  if ends:
+    assert mi.placing_log[-1]["why"] == "stalled" and mi.hung_by[0] == 0.1, "its place is not put right"
+    assert np.array_equal(mi._planning_grid() > OCC_THRESH, held) and mi._placing_low is None
+    assert not mi._end_search(), "once a search"
+
+
+def test_halted_at_a_fence_its_map_has_not_a_robot_up_from_a_fall_goes_round_it(mi, monkeypatch):
+  """Its own loop, planner, layer and front stop, with no physics: its legs do what they are asked, and its
+  camera sees the fence 0.35 to 3 m ahead (nearer, it looks over it) and the floor beyond."""
+  from pluggybot.perception.depth import DepthFrame
+  x, y, th = mi.pose
+  c, s = math.cos(th), math.sin(th)
+  at = lambda ahead, left: (x + ahead * c - left * s, y + ahead * s + left * c)  # noqa: E731
+  fence = (at(1.3, -1.0), at(1.3, 0.7))
+  for name, value in (("low", np.full_like(mi.low, -4.0)), ("wall_walk", np.full_like(mi.wall_walk, -np.inf)),
+                      ("legs", "walk"), ("maps", lambda: True), ("_walls_turn", lambda pts: None),
+                      ("_placing_look", lambda *a, **kw: False), ("_place_step", lambda: None),
+                      ("_camera_over", lambda t: None), ("backoff_until", 0.0), ("_walk_from", None),
+                      ("_walk_pose", None), ("_frame_level", True), ("_plan_memo", None)):
+    monkeypatch.setattr(mi, name, value)
+  for memory in (mi.knee, mi.swing, mi.seen_floor):
+    monkeypatch.setattr(memory, "fold", lambda *a, **kw: None)
+  mi.grid.grid[...] = -5.0                                     # ...all of it floor, as far as its map knows
+  mi.placing = placing.Window(mi.grid, (x, y), placing.WIDE_HALF_M, mi.walked_m)
+  mi._placing_low = mi.low.copy()
+  near = []
+
+  def sees():
+    pts = _frame_of([fence], mi.pose)
+    r = np.hypot(pts[:, 0], pts[:, 1])
+    pts = pts[(pts[:, 0] > 0.35) & (r < 3.0) & (np.abs(np.arctan2(pts[:, 1], pts[:, 0])) < 0.75)]
+    return DepthFrame(z=np.zeros((1, 1)), points=pts, self_fraction=0.0, peers=np.zeros((0, 3)),
+                      peer_geoms=np.zeros(0, dtype=np.int32))
+
+  def booked(command):
+    v, _, w = command
+    px, py, h = mi.pose
+    mi.odo.x, mi.odo.y = px + 0.1 * v * math.cos(h), py + 0.1 * v * math.sin(h)
+    mi.odo.offset += 0.1 * w
+    mi.data.time += 0.1
+    near.append(float(_off_walls(np.array([mi.pose[:2]]), [fence])[0]))
+    if len(near) % 2 == 0:                                     # ...its camera's 5 a second
+      frame = sees()
+      monkeypatch.setattr(mi, "latest_depth", lambda: frame)
+      monkeypatch.setattr(mi, "_frame_t", float(mi.data.time))
+      mi._look_step()
+    return
+    yield
+  monkeypatch.setattr(mi, "_booked_routine", booked)
+  t0 = float(mi.data.time)
+  try:
+    drive = mi.drive_to_routine(*at(3.0, 0.0), timeout=40.0)
+    for _ in drive:
+      pass
+  finally:
+    took, mi.data.time = float(mi.data.time) - t0, t0
+  assert mi.last_drive["why"] == "" and [e["why"] for e in mi.placing_log if e["kind"] == "close"] == ["stalled"], took
+  assert min(near) > 0.25, "never up against it"

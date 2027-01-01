@@ -886,6 +886,10 @@ class Navigator:
   #: another robot's disc alone cuts lets that step end before it plans round
   #: anybody (`drive_to_routine`).
   making_way: str | None = None
+  #: With no LIDAR, its search for its place after a fall while one is open
+  #: (`HumanoidMission._open_placing`), which a walk that gets nowhere ends
+  #: (`_end_search`), or None.
+  placing = None
   #: WHAT THE SECOND PLAN DID, for a flight's row (`Body.second_ways`, #837):
   #: [sim s, act] each time what a drive's plans go by turns to "second" (that
   #: plan taken) or "asked" (`_ask_first`), the first `SECOND_WAYS_KEPT`, and
@@ -1300,7 +1304,8 @@ class Navigator:
     known space only, targeting the reachable cell nearest the goal until
     the goal itself becomes reachable -- or, `OPTIMISTIC`, through the
     unknown as well. Gives up on stagnation (no progress toward the goal
-    for `STAGNATION_S`). Why it gave up is `last_drive`.
+    for `STAGNATION_S`), but for a search for its place open then, which it
+    ends and goes on (`_end_search`). Why it gave up is `last_drive`.
 
     `timeout` is the walk's patience. `stop`, a callable, is asked every
     `STOP_EVERY_S` (issue #381): True ends the drive where it stands, as
@@ -1352,12 +1357,20 @@ class Navigator:
           return self._drove(wx, wy, t0, DRIVE_STOPPED)
         next_stop = self.data.time + STOP_EVERY_S
       left = self._left(dist, waypoints, wx, wy)
+      searching = self.sensors != "lidar" and self.placing is not None
+      if searching and not waypoints and not holding:
+        # ⚠ A WALL HALTED IT (`_end_search`), and the halt dropped its plan: the
+        # straight line is no metre gained. Read as one, where the way bends,
+        # the clock began afresh at every halt, for 22 and 36 s at one wall...
+        left = best_dist
       if self.PROGRESS_MAP_GROWTH and self.data.time >= next_look:
         next_look = self.data.time + MAP_LOOK_S
         now_known = self._known_cells()
         if now_known >= known + MAP_GROWTH_CELLS:
           known, last_improve = now_known, self.data.time
-      if left < best_dist - 0.02:
+      # ⚠ ...nor is its creep along that wall a gain, 2-10 cm a halt: in a search
+      # one is the half metre that makes a way a new one
+      if left < best_dist - (self.NEW_ROUTE_M if searching else 0.02):
         best_dist, last_improve = left, self.data.time
         waiting = False
       elif self.data.time - last_improve > STAGNATION_S:
@@ -1380,10 +1393,14 @@ class Navigator:
         # ⚠ A BODY ON THE GOAL IS THE OTHER ROBOT'S, standing or LYING:
         # one lying down is never waited for (#365), and its disc turns
         # the goal into a stand-in that read as "no route" (#350 review)
-        return self._drove(wx, wy, t0, (
-          "" if dist < CLOSE_ENOUGH_M
-          else "peer" if holding or self.peer_on_the_goal(wx, wy) is not None
-          else "no_route" if self._at_stand_in() else "stalled"))
+        why = ("" if dist < CLOSE_ENOUGH_M
+               else "peer" if holding or self.peer_on_the_goal(wx, wy) is not None
+               else "no_route" if self._at_stand_in() else "stalled")
+        if why == "stalled" and searching and self._end_search():
+          # ...or go on: planned again over what it has seen, its clock afresh
+          last_improve, waypoints, self._plan_memo = self.data.time, [], None
+          continue
+        return self._drove(wx, wy, t0, why)
       peer_m = self.peer_sighting()
       if peer_m is not None and peer_m < dist + self.PEER_CLEARANCE_M:
         # ⚠ A ROBOT IS HELD FOR, NOT BACKED AWAY FROM (issue #328), and the
@@ -1533,6 +1550,12 @@ class Navigator:
     return self._drove(wx, wy, t0, (
       "peer" if waiting or holding or self.peer_on_the_goal(wx, wy) is not None
       else "timeout"))
+
+  def _end_search(self) -> bool:
+    """Whether a walk that got nowhere for `STAGNATION_S` has just ended its
+    search for its place, and goes on (`drive_to_routine`): none to end here
+    (`HumanoidMission._end_search`)."""
+    return False
 
   def _backoff_routine(self) -> Routine:
     """One step of the reflex's retreat, after the front stop

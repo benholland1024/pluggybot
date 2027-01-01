@@ -349,13 +349,23 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   too (`_fold_low`; with none open it is kept 15 cm off them): no frame stamps
   one then, so past `FRESH_M` of walk the one in full view is old, and in
   neither: no stop fired before it. ⚠ What the layer learnt in the window goes
-  at the close, whatever closed it, and at a fit that moves the belief (left
-  where the belief was, a wall stood a second time beside the way, where
-  nothing clears it); the next frames lay again only what is in view. ⚠ So an
-  obstacle first laid in the window stops the walk and the plan comes back
-  through it, until the window closes (after 4 m of walk at the least, 10 at
-  the most) or the walk's own `STAGNATION_S` (10 s, no map growth while the
-  fold is held) ends it.
+  at the close, whatever closed it but a walk's stall (below), and at a fit that
+  moves the belief (left where the belief was, a wall stood a second time beside
+  the way, where nothing clears it); the next frames lay again only what is in
+  view.
+- ⚠ **A walk that gets nowhere ends the window, and goes on** (C148;
+  `HumanoidMission._end_search`, `Navigator.drive_to_routine`): an obstacle
+  first laid in the window stops the walk, and the plan, which has it not, comes
+  back through it. `STAGNATION_S` (10 s) without `NEW_ROUTE_M` (0.5 m) gained
+  closes the window (`stalled`) and plans again, the clock afresh: once a window,
+  the next stall is the walk's end. ⚠ A halt gains nothing there: it drops the
+  plan, and the straight line read for it, or a creep along the wall, began the
+  clock afresh at each (22 and 36 s at one wall). ⚠ This close alone leaves the
+  layer as the window laid it, at the belief as it stands: put back, a fence
+  0.5 m ahead was in neither plan nor front stop (floor seen often takes 8 frames
+  to be a thing again), and the robot walked on against it. ⚠ Never as it hangs
+  by an arm or steps aside, for another robot's wait, hold or body on the goal,
+  nor at its stand-in.
 - ⚠ **A window's wall point stands above the frame's OWN floor, never above
   the IMU's level** (`placing.above_floor`, in `_placing_step` alone): a
   get-up leaves the attitude 1.5-3 deg off, the floor 2-4 m out then reads in
@@ -419,7 +429,7 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   reaches (2.0 m off, 28 tries of 28 stayed wrong); a step's own measure (`_by_legs`)
   counts on. ⚠ An arm held with the trunk upright is any other walk. Whatever
   puts its place right or searches it afresh forgets the sum
-  (`_close_placing`); the bound does not. Every row has how long it hung, s
+  (`_close_placing`); the bound and a walk's stall do not. Every row has how long it hung, s
   (`hungS`, `Body.hung_s`: nothing else marks it while its walk goes on). Never
   the LIDAR's robot.
 - ⚠ The window and the fall it read ride a restart (`placing`,

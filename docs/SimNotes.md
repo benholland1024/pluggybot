@@ -19188,9 +19188,9 @@ lays them) were `sparse` or `unconstrained` 79 times of 81: under its
 as a get-up stands under "cameras", a placing window opens. While it is
 open no frame is laid into the map. The planner's layer, which the front
 stop reads, is laid as before, but the planner plans over it as the fall
-left it, and it is put back so when the window closes, whatever closed it
-(what it learnt in the window goes; the next frames lay again only what is
-in view): left as laid, on one fall it held a line 0.30 m off the
+left it, and it is put back so when the window closes, whatever closed it but
+a walk's stall (below; what it learnt in the window goes; the next frames lay
+again only what is in view): left as laid, on one fall it held a line 0.30 m off the
 study's wall, laid at the belief the get-up moved, and the line and the
 wall laid after the fit walled the robot in, its nearest start 0.70 m
 off, past the 0.5 m halo escape, so every walk and the charge gave up
@@ -19257,6 +19257,17 @@ While the window is open the standing robot's place and heading are held as ever
 as long as one stood open. ⚠ What it costs: after every fall the map takes nothing in
 until 4 m have been walked, where two ways fixed at the first look had closed the
 window within seconds.
+
+**A walk that gets nowhere ends it (lane C, C148).** A wall the map has not is on no
+plan while the window is open: the front stop halts the walk at it and the next plan
+leads into it again, in three flown falls of 17 traced so for 10 s (given up), 22 and
+36 s. The walk's own 10 s without half a metre gained now end the search, a halt being
+no gain (it drops the plan, and the straight line read for it was up to 24 m shorter
+than the way), and it plans again round what it saw. That close alone keeps the
+window's layer: put back, a fence 0.5 m ahead was in neither plan nor front stop, and
+the robot walked on against it. Flown again, the three turned at 12, 22 and 16 s and
+walked 19 to 22 m in their minute instead of 3 to 17, one of them no nearer its goal;
+their place was no better for it.
 
 **A quarter of its points on walls, at every fit (lane C, C148).** Fifty points on
 walls were asked for and no share: a window that has walked holds 500 to 1,500, so one
