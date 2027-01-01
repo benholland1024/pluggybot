@@ -19123,6 +19123,57 @@ taken back
 (`faceHeld`'s `turns`, `deg`, `mostDeg`, `corrected`). Under the LIDAR nothing
 of it runs.
 
+## Standing on both soles, the middle between them (issue #837, lane D, D53 and D54)
+
+With no LIDAR the believed place is the legs' count, and the count takes one
+corner of one sole as fixed to the floor. Under a robot that stands and works
+with its hands the floor is not that firm: MuJoCo's contact lets a loaded sole
+creep, about 0.09 mm/s for every newton of push along the floor, so both soles
+slide a little with the push and turn a little with the body. The corner held
+goes with its sole, and its way over the floor is counted as the pelvis's, the
+other way round. In 52 recorded minutes of one robot's working day (21 stands
+of 8 s or more, 44 minutes of them), counted by the legs alone with no wall
+putting anything right, the believed place was 4.1 cm off at a stand's end in
+the mean (median 3.0, 9.8 at most). When the robot walks on nothing gives that
+back, and the next stand adds to it.
+
+**The rule** (`odometry.BOTH_TICKS`, `StanceOdometry.on_both`). Once both soles
+have read planted for half a second and lie flat, the count holds the middle
+between the two soles. "Planted" is `PlantedRun`'s word, over 50 ticks of the
+odometry: the two lowest corners within 4 mm of each other and still within 3,
+neither sole's corners spread over 15 mm. Soles that turn on the spot, or slide
+apart, leave that middle where it was. Over the same 21 stands the place ends
+1.5 cm off in the mean (median 0.9, 4.7 at most), and nearer in 19 of them.
+
+**What it cannot read** is what both soles slide together, the larger part of a
+hard pull: the faces the robot sees give that back along their normals ("The
+place held while it stands"). Where that slide and the corner's own error
+partly cancelled, the rule alone does worse: at a chest whose lid turned the
+body 24 deg to the right, 5.2 cm off after 145 s where the corner's count was
+3.4. With the faces' hold on, 2 of 24 pulling stands ended further off than
+before, by 0.5 cm at the most, and the mean went from 1.9 to 1.0.
+
+**A steady error goes with it.** In 26 stands without a pull the corner's count
+erred the same way every time, 0.7 cm back and 0.5 cm to the left after 20 s;
+by the middle it is 0.0 and 0.1. Every hand job's aim was fitted with that
+error in it, and moves by it.
+
+**What stays as it was.** A walk's soles are never both down for half a second:
+every tick of a walk is counted as before, to the last digit. The foot, the
+height and the corner go on beside the middle, so a walk begins on the corner
+it would have held. A step stops and reports by the corner's count still (the
+next section): on every tick the rule acts, the difference goes into
+`HeightCount.ahead`. At a tenth of a second the rule would act in turns on the
+spot too, 2.2 s in 146 s of walks and turns where half a second gives 0.25.
+
+**What is true now:** under "cameras" a robot that has stood on both soles for
+half a second is counted by the middle between them
+(`tests/test_legs_both.py`); a flight's row says how far that count parted from
+the corner's, stand by stand (`middleCm`, `Body.middle_m`). Under the LIDAR the
+count is one corner's, the lowest, and errs as much (2.9 cm a stand over the
+same 21): its scans take it back. The creep itself is left alone. It is both
+robots' floor, and the walking policies were trained on it.
+
 ## A step stops by the height's count (issue #837, lane B, B69 and B70)
 
 With the belief by load (above) and the step reading the belief, the

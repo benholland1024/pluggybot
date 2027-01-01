@@ -1925,7 +1925,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     widest turn its walls make (10 deg) in the deepest bow. Off the
     odometry's state as it last ticked: nothing read afresh. Under `exact`
     moved as the step's count by height has moved, never the belief's by load
-    (`odometry.HeightCount`)."""
+    or by the middle between its soles (`odometry.HeightCount`)."""
     x, y, yaw = self.stance
     c = self.odo.corrected
     if self.odo.exact:
@@ -3301,7 +3301,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     start, a stand-up): a body moved, which the heading's hold waits out
     (`_settled`) and another robot's old sighting of it (`went_t`). The map
     is not touched here."""
+    parted = self.odo.by_middle_m
     self._build_drivers(self.stand.policy, self.walker.policy)
+    self.odo.parted_m = parted                # a row's, of the whole flight (`Body.middle_m`)
     self._moved_t = self.went_t = float(self.data.time)
     self._ended_turn = None
     self.knee.forget()

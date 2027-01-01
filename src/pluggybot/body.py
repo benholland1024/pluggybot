@@ -1237,6 +1237,11 @@ class Body(abc.ABC):
   #: (`hungS`: at 0.0 the flight is the one without that rule): no robot is
   #: told it.
   hung_s: float
+  #: How far its legs' count by the middle between its soles parted from the one
+  #: by a corner of one of them, stand by stand, summed, m, with no LIDAR
+  #: (`humanoid.odometry.BOTH_TICKS`); 0.0 where it never held the middle. A
+  #: record, for rows (`middleCm`, where it did): no robot is told it.
+  middle_m: float
   #: Every move of an empty hand ended because the body stood on its toes
   #: (`humanoid.reach.TOES_ROOM_M`), in the order they came: each {t, side,
   #: move: "carry" or "pull", room: to the nearest edge of its soles the hand
@@ -1425,6 +1430,8 @@ class StubBody(Body):
   sway_m = 0.0
   #: (nor an arm to hang by)
   hung_s = 0.0
+  #: (nor soles to stand on)
+  middle_m = 0.0
   #: (nor a hand to stop)
   toe_stops = ()
   #: (nor a rise)

@@ -5,8 +5,10 @@ stands settled at rest (`imu.HeadingHold`, #593); the position
 moves as the foot it stands on does not -- each tick, the planted sole's
 place relative to the pelvis, in the pelvis's level frame, off the legs'
 encoders through the robot's model of itself (`arms.SelfModel`); the pelvis
-moved by what that place moved, the other way. Which foot is planted: the
-lower, levelled, once it is `SWAP_M` lower than the other (a hysteresis).
+moved by what that place moved, the other way -- and under `exact`, once it stands
+on both, the middle between the two soles does not (`BOTH_TICKS`). Which foot is
+planted: the lower, levelled, once it is `SWAP_M` lower than the other (a
+hysteresis).
 
 Off flat ground (stage 5: a flight) its height is kept too, and the planted
 foot is read off the TERRAIN the depth camera mapped (`terrain`, the
@@ -124,6 +126,15 @@ UNREAD_TICKS = 3
 #: straight. Half the smallest the bare-floor course saw: 0.0343 over 68,115
 #: ticks of its steps' walks, 0.0518 standing (C85's `leg_sigma.py`).
 LEG_SIGMA = 0.017
+#: Under `exact`, once both soles have read planted this many ticks running (half
+#: a second; `PlantedRun`) and lie flat, the count holds the MIDDLE between the
+#: two, and no longer one corner of one (SimNotes, "Standing on both soles, the
+#: middle between them"): the floor gives under a standing robot, its soles turn
+#: and slide, and the held corner's own way over it read as the pelvis moving,
+#: 4.1 cm a stand and 9.8 at most over 21 recorded ones, the middle's 1.5 and
+#: 4.7. ⚠ Not a shorter time: at a fifth of it the rule acts in turns on the
+#: spot too. A walk's soles never read so, and it is counted as it was.
+BOTH_TICKS = 50
 #: Each leg's joints' places in `hm.JOINT_NAMES` (`_bearing`).
 LEG_Q = tuple(np.array([hm.JOINT_NAMES.index(f"{s}_{j}") for j in hm.LEG]) for s in hm.SIDES)
 
@@ -194,6 +205,9 @@ class StanceOdometry:
   #: The instrument's switch (`scripts/long_flight.py --held`): False holds a
   #: planted sole's lowest corner under `exact` too, as before (`ANKLES`).
   held_by_torques = True
+  #: ...and its other one: False holds a corner of one sole as it stands on both
+  #: too, as before (`BOTH_TICKS`).
+  held_by_middle = True
 
   def __init__(self, self_model: SelfModel, attitude, x: float = 0.0, y: float = 0.0,
                z: float | None = None, terrain=None, felt=None, ground_at=None,
@@ -239,6 +253,13 @@ class StanceOdometry:
     self._both: np.ndarray | None = None
     #: ...and a step's own count, by height (`exact` only)
     self.count = HeightCount()
+    #: Whether both soles had read planted for `BOTH_TICKS` at its last tick
+    #: (`exact`: the next one holds the middle between them), and the readings
+    self.on_both = False
+    self._both_run = PlantedRun(BOTH_TICKS)
+    #: ...and how far the middle's count parted from the corner's in each such
+    #: stand so far, summed, m, and in the one it is in (`by_middle_m`)
+    self.parted_m, self._parting = 0.0, np.zeros(2)
     self.att = attitude
     self.x, self.y = float(x), float(y)
     #: The pelvis's height, m, over the floor it booted on: None until the
@@ -284,6 +305,13 @@ class StanceOdometry:
   @property
   def yaw(self) -> float:
     return self.att.yaw() + self.offset
+
+  @property
+  def by_middle_m(self) -> float:
+    """How far its count by the middle between its soles parted from the one by
+    a corner, stand by stand, summed, m (`BOTH_TICKS`): 0.0 where it never held
+    the middle."""
+    return self.parted_m + float(np.hypot(*self._parting))
 
   def correct(self, x: float, y: float, yaw: float) -> None:
     """A scan match's or a fixture's word: here, facing so."""
@@ -355,6 +383,9 @@ class StanceOdometry:
       self.z = -float(self.low.min())
     ground = self._ground(soles)
     held = self.foot
+    if held is None:
+      # ...a boot, or up from a fall: what its soles read before is no stand
+      self._both_run.window.clear()
     near, swap, lows = self._by_height(soles, ground, held)
     height = near, swap
     taken = False
@@ -372,9 +403,10 @@ class StanceOdometry:
       count = self.count
       # ...a step's count by height (`HeightCount`), its move taken before the
       # belief's lays its own heading: where both hold one foot and the
-      # belief's was not changed by load the two moves are one, summed as none
+      # belief's was not changed by load, nor held by the middle, the two moves
+      # are one, summed as none
       moved = None
-      if count.foot != held or taken:
+      if count.foot != held or taken or (self.on_both and not swap):
         moved = (0.0, 0.0)
         if count.foot is not None and count.last is not None and self._laid is not None:
           k = self._contact(count.last, count.loaded)
@@ -411,6 +443,11 @@ class StanceOdometry:
       # ...but both soles read planted (`PlantedRun`: a step's hand-back) by
       # the step's count's foot, as its stop and report are
       self.apart = apart
+      if self.held_by_middle:
+        on_both = self._both_run.read(self.apart, self.spread) and bool(self.flat.all())
+        if self.on_both and not on_both:
+          self.parted_m, self._parting = self.by_middle_m, np.zeros(2)
+        self.on_both = on_both
     if self.felt is not None and self.flat[self.foot]:
       sole = soles[self.foot]
       self.felt(self.x + c * sole[0] - s * sole[1], self.y + s * sole[0] + c * sole[1],
@@ -423,7 +460,9 @@ class StanceOdometry:
     left (it was planted the tick before) -- and then the foot changed. But a
     change by load (`taken`, `HEAVIER`) counts its tick off the foot it takes,
     its lowest corner: that one has borne the weight `HEAVIER_TICKS` ticks,
-    and the one it leaves may be lifting."""
+    and the one it leaves may be lifting. Standing on both (`BOTH_TICKS`), the
+    foot kept, the move is that of the middle between them; what it holds goes
+    on beside it, and where a walk begins the corner counts again."""
     if self.foot is not None and self.last is not None and self._laid is not None:
       if taken and self._both is not None:
         k = int(np.argmin(self._both[near][:, 2]))
@@ -432,6 +471,10 @@ class StanceOdometry:
         k = self._contact(self.last, self._loaded)
         now, was = self.corners[self.foot, k], self.last[k]
       dx, dy = self._laid_move(now, was, c, s)
+      if self.on_both and not swap:
+        mx, my = self._laid_move(self.corners.mean(axis=(0, 1)), self._both.mean(axis=(0, 1)), c, s)
+        self._parting += (dx - mx, dy - my)
+        dx, dy = mx, my
       self.x -= dx
       self.y -= dy
       if not swap:
@@ -611,6 +654,8 @@ class StanceOdometry:
                "sideways": bool(self.sideways), "heavier": self._heavier,
                "unreadRun": self._unread_run,
                "both": kept_value(self._both),
+               # ...and whether it stands on both, and the readings that say so
+               "onBoth": self.on_both, "bothRun": [list(r) for r in self._both_run.window],
                # ...and a step's own count (`HeightCount`)
                "count": self.count.kept_state()} if self.exact else {})
 
@@ -634,5 +679,9 @@ class StanceOdometry:
       self._heavier = int(state.get("heavier", 0))
       self._unread_run = int(state.get("unreadRun", 0))
       self._both = value_back(state.get("both"))
+      # ...a save from before it: no reading yet, its first half second a corner's
+      self.on_both = bool(state.get("onBoth", False))
+      self._both_run.window.clear()
+      self._both_run.window.extend(tuple(r) for r in state.get("bothRun", ()))
       self.count.restore_kept(state.get("count"))
 

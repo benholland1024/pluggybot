@@ -406,7 +406,7 @@ def test_the_waits_are_in_the_rows_both_flyers_write(monkeypatch, tmp_path):
             half_turns={"kept": 1},
             full_outs={"ways": 2}, homes_turned={}, second_ways={"secondWays": [[1.0, "asked"]]},
             lifts_kept=[{"t": 1.0}], lifts_near=[{"t": 2.0}], floor_share=mark, low_kept=[{"t": 3.0}],
-            places_carried={}, moves_carried={}, face_held={}, sway_m=0.0, hung_s=7.25)
+            places_carried={}, moves_carried={}, face_held={}, sway_m=0.0, hung_s=7.25, middle_m=0.0)
   life = NS(data=NS(time=5.0), body=body, tasks=NS(seq=0))
   body.hand_eased = {}
   monkeypatch.setattr(solve, "hand_life", lambda *a, **k: (life, None))
@@ -424,7 +424,11 @@ def test_the_waits_are_in_the_rows_both_flyers_write(monkeypatch, tmp_path):
   body.low_kept = body.head_kept = body.lean_walks = body.searches_opened = []
   # ...but how long it hung by an arm in every row, 0.0 where it never did
   assert row["hungS"] == 7.25
-  body.hung_s = 0.0
+  # ...and how far its count by the middle of its soles parted, where it did
+  assert "middleCm" not in row
+  body.middle_m = 0.0417
+  assert solve.hand_job("drawer", "station", None, noise="t")["middleCm"] == 4.2
+  body.hung_s = body.middle_m = 0.0
   plain = solve.hand_job("drawer", "station", None, noise="t")
   assert not {"lowKept", "headKept", "leanWalks", "searchesOpened"} & set(plain) and plain["hungS"] == 0.0
 

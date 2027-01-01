@@ -1100,6 +1100,7 @@ class HumanoidBody(Body):
   face_held = property(lambda self: self.mission.face_held)
   sway_m = property(lambda self: self.mission.sway_m)
   hung_s = property(lambda self: self.mission.hung_s)
+  middle_m = property(lambda self: self.mission.odo.by_middle_m)
   eased_arrivals = property(lambda self: self.mission.eased_arrivals)
   face_turns = property(lambda self: self.mission.face_turns)
 
@@ -2331,7 +2332,7 @@ class HumanoidBody(Body):
     has it since now: less what corrections from outside it have moved the
     belief by since (`StanceOdometry.corrected`) -- and under `exact` moved as
     the step's own count by height has moved since, never the belief's by
-    load (`odometry.HeightCount`)."""
+    load or by the middle between its soles (`odometry.HeightCount`)."""
     odo = self.mission.odo
     at = odo.corrected.copy()
     if odo.exact:

@@ -356,6 +356,17 @@ def test_every_checks_row_says_how_long_the_body_hung_by_an_arm(monkeypatch):
   assert hc.fly("place", 0)["hungS"] == 12.34
 
 
+def test_a_checks_row_says_how_far_its_stands_count_parted(monkeypatch):
+  """...`middleCm` (#837; `Body.middle_m`), where its legs held the middle
+  between its soles: a row without it is the flight as without that rule."""
+  from pluggybot.body import StubBody
+  monkeypatch.setattr(hc.at, "builder", lambda *a, **kw: _stub_set_out)
+  monkeypatch.setattr(hc, "skill", lambda job, out, k: lambda body: iter([body.STILL]))
+  assert "middleCm" not in hc.fly("place", 0)
+  monkeypatch.setattr(StubBody, "middle_m", 0.0417)
+  assert hc.fly("place", 0)["middleCm"] == 4.2
+
+
 def test_a_checks_row_says_where_a_finds_search_went_on_and_only_then(monkeypatch):
   """...`searchesOpened` (#837; `Body.searches_opened`): a row without it is the
   flight as without those rules."""
