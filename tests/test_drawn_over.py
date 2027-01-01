@@ -14,7 +14,7 @@ from pluggybot.humanoid import reach as rc
 from test_reach_swing import _floor
 from test_toes import DT, IN, RUN_S, UP, H, _carried, _ends, _moved, both_flyers
 
-UNDER, OVER = rc.DRAWN_ROOM_M - 0.001, rc.DRAWN_ROOM_M + 0.001
+UNDER, OVER = 0.059, 0.061
 # What the hand pushes with as a bolted door held it in the recorded falls, N:
 # toward the body and, its jaws under the lever's tip, up.
 DRAWS = 30.0 * IN + 12.0 * UP
@@ -43,11 +43,12 @@ def _reach():
 
 def test_a_pull_that_draws_the_body_over_ends_held_fast():
   r = _pulled()
+  r.pulls["left"]["pull"]["went"] = -0.012            # ...backwards, as the falls' hands read
   assert _ends(r) == pytest.approx(ENDED_S)
   assert r.report["left"]["why"] == "held fast" and r.phase["left"] == "hold"
   assert np.allclose(r.goal["left"].pos, H)           # ...held where the hand is
   (told,), tip = r.drawn, H[2] * 30.0 + np.hypot(*H[:2]) * 12.0
-  assert told == {"t": 7.0, "side": "left", "room": round(UNDER, 4), "went": 0.0,
+  assert told == {"t": 7.0, "side": "left", "room": round(UNDER, 4), "went": -0.012,
                   "tip": pytest.approx(tip, abs=0.1)}
   assert not r.told                                   # ...no stop of an empty hand's
   # ...and asked again while the body still leans, again
@@ -55,6 +56,13 @@ def test_a_pull_that_draws_the_body_over_ends_held_fast():
   assert _ends(r) == pytest.approx(ENDED_S) and len(r.drawn) == 2
   r = _pulled(room=OVER)
   assert _ends(r) is None and not r.drawn
+
+
+def test_a_pull_asked_at_an_angle_to_what_holds_it_ends_too():
+  """As the recorded falls were asked: the ask bounds the force along its way alone,
+  here 15 of the 32 N on the hand, and it is the whole that draws the body over."""
+  way = 0.5 * IN + np.sqrt(0.75) * np.cross(UP, IN)
+  assert _ends(_pulled(way=way)) == pytest.approx(ENDED_S)
 
 
 def test_it_says_what_a_pull_held_fast_says():
@@ -83,8 +91,9 @@ def test_the_draw_begins_the_time_and_the_room_alone_keeps_it():
   there: asked all along, the draw dropped out just as it was needed."""
   r = _pulled()
   assert _ends(r, RUN_S / 2) is None
-  r.force["left"] = -2.0 * DRAWS                      # ...no draw left in its mean in 2 ticks
+  r.force["left"], r.room = -2.0 * DRAWS, 0.047       # ...no draw left in its mean in 2 ticks
   assert _ends(r) == pytest.approx(ENDED_S - RUN_S / 2)
+  assert r.drawn[0]["room"] == 0.047                  # ...told as it stood at the end
   # ...and asked again once the body has come back over the line
   r = _pulled()
   assert _ends(r, RUN_S / 2) is None

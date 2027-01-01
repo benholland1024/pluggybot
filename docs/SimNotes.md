@@ -20139,6 +20139,9 @@ of our door, drawer and lid, all passed:
 | the lid, up | 8 | 11.0 |
 | the lid, set down | 8 | 10.5 |
 
+From 0.44 m, the far end of the check's own range, a freed door opened 81 deg and
+left the body 8.3 cm.
+
 - *6 cm.* On the first flight that fell, ended at the toe guard's 4.5 cm the robot
   fell all the same: it was going over at 5-11 cm/s. At 5 cm it stood with 2.6 cm
   of room the least, at 6 cm with 4.3, at 7 cm with 5.9.
@@ -20152,7 +20155,9 @@ of our door, drawer and lid, all passed:
   at a door. ⚠ Nor one tick's force. Up to 0.5 kg moved so 0.58-0.69 m out read
   11.4 N m at the most over 0.1 s, but 20 for a tick, as the body turned or bowed
   for it: begun on one tick over 10, the rule ended 5 such pulls of 16 in mid-air,
-  which a program reads as set down.
+  which a program reads as set down. ⚠ The mean begins at a pull's first tick, which
+  read 8 N m at the most there and 27-30 in the pull right after one the rule ended:
+  that is what ends it in 0.1 s.
 - ⚠ Once begun the room alone decides, until it is back over the line: as the body
   goes over, the hand that drew it there reads less and less (32 N m with 5.9 cm of
   room left, 24 with 3.3, 9 past the toes).
@@ -20164,7 +20169,8 @@ of our door, drawer and lid, all passed:
 - ⚠ A guard, not the cure. That would bound the whole force on the hand, not its
   part along the way, and it is not built: our own door's second pull asks 12 N
   and has 16-18 on its hand on the mean, up to 20, so every door, drawer and chest
-  would fly anew.
+  would fly anew. ⚠ Read both of this rule's lines again with it: a hand that pulls 20
+  N in all at a lever's height reads 17 N m, and the rule would never begin.
 - ⚠ What the hand reads it has gone (`pull.moved`, `went`) still has the body's own
   tipping in it. Left out, a pull would be held fast sooner; but a door's arc
   crosses its way too, and one still coming would read as held.

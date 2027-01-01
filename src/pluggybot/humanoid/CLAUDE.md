@@ -544,7 +544,7 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   there with 26), ⚠ the room alone from then on, until it is back over the line:
   a body going over reads less and less on the hand. ⚠ Ended at the 4.5 cm above
   it fell all the same. ⚠ Never on either alone, nor on one tick's force: a pull
-  that opens a door reads 27 N m, with 8.5 cm of room at the least; a full hand
+  that opens a door reads 27 N m, with 8.3 cm of room at the least; a full hand
   0.55 m out and further leaves 2-6 cm, and reads 11 at the most, but 20 for a
   tick: on one over 10 a set-down ended in mid-air, which reads as set down.
   ⚠ It does not see a pull of 20 N straight back (17 N m at a lever's height) that
