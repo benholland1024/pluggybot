@@ -11,7 +11,7 @@ import pytest
 from pluggybot.humanoid.world import home_spec
 from pluggybot.perception import tags
 from pluggybot.robot import FIRST, SECOND
-from test_cull import PLACES, _place  # noqa: I001 -- tests/ is on sys.path
+from test_cull import PLACES, _past, _place  # noqa: I001 -- tests/ is on sys.path
 
 
 def _whole(eye, data) -> np.ndarray:
@@ -134,6 +134,22 @@ def test_shapes_about_a_pictures_edges_are_drawn_as_they_were(shapes):
     left = np.isin(geoms, left)
     out, seen = out + left, seen + ~left
   assert min(out) >= 8 and min(seen) >= 8 and sorted_n >= 10, (out, seen, sorted_n)
+
+
+def test_a_shape_past_any_one_side_is_not_drawn(shapes):
+  """The saving, which no picture shows: with a side's plane lost or turned
+  round every picture is still right."""
+  model, data, eye = shapes
+  turn, scene = data.cam_xmat[eye._cam].reshape(3, 3), eye.renderer.scene
+  plain, box = model.geom("plain").id, model.geom("box0").id
+  y = np.tan(np.radians(model.cam_fovy[eye._cam]) / 2)
+  x = y * eye.width / eye.height
+  for side, edge in (("left", (-x, 0, -1)), ("right", (x, 0, -1)), ("top", (0, y, -1)), ("bottom", (0, -y, -1))):
+    data.mocap_pos[model.body("box0").mocapid[0]] = data.cam_xpos[eye._cam] + turn @ _past(np.array(edge))
+    mujoco.mj_kinematics(model, data)
+    eye.frame(data)
+    drawn = {int(scene.geoms[i].objid) for i in range(scene.ngeom)}
+    assert plain in drawn and box not in drawn, f"drawn, though it stands past the {side}"
 
 
 def test_a_reflective_shape_is_drawn_wherever_it_stands(shapes):

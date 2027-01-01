@@ -443,6 +443,39 @@ def test_what_reaches_a_hair_into_the_picture_is_read(shapes):
     mujoco.mj_kinematics(model, data)
 
 
+def _past(edge: np.ndarray) -> np.ndarray:
+  """1.2 m out along `edge`, a ray at the middle of one side of a picture, then
+  30 cm on, away from the picture's middle: past that side alone. In the
+  camera's frame."""
+  edge, middle = edge / np.linalg.norm(edge), np.array([0.0, 0.0, -1.0])
+  out = (middle @ edge) * edge - middle
+  return 1.2 * edge + 0.3 * out / np.linalg.norm(out)
+
+
+def test_what_stands_past_any_one_side_is_out_of_the_cast(shapes, monkeypatch):
+  """The saving, which no reading shows: with a side's plane lost or turned
+  round every frame is still right, for what it cost before. A box past each
+  side alone; and most of the robot's own parts."""
+  model, data, cams = shapes
+  eye, turn, _ = _eye(data, cams[1])
+  g, at = model.geom("box").id, model.jnt_qposadr[model.body("box").jntadr[0]]
+  own = np.array(sorted(robot_geoms(model, FIRST.root)))
+  groups, cast = [], mujoco.mj_multiRay
+  monkeypatch.setattr(mujoco, "mj_multiRay", lambda m, *args: (groups.append(m.geom_group.copy()), cast(m, *args)))
+  h, w = cams[1].height, cams[1].width
+  edges = cams[1]._dirs_cam.reshape(h, w, 3)[[h // 2, h // 2, 0, -1], [0, -1, w // 2, w // 2]]
+  for side, edge in zip(("left", "right", "top", "bottom"), edges):
+    data.qpos[at:at + 7] = [*(eye + turn @ _past(edge)), 1.0, 0.0, 0.0, 0.0]
+    mujoco.mj_kinematics(model, data)
+    for cam in cams:                    # ...both, their noise kept in step
+      cam.frame(data, W0)
+    by_distance, now = groups[-2:]
+    assert by_distance[g] != CULL_GROUP and now[g] == CULL_GROUP, f"cast, though it stands past the {side}"
+    assert not (by_distance[own] == CULL_GROUP).any() and np.mean(now[own] == CULL_GROUP) > 0.8
+  data.qpos[at:at + 3] = [0.0, 0.0, -9.0]
+  mujoco.mj_kinematics(model, data)
+
+
 def test_shapes_moved_and_resized_about_the_pictures_edges_read_as_they_did(shapes):
   model, data, cams = shapes
   eye, turn, sides = _eye(data, cams[1])
