@@ -204,6 +204,49 @@ def test_a_steps_own_count_goes_on_by_the_corner():
     _walk(feet, (mine, corner), steps=2)
 
 
+@pytest.mark.parametrize("sensors", ["cameras", "lidar"])
+@pytest.mark.parametrize("dragged", [0, 1])
+def test_a_pull_that_drags_a_sole_ends_where_it_did(monkeypatch, sensors, dragged):
+  """"Feet moved" (`HumanoidBody._held_routine`) ends a pull as the stance has
+  gone 5 cm, and the stance is the middle of both soles as the belief has it:
+  held still, it read no drag at all (#837). By the step's count it reads half of
+  what one sole goes from the other, whichever the corner is on, as the LIDAR
+  robot's does, whose sums are its stance's still."""
+  model = mujoco.MjModel.from_xml_string(hm.body_xml(hm.CHOSEN))
+  data = mujoco.MjData(model)
+  mujoco.mj_resetDataKeyframe(model, data, 0)
+  mujoco.mj_forward(model, data)
+  body = body_for(model, data, noise="both", sensors=sensors)
+  mi, reach, feet = body.mission, body.reach, Feet()
+  if sensors == "lidar":
+    monkeypatch.setattr(type(body), "reckoned", property(lambda self: pytest.fail("the step's count was read")))
+  odo = mi.odo = _count(feet, exact=sensors == "cameras")
+  odo.sm.d = NS(qpos=np.array([0.0, 0.0, HIGH, 1.0, 0.0, 0.0, 0.0]))
+
+  def tick(give):
+    _stand(feet, (odo,), 1, give)
+    odo.sm.d.qpos[:2] = -feet.corners().mean(axis=(0, 1))[:2]   # its pelvis over its soles' middle
+
+  def drag(f):
+    f.at[dragged] += (0.0, 0.001)
+  for _ in range(3 * N):
+    tick(_give)
+  odo.correct(odo.x + 0.3, odo.y, odo.yaw)                      # ...its place put right before the pull
+  assert odo.on_both is (sensors == "cameras")
+  monkeypatch.setitem(reach.phase, "right", "carry")
+  monkeypatch.setitem(reach.report, "right", {"why": "?"})
+  stopped, held, mm = [], body._held_routine("right", 60.0), 0
+  monkeypatch.setattr(reach, "stop", lambda side, why: stopped.append(why))
+  next(held)
+  with pytest.raises(StopIteration):
+    for mm in range(1, 151):
+      tick(drag)
+      if mm == 50:
+        odo.correct(odo.x, odo.y + 0.06, odo.yaw)               # ...and in the middle of it: no step
+      next(held)
+  assert stopped == ["feet moved"] and mm == pytest.approx(100, abs=1)
+
+
 @pytest.mark.parametrize("at", [20, N - 1, N, N + 40])
 def test_the_half_second_rides_a_restart(at):
   """Saved in the middle of a stand and restored, it holds the middle from the

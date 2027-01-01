@@ -1053,10 +1053,13 @@ loads). Each rule names its constants and issue; a quoted heading is SimNotes'
   (`mapping/CLAUDE.md`). ⚠ Not on a tick that changes the foot, and not under
   half a second: at 0.1 s it acts in turns on the spot too. ⚠ On every tick it
   acts its difference from the corner's count goes into `HeightCount.ahead`, so a
-  step's stop and report, and `reckoned`, stay the corner's. A walk's ticks and
-  the LIDAR robot's count are as they were to the bit. Its half second rides a
-  restart (`onBoth`, `bothRun`) and begins again after a get-up; a flight's row
-  says how far the two counts parted (`middleCm`).
+  step's stop and report, and `reckoned`, stay the corner's. ⚠ And so does what
+  ends a hand's pull, "feet moved" (`_held_routine`, by `reckoned`): the stance
+  is the very middle held, and read a sole dragged 15 cm as half a centimetre.
+  The LIDAR robot's count is as it was to the bit, and a walk's from its first
+  lifted sole on (until then the two counts part by 1 mm in the median, 10 at the
+  most). Its half second rides a restart (`onBoth`, `bothRun`) and begins again
+  after a get-up; a flight's row says how far the two counts parted (`middleCm`).
 - ⚠ A procedure's `face` ends when a hanging hand is caught ("A turn that is
   carried away"; `mission.verb_face_routine`): a joint of an arm 0.11 rad further
   off its command than as the turn began, 0.3 s running (`FACE_CAUGHT_RAD`), or

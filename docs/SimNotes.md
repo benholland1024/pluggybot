@@ -19158,13 +19158,23 @@ erred the same way every time, 0.7 cm back and 0.5 cm to the left after 20 s;
 by the middle it is 0.0 and 0.1. Every hand job's aim was fitted with that
 error in it, and moves by it.
 
-**What stays as it was.** A walk's soles are never both down for half a second:
-every tick of a walk is counted as before, to the last digit. The foot, the
-height and the corner go on beside the middle, so a walk begins on the corner
-it would have held. A step stops and reports by the corner's count still (the
-next section): on every tick the rule acts, the difference goes into
+**What stays as it was.** From its first lifted sole on, a walk is counted as
+before, every tick to the last digit. Until then both soles are down and the
+rule goes on: about 15 s of the 395 in which the walking legs had the body that
+day, the two counts parting by 1 mm in the median there and 10 at the most. The
+foot, the height and the corner go on beside the middle, so a walk begins on the
+corner it would have held. A step stops and reports by the corner's count still
+(the next section): on every tick the rule acts, the difference goes into
 `HeightCount.ahead`. At a tenth of a second the rule would act in turns on the
 spot too, 2.2 s in 146 s of walks and turns where half a second gives 0.25.
+
+**A pull that drags a sole** ends as it did ("feet moved", `FEET_MOVED_M`): once
+the stance has gone 5 cm. The stance is the middle of both soles where the
+believed place puts it, the very point the rule holds still, so read off the
+belief it saw nothing: under a steady 30 to 40 N to the side one sole went
+14.6 cm and it read 0.5. It reads the step's count now. By a corner it reads
+half of what one sole is dragged from the other, 5 cm at 10, and nothing of what
+both slide together, as before.
 
 **What is true now:** under "cameras" a robot that has stood on both soles for
 half a second is counted by the middle between them
