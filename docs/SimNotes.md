@@ -20380,12 +20380,13 @@ there]. No word a robot reads says so.
 
 **What went wrong.** A robot at the cupboard's door had its jaws shut on the lever
 and pulled, 20 N at a time and several pulls in a row, with the latch still shut.
-In the recorded whole days 6 of the 42 tries at that door that came to a pull
-ended in a fall, three of each robot. The camera robot's three were read tick by
+In the recorded whole days 42 tries at that door came to a pull, and 6 of them
+ended in a fall. The camera robot's three were in the pull, and were read tick by
 tick: the lever up, the body bowed 0.30 rad, and one pull going on for about 5 s
 while the weight went out over the toes. Toward the hand it had 7.6-9.6 cm of room
 4 s before the fall, 6 cm 1.6-3.5 s before, 4.5 cm 1.4-3.2 s before, and then went
-on at 11 cm/s.
+on at 11 cm/s. (The LIDAR robot's three were not: the hand was open and on its way
+home, 2.2-11.5 s after the last pull, and this rule has no say there.)
 
 **Why.** A pull's ask bounds only the part of the hand's force along the asked
 way. A bolted door holds the hand one way; asked at an angle to it, 20 N along the
