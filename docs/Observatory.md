@@ -154,8 +154,9 @@ draws the robot over"). A procedure pulls with its jaws shut on a thing that doe
 not come: the cupboard's door with its latch still shut. Where the robot's own
 room to its toes reads under 6 cm for 0.1 s while the hand's force tips the body
 toward it, the pull now ends held fast, and the body comes back with its hand
-still shut. Pulled on, 6 of the 42 recorded tries at that door that came to a
-pull ended in a fall.
+still shut. Of the 42 recorded tries at that door that came to a pull, 3 ended
+in a fall in the pull itself (3 more fell on the way home, the hand open, which
+this does not touch).
 
 **How it is read**: in the `fall` rows of `pull` with the hand closed, above all
 at the cupboard's door. It should end no pull that moves its thing: in the
