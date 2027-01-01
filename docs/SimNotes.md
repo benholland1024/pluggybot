@@ -19281,32 +19281,46 @@ before, the two disagreed from then on, and that way was silent for good. It is
 kept less what its way owes, by the look that saw a known one last. And a way once
 silenced owes nobody knows what, which was taken for nothing: a new wall seen
 there next was kept as far off as the place was. Such a way learns nothing new
-until a known wall of it has been read again, in the next room neither. (Tried in
-5.6 million orders of looks: none keeps a new wall wrong where a known one had been
-in view since the place last slid.)
+within 5 m of a wall known of it, until one of them has been read again. (Tried in
+5.6 million orders of looks: in one room none keeps a new wall wrong where a known
+one had been in view since the place last slid.) Further off is another room,
+whose walls are kept as the belief has them, as by a robot that knows none. Before
+that a silence went along: a robot that left the restaurant's pass counter by its
+end learnt neither of the storeroom's two walls of that way, 10 m on, until its
+next station (measured with its own camera).
 
 **What it does not do.** It puts the place back to where it was when the wall was
-learnt, not to the truth: the 7 to 12 cm of a 50 m walk in stay for the hour. Put
-wrong on purpose at the storeroom's counter, the place came right up to 10 cm, and
-was left alone at 20 to 40; at 45 to 75 the counter's front and the wall behind it,
-0.6 m apart, were taken one for the other in up to 9 of 19 stands, which moved it by
-15 cm at the most. ⚠ The restaurant's pass counter stands 28 cm before its wall.
-Whichever of the two is learnt first, the other is never learnt and silences that
-way while it is in view; and with the place 13 cm or more off towards it, seen
-alone it is taken for the first: one payment then puts the place 28 cm off, and
-there it stays (the class's own arithmetic, not flown). A wall learnt before a known
-one of its way is in sight is kept as far off as the belief is (one of seven, by 2.5
-cm). A point a mind copies from one program's report into its next is off by what
-was paid in between, 15 cm each way at the most; a station's fix does the same to
-it, and by all the place was off. After a fall, or a hang of 0.30 m, nothing is said
-until a station has put the place right.
+learnt, not to the truth: the 7 to 12 cm of a 50 m walk in stay for the hour, and
+come back where the place had grown out of them by chance (flown: from 0.6 cm off
+to 5.7 in one payment and 8.2 in the next, by a wall learnt with the place 7.4
+off). Put wrong on purpose at the storeroom's counter, the place came right up to
+10 cm, and was left alone at 20 to 40; at 45 to 75 the counter's front and the
+wall behind it, 0.6 m apart, were taken one for the other in up to 9 of 19 stands,
+which moved it by 15 cm at the most. ⚠ The restaurant's pass counter stands 28 cm
+before its wall. One of the two known, the other silences that way while it is in
+view. Both are learnt where the first stand there has both in view, or the place
+is off to the side that widens the gap. And with the place 13 cm or more off
+towards it, the other, seen alone, is taken for the one known, and there the place
+stays: at the built counter, by the robot's camera, 14.3 cm off became 28.5, and
+the other way round 13.7 became 27.8; at 12.4 the way was silent. A wall learnt
+before a known one of its way is in sight is kept as far off as the belief is (one
+of seven, by 2.5 cm). A point a mind copies from one program's report into its
+next is off by what was paid in between, 15 cm each way at the most; a station's
+fix does the same to it, and by all the place was off. After a fall, or a hang of
+0.30 m, nothing is said until a station has put the place right.
 
 **What is true now:** under "cameras" a robot remembers up to 40 walls, pays what
 they say at its day loop's pass alone, and forgets them wherever its place is put
 afresh (`tests/test_known_walls.py`). Each payment is a `relocated` drift row with
 `walls`, and is in a flight's row (`wallsPaid`); `scripts/solve.py` runs no day
 loop, and its flights are never paid. The numbers above are replays of one
-recorded hour: no day has been flown with it. Under the LIDAR nothing of it runs.
+recorded hour. Flown since from the same start, once (both pieces, before the last
+two mends of a silenced way), its first hour ended 15 of the pair's 16 jobs within
+25 cm: 10 of 17 and 9 of 16 in two flights without them, 15 of 16 by the LIDAR
+pair. The robot of the table above ended 10 of 10, 3 cm off in the mean and 7 at
+most. The two were paid 13 times, 1.0 to 8.7 cm along a wall's way, never by a
+wrong wall. One hour is one hour: it shows that the fault did not come back in it,
+not that it is gone. Under the LIDAR nothing of it runs.
 
 ## Placed again after a fall (issue #837, lane C, C71)
 

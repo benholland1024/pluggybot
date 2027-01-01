@@ -146,11 +146,14 @@ def test_fifteen_centimetres_is_the_most_a_wall_is_known_again_within(off, paid)
   assert k.pay(0.0) == (pytest.approx(-0.05), 0.0), "the pass ended its silence"
 
 
-def test_past_twice_that_it_is_a_wall_of_its_own():
-  """A counter's front, 0.6 m before the wall behind it."""
+@pytest.mark.parametrize("before, learnt", [(0.29, False), (0.31, True), (0.6, True)])
+def test_past_twice_that_it_is_a_wall_of_its_own(before, learnt):
+  """A counter's front before the wall behind it: 0.6 m in the storeroom, and
+  0.28 at the restaurant's pass counter, where it silences their way."""
   k = _known(_run(1.6))
-  _looks(k, _run(1.0))
-  assert sorted(w[1] for w in k.walls) == [pytest.approx(1.0), pytest.approx(1.6)]
+  _looks(k, _run(1.6 - before))
+  assert [w[1] for w in k.walls] == [pytest.approx(1.6), pytest.approx(1.6 - before)][:1 + learnt]
+  assert k.said[0][2] is learnt
 
 
 def test_the_buildings_two_ways_are_told_and_paid_apart():
@@ -201,15 +204,18 @@ def test_a_way_silenced_is_heard_again_three_looks_after_the_pass():
   assert k.pay(0.0) == (pytest.approx(-0.06), 0.0)
 
 
-def test_a_run_is_a_known_walls_only_beside_the_stretch_of_it_seen():
-  """Another wall further along, 5 cm out of line with the first: no word of it."""
+@pytest.mark.parametrize("side", [1, -1])
+def test_a_run_is_a_known_walls_only_beside_the_stretch_of_it_seen(side):
+  """Another wall past either end of it, 5 cm out of line with the first: no
+  word of that one."""
   k = _known(_run(1.0))
   further = _run(1.0, length=0.8)
-  _looks(k, further, at=(0.05, 1.35, 0.0))    # ...its near end 0.95 along, the first seen to 0.6
+  _looks(k, further, at=(0.05, 1.35 * side, 0.0))   # ...its near end 0.95 along, the first seen to 0.6
   assert k.pay(0.0) == (0.0, 0.0)
-  _looks(k, further, at=(0.05, 1.25, 0.0))    # ...and 0.85, which is the first's
+  _looks(k, further, at=(0.05, 1.25 * side, 0.0))   # ...and 0.85, which is the first's
   assert k.pay(0.0) == (pytest.approx(-0.05), 0.0)
-  assert k.walls[0][4] == pytest.approx(1.65), "and what it was seen to reach goes on"
+  assert sorted(k.walls[0][3:], key=abs) == [pytest.approx(-0.6 * side), pytest.approx(1.65 * side)], (
+    "and what it was seen to reach goes on")
 
 
 def test_beside_a_wall_it_does_not_know_a_known_one_waits_till_it_is():
@@ -268,6 +274,27 @@ def test_two_that_disagree_teach_nothing_new_until_one_of_them_is_read_alone():
   _looks(k, _run(1.6), at=at, n=1)
   _looks(k, _run(2.2), at=at)
   assert _points(k)[2:] == [(0, 2.2, 0.0)]
+
+
+@pytest.mark.parametrize("off, learnt", [(4.9, False), (5.1, True)])
+@pytest.mark.parametrize("stands", [((1.0,), (1.0, 1.28)), ((1.0, 1.28), (1.28,))], ids=["front, end", "end, beside"])
+def test_a_silence_is_left_behind_in_another_room(stands, off, learnt):
+  """The restaurant's pass counter stands 28 cm before its wall: a robot that
+  stood before it and then at its end, where both are in view, or there first
+  and then beside it, leaves with that way silenced. ⚠ Another room's walls are
+  learnt all the same, as the belief has them: the storeroom's two of that way
+  were not, 10 m on, until a station. Within 5 m of either none is."""
+  k = H.KnownWalls()
+  for seen in stands:
+    _looks(k, *(_run(far) for far in seen))
+    k.stand()
+  assert k.pay(0.0) == (0.0, 0.0) and k.said[0][0] is None
+  known, (x, y) = len(k.walls), (1.0 - 0.6 * off, 0.8 * off)      # `off` from the front, further from its wall
+  _looks(k, _run(0.8, way=90.0), at=(x, y, 0.0))                  # ...a wall known there, of the other way
+  _looks(k, _run(1.0), at=(x, y, 0.0))
+  assert _points(k)[known + 1:] == [(0, x + 1.0, y)][:learnt]
+  _looks(k, _run(1.0), at=(x + 0.05, y, 0.0))
+  assert k.pay(0.0) == (pytest.approx(-0.05 * learnt), 0.0), "and it says what is lost there"
 
 
 def test_a_wall_met_after_another_has_spoken_is_kept_less_what_that_said():

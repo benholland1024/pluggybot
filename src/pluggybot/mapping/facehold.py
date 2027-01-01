@@ -79,9 +79,9 @@ LOOKS = 3
 #: apart. There a place put wrong by up to 10 cm on purpose came right, and one
 #: 20-40 cm wrong was left; of one 45-75 cm wrong the OTHER of the two spoke in
 #: up to 9 of 19 stands, and moved it by this at the most. ⚠ The restaurant's
-#: pass counter stands 0.28 m before its wall: whichever is learnt first, the
-#: other silences that way while it is in view, and from 13 cm off, seen alone,
-#: is taken for it: the place is put 28 cm off, and stays there. ⚠ Not less than
+#: pass counter stands 0.28 m before its wall: one of them known, the other
+#: silences that way while it is in view, and from 13 cm off, seen alone, is
+#: taken for it: the place is put 28 cm off, and stays there. ⚠ Not less than
 #: this all the same: in a recorded hour's minutes three times over payments of
 #: 12 cm came, each right within 0.2, and known again within 0.10 the place was
 #: lost for good at 8 of 10 starts, at none within this.
@@ -92,6 +92,12 @@ ALONG_M = 0.30
 AGREE_M = 0.03
 #: The least worth paying, m: a payment ends the stand's own hold.
 PAID_M = 0.01
+#: A way silenced learns nothing new this near a wall known of it, m: how far off
+#: the place is nobody knows. Further off is another room, whose walls are kept as
+#: the belief has them, as by a robot that knows none: a robot that left the pass
+#: counter by its end, both its faces in view, learnt neither of the storeroom's
+#: walls of that way, 10 m on, until a station (measured with its own camera).
+ROOM_M = 5.0
 #: The most walls remembered: past it none is learnt, nor waited for.
 MAX_WALLS = 40
 
@@ -324,7 +330,9 @@ class KnownWalls:
           w = self.walls[n]
           w[3], w[4] = min(w[3], at - f[3]), max(w[4], at + f[3])
       if owed is None:
-        continue                              # ...and nothing new learnt, which it would keep as far off as the place is
+        if any(w[0] % 2 == way and math.hypot(w[1] - x, w[2] - y) < ROOM_M for w in self.walls):
+          continue                            # ...and nothing new learnt, which it would keep as far off as the place is
+        owed = 0.0                            # ...but in another room, as where none is known
       ox, oy = (ca * owed, sa * owed) if way == 0 else (-sa * owed, ca * owed)
       for f in new:
         # ...where the walls known would have it. ⚠ By this look: kept as the

@@ -645,7 +645,9 @@ CALL_EVENT_TYPES = ("call",)
 #: per event under `why`; nothing the robot is shown carries the truth.
 DRIFT_EVENT_TYPES = ("drift",)
 #: `sample` every few minutes; `relocated` by the scan matcher's wide search
-#: (#422) or, up from a fall, its wider look (#681); `fixed` off a
+#: (#422) or, up from a fall, its wider look (#681), and with no LIDAR (#837)
+#: by the looks that place it after a fall, or between two jobs by the
+#: building's walls it remembers (`walls`, and no `inliers`); `fixed` off a
 #: commissioned fixture (a bay's look, a lost robot's,
 #: or the dock's anchor); `lost` at a fixture; `searched`, the search for one
 #: that followed; `refusing`, the map having refused every scan for a

@@ -346,8 +346,11 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   storeroom counter's front and the wall behind it stand 0.6 m apart -- but the
   restaurant's pass counter and its wall 0.28, and from 13 cm off the one is taken
   for the other. ⚠ Silent too, until the next pass, where two known of one way
-  disagree by over 3 cm. ⚠ What a silenced way owes nobody knows: it learns
-  nothing new until a wall known of it is read again, the pass between or not.
+  disagree by over 3 cm. ⚠ What a silenced way owes nobody knows: within 5 m of
+  a wall known of it (`ROOM_M`) it learns nothing new until one is read again, the
+  pass between or not. ⚠ Further off, in another room, it learns as the belief has
+  it: one silenced at the pass counter left the storeroom's walls unlearnt until a
+  station.
 - ⚠ **IT MOVES NOTHING AS IT READS: the day loop's own pass pays what is owed,
   whole** (`Body.settle_place`, beside `_task_step` in
   `HubLifecycle._day_routine`, ⚠ never in it: every physics step runs that too).
