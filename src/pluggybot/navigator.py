@@ -1339,6 +1339,7 @@ class Navigator:
     no_at = None
     went_by = ""                       # what its last plan went by (`_way_by`)
     aimed = False                      # has it faced its route yet (`AIMED_RAD`)
+    search = None                      # the search for its place its clock has begun under
     held = self.held_s
     while True:
       if self.held_s != held:
@@ -1358,6 +1359,11 @@ class Navigator:
         next_stop = self.data.time + STOP_EVERY_S
       left = self._left(dist, waypoints, wx, wy)
       searching = self.sensors != "lidar" and self.placing is not None
+      if searching and self.placing is not search:
+        # ⚠ ONE OPENED UNDER THIS WALK HAS ITS WHOLE CLOCK: the walk fell, and the
+        # seconds of the get-up and the hand-over, one step of it, had run on that:
+        # a search was ended 0.1 s after it had opened (`_end_search`), no look taken
+        search, best_dist, last_improve = self.placing, left, self.data.time
       if searching and not waypoints and not holding:
         # ⚠ A WALL HALTED IT (`_end_search`), and the halt dropped its plan: the
         # straight line is no metre gained. Read as one, where the way bends,

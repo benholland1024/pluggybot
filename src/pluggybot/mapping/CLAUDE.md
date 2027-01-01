@@ -357,15 +357,17 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   `HumanoidMission._end_search`, `Navigator.drive_to_routine`): an obstacle
   first laid in the window stops the walk, and the plan, which has it not, comes
   back through it. `STAGNATION_S` (10 s) without `NEW_ROUTE_M` (0.5 m) gained
-  closes the window (`stalled`) and plans again, the clock afresh: once a window,
-  the next stall is the walk's end. ⚠ A halt gains nothing there: it drops the
-  plan, and the straight line read for it, or a creep along the wall, began the
-  clock afresh at each (22 and 36 s at one wall). ⚠ This close alone leaves the
-  layer as the window laid it, at the belief as it stands: put back, a fence
-  0.5 m ahead was in neither plan nor front stop (floor seen often takes 8 frames
-  to be a thing again), and the robot walked on against it. ⚠ Never as it hangs
-  by an arm or steps aside, for another robot's wait, hold or body on the goal,
-  nor at its stand-in.
+  closes the window (`stalled`) and plans again, the clock afresh: once a
+  window, the next stall is the walk's end. ⚠ A window opened under the walk, a
+  fall on its way, has the clock whole: the get-up and the hand-over are one
+  step of that walk, and 10.5 s of them closed it 0.1 s after it had opened. ⚠ A
+  halt gains nothing there: it drops the plan, and the straight line read for
+  it, or a creep along the wall, began the clock afresh at each (22 and 36 s at
+  one wall). ⚠ This close alone leaves the layer as the window laid it, at the
+  belief as it stands: put back, a fence 0.5 m ahead was in neither plan nor
+  front stop (floor seen often takes 8 frames to be a thing again), and the
+  robot walked on against it. ⚠ Never as it hangs by an arm or steps aside, for
+  another robot's wait, hold or body on the goal, nor at its stand-in.
 - ⚠ **A window's wall point stands above the frame's OWN floor, never above
   the IMU's level** (`placing.above_floor`, in `_placing_step` alone): a
   get-up leaves the attitude 1.5-3 deg off, the floor 2-4 m out then reads in

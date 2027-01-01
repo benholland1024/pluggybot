@@ -1038,6 +1038,56 @@ def test_a_hold_for_another_robot_is_no_halt_at_a_wall():
   assert walk.last_drive["why"] == "timeout" and walk.ended[0] > 14.0 + STAGNATION_S - 1.0
 
 
+def _falls(walk, up, at=3.0, back=0.0, closes=math.inf):
+  """The walk falls `at` s on: the get-up and the hand-over, `up` seconds, are one step of it, `back` m thrown
+  back; as it stands its search opens (given back: when), which closes by itself `closes` s later."""
+  walk.placing, on, opened = None, walk._nav_routine, []
+
+  def falls(v, w):
+    if not opened and walk.data.time >= at:
+      walk.data.time += up
+      walk.pose, walk.placing = (walk.pose[0] - back, 0.0, 0.0), object()
+      opened.append(walk.data.time)
+    if opened and walk.data.time >= opened[0] + closes:
+      walk.placing = None
+    yield from on(v, w)
+  walk._nav_routine = falls
+  return opened
+
+
+@pytest.mark.parametrize("up", [8.0, 10.5, 15.0])
+def test_a_search_opened_on_the_way_has_the_walks_whole_clock(up):
+  """The get-up's seconds had run on it: a search was ended 0.1 s after it had opened, with no look taken. Where
+  it gets on, never, fallen twice too; at a wall its map has not, `STAGNATION_S` after it opened."""
+  on, at = (_Halted([(18.0, 0.0)], wall=wall) for wall in (math.inf, 1.2))
+  _falls(on, up)
+  _falls(on, up, at=up + 6.0)
+  opened = _falls(at, up)
+  for walk in (on, at):
+    _drive(walk, (18.0, 0.0), timeout=50.0)
+  assert not on.ended and on.last_drive["why"] == "timeout"
+  assert at.ended[0] - opened[0] == pytest.approx(STAGNATION_S, abs=0.3)
+
+
+def test_its_half_metre_is_gained_from_where_it_stood_up():
+  """Thrown back by the fall, a slow walk had what it had walked before to gain again besides."""
+  walk = _Halted([(12.0, 0.0)], wall=math.inf)
+  _falls(walk, 8.0, back=0.45)
+  falls = walk._nav_routine
+  walk._nav_routine = lambda v, w: falls(v * (0.175 if walk.placing else 1.0), w)
+  _drive(walk, (12.0, 0.0), timeout=30.0)
+  assert not walk.ended
+
+
+def test_a_search_that_closes_by_itself_leaves_the_walks_clock_as_it_ran():
+  """It stands against the wall, no centimetre gained: its stall comes as if the search had gone on."""
+  walk = _Halted([(12.0, 0.0)], wall=1.2, stops=False, round_it=False)
+  opened = _falls(walk, 8.0, closes=5.0)
+  _drive(walk, (12.0, 0.0), timeout=40.0)
+  assert not walk.ended and walk.last_drive["why"] == "stalled"
+  assert walk.data.time - opened[0] == pytest.approx(STAGNATION_S, abs=0.3)
+
+
 @pytest.mark.parametrize("name, value, ends", [
   ("making_way", None, True), ("making_way", "r2_", False), ("_hangs", lambda: True, False), ("placing", None, False)],
   ids=["a walk", "steps aside", "hangs by an arm", "none open"])
