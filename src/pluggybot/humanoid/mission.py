@@ -592,6 +592,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
                      viewer=viewer, realtime=realtime, match=True,
                      lidar_seed=self.noise.seed("lidar"))
     self.root = root
+    #: Where its rules spared what a hand had met or holds, by kind
+    #: (`Reach.hand_eased`), one record through stand-ups: `Body.hand_eased`.
+    self.hand_eased: dict[str, list] = {}
     #: Every hanging hand its reach drew in for a push it read, or did not
     #: (#798, `Reach._told`), kept through stand-ups: `Body.draw_ins`.
     self.draw_ins: list[dict] = []
@@ -601,6 +604,18 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     #: ...and every move of an empty hand it ended with the body on its toes
     #: (`Reach._toes_ended`), kept so too: `Body.toe_stops`.
     self.toe_stops: list[dict] = []
+    #: ...and every rise it gave up under one for want of room to its toes
+    #: (`Reach._stop_rise`), kept so too: `Body.rise_stops`.
+    self.rise_stops: list[dict] = []
+    #: ...and every run of ticks it solved an arm again in (`Reach._follow`),
+    #: kept so too: `Body.solves_again`.
+    self.solves_again: list[dict] = []
+    #: ...and every posture it ended for an arm the trunk carried into
+    #: something (`Reach._press_stops`), kept so too: `Body.press_stops`.
+    self.press_stops: list[dict] = []
+    #: ...and every hand it eased as its reach arrived pressing
+    #: (`Reach._arrived`), kept so too: `Body.eased_arrivals`.
+    self.eased_arrivals: list[dict] = []
     #: ...and every turn of a procedure's `face` (`verb_face_routine`), kept so
     #: too: `Body.face_turns`.
     self.face_turns: list[dict] = []
@@ -740,8 +755,7 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       # over -- a bow left held (a `spot` cut off) is no stance to walk from
       command = self._aside_command(command, float(self.data.time))
       if any(command) and self.legs == "stand":
-        if self.reach.posture.any():
-          self.reach.hold_posture(0.0, 0.0)
+        self._walk_stand()
         if not self.stand.settled or not self.reach.waist_home():
           command = STILL
         else:
@@ -827,11 +841,18 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     """A fresh reach's draw-in (#798, `Reach._draw_in`): its way kept off
     another robot ONE look sees as it is judged (#678: `look_round`,
     `keep_out` -- alone, no look at all), and each told to `draw_ins`, as each wait for a
-    trunk held down is to `trunk_waits` and each move ended on its toes to `toe_stops`."""
+    trunk held down is to `trunk_waits`, each move ended on its toes to `toe_stops`,
+    each rise given up before them to `rise_stops`, each run of ticks an arm was
+    solved again in to `solves_again`, each posture ended for a pressed arm to
+    `press_stops` and each hand eased as it arrived to `eased_arrivals`."""
     self.reach.others_look = lambda: self.keep_out(self.look_round())
     self.reach.on_draw = self.draw_ins.append
     self.reach.on_trunk_held = self.trunk_waits.append
     self.reach.on_toe_stop = self.toe_stops.append
+    self.reach.on_rise_stop = self.rise_stops.append
+    self.reach.on_solve_again = self.solves_again.append
+    self.reach.on_press_stop = self.press_stops.append
+    self.reach.on_arrival_eased = self.eased_arrivals.append
 
   def _stood_up(self) -> None:
     """Stood again: the legs back to the standing policy at the stand, the
@@ -846,9 +867,11 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     self.stand.last_action[:] = 0.0
     self.stand.posture[:] = 0.0
     self.stand.ask(0.0, 0.0)
-    grippers = self.reach.grippers
+    grippers, turned = self.reach.grippers, self.reach.homes_turned
     self.reach = Reach(self.model, self.data, self.stand, prefix=self.handle.prefix, key=key)
+    self.reach.homes_turned = turned
     self.reach.trunk_view = self.trunk_seen
+    self.reach.hand_eased = self.hand_eased
     self._wire_draw()
     self.reach.grippers.update(grippers)
     self.legs = "stand"
@@ -996,13 +1019,14 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
       # `STAND_BACK_S` at most
       if all(p in NOT_OUT for p in self.reach.phase.values()):
         self.reach.hold_posture(0.0, 0.0)
+        self.reach.posture_must = True           # (`_walk_stand`)
       # ...each arm's way home over by its drivers -- home, or held where
       # something holds it (`Reach.HELD_S`, #693's family: read home by its
       # command alone, a walk walked a jaw on a counter's top), which the walk
       # carries as it is, pressing on nothing, and says so (`Body.arm_held`)
       waist_waited = 0.0
       while (any(p not in AT_EASE for p in self.reach.phase.values())
-             or not all(self.reach.home_over(s) for s in hm.SIDES)
+             or not all(self.reach.home_over(s) for s in hm.SIDES) or self.reach.posture.any()
              or not self.stand.settled or not self.reach.waist_home()):
         at_ease = (all(p in AT_EASE for p in self.reach.phase.values())
                    and all(self.reach.home_over(s) for s in hm.SIDES))
@@ -1010,9 +1034,9 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
         # taken home now, every arm at ease and its way home over: neither the
         # walker nor the get-up knows it, and nothing else asks it -- unasked,
         # an arm held again on its way home here kept the hand-over waiting
-        # for good
-        if self.reach.posture[2:].any() and at_ease:
-          self.reach.hold_posture(0.0, 0.0)
+        # for good -- and what is left of a stand a press ended on that way
+        if at_ease:
+          self._walk_stand()
         # ...and waited on, with the stand's settle, `STAND_BACK_S` at most
         # once every arm is at ease and its way home over (a terminal loop's
         # budget; both take 2.2 s at most): a waist its driver never reads
@@ -1046,6 +1070,14 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     yield from self._getup_routine()
     self.walker.last_action[:] = 0.0
     self.legs = "walk"
+
+  def _walk_stand(self) -> None:
+    """The walker's stand: asked where any of the posture is left, and from
+    now ended by no press (`Reach._press_stops`) -- a posture ended reads as
+    settled, and the walker would take a bowed body."""
+    if self.reach.posture.any():
+      self.reach.hold_posture(0.0, 0.0)
+    self.reach.posture_must = True
 
   def _trunk_held_step(self) -> bool:
     """Whether the ramps stand still this step of a hand-over's wait for a
@@ -1302,9 +1334,13 @@ class HumanoidMission(HumanoidWay, HumanoidPlaces, Navigator):
     self.walker = WalkDriver(model, data, walk, prefix=handle.prefix, key=key,
                              trunk=self.stand.trunk, joints=self.stand.joints,
                              scan=None if self.head is None else self.head.scan)
+    was = getattr(self, "reach", None)
     self.reach = Reach(model, data, self.stand, prefix=handle.prefix, key=key)
+    if was is not None:
+      self.reach.homes_turned = was.homes_turned
     # ...a procedure's posture judges its trunk against what it saw (#763)
     self.reach.trunk_view = self.trunk_seen
+    self.reach.hand_eased = self.hand_eased
     self._wire_draw()
     self.getup = None if self._getup_policy is None else GetupDriver(
       model, data, self._getup_policy, prefix=handle.prefix, key=key, trunk=self.stand.trunk,

@@ -749,7 +749,9 @@ class Body(abc.ABC):
     from a step nearer), no deeper than leaves its head clear of what stands
     in front of it (#717). Returns once still there: None where it turned as
     asked, else how it was held -- the turn `asked` and the one taken
-    (`bow`, rad), and how far in front of its head that thing stands (`m`)."""
+    (`bow`, rad), how far in front of its head that thing stands (`m`, `bow`
+    then the one it leaves), and `pressed` where an arm it carried into
+    something ended it."""
 
   @abc.abstractmethod
   def depth_cloud(self, width: int, height: int, min_z: float, frames: int = 1,
@@ -998,6 +1000,13 @@ class Body(abc.ABC):
   #: {t, side, did -- "drawn", "refused" or "held" --, n: the push read, N}.
   #: Evidence for the log alone (`HubLifecycle._draw_in_step`).
   draw_ins: list
+  #: Where a rule of its body's spared what a hand had met or holds, by kind
+  #: (`humanoid.reach.Reach.hand_eased`), {} where none acted: `home`, each way
+  #: home a hand caught on its way out went from where it was, never 8 cm back
+  #: along its fingers first, and `elbow`, each that a hand that let go of what
+  #: it pulled went elbow first, as [sim s, side]. A record, for rows
+  #: (`handEased`): no robot is told it.
+  hand_eased: dict
   #: Every time its posture stood still for a trunk something held down as it
   #: came up (`humanoid.reach.TRUNK_HELD_RAD`), in the order they came: each
   #: {t, s: how long, rise: how long so far in that rise, s}. Evidence for the
@@ -1009,6 +1018,29 @@ class Body(abc.ABC):
   #: was out past, m, out: how far out the hand was, m}. Evidence for the
   #: instruments' rows alone (`attempts.toes_stopped`).
   toe_stops: list
+  #: Every rise its body gave up under a move of an empty hand, its room to its
+  #: toes run short (`humanoid.reach.RISE_ROOM_M`), in the order they came: each
+  #: {t, side, move: "carry" or "pull", inward: whether the hand was on its way
+  #: back in, room: read as it was given up, m, at: the posture held there}.
+  #: Evidence for the instruments' rows alone (`attempts.rises_stopped`).
+  rise_stops: list
+  #: Every run of ticks the solve of an arm that is out was made again in, the
+  #: joints on their stops left out (`humanoid.reach.Reach._follow`), in the
+  #: order they came: each {t, to: when it began and its last, s, side, phase:
+  #: the hand's, n: how many solves, kept: in how many the arm was left as it
+  #: was} -- and each run of ticks it would have been and was left to the solver
+  #: for a hand beside its body (`BESIDE_M`), its `beside` True. Evidence for the
+  #: instruments' rows alone (`attempts.solved_again`).
+  solves_again: list
+  #: The ways home its arms went that were judged on the posture going home
+  #: beside them (`humanoid.reach.Reach.homes_turned`), {} where none was, a
+  #: question never counted: `read`, how many; `changed`, how many went another
+  #: way than judged on the body held still; and `ways`, each the body going
+  #: home picked otherwise, `by` saying whose way it went: "turning", or the
+  #: held body's, "held" where another robot stood in that pick, "touched" where
+  #: that pick was straight and a touch had ended the hand's last move, or
+  #: something had held its way home. A record, for rows (`homesTurned`).
+  homes_turned: dict
   #: Every turn of a procedure's `face`, in the order they came: each {t, m:
   #: the furthest its pelvis was from where the turn began, by its belief,
   #: rad: the most a joint of its arms grew further off its command since the
@@ -1018,6 +1050,18 @@ class Body(abc.ABC):
   #: joint, rad: that joint's growth at the last step, not the held one}.
   #: Evidence for the instruments' rows alone (`attempts.face_carried`).
   face_turns: list
+  #: Every posture the body ended where it had got to because its trunk carried
+  #: an arm that keeps no hand at work into something
+  #: (`humanoid.reach.TRUNK_PRESS_N`), in the order they came: each {t, side,
+  #: way: "up" or "down", n: the push along it, N, phase: the arm's}. Evidence
+  #: for the instruments' rows alone (`attempts.presses_stopped`).
+  press_stops: list
+  #: Every hand the body eased as its reach arrived pressing on along its
+  #: fingers (`humanoid.reach.ARRIVED_EASE_N`), in the order they came: each
+  #: {t, side, n: that push, N}, and -- `procedure.steps.run_verb` adds them --
+  #: `verb`, the one it arrived in, and `then`, the next begun. Evidence for the
+  #: instruments' rows alone (`attempts.arrivals_eased`).
+  eased_arrivals: list
   #: How long a fall may last before it is the `stuck` death, s: a body that
   #: rights itself, its get-up's MEASURED budget, timed from the get-up's
   #: start; one that cannot, `TOPPLE_HOLD_S` past `TOPPLE_TILT_RAD`.
@@ -1128,12 +1172,23 @@ class StubBody(Body):
   unplanted = None
   #: (no arm: nothing drawn in -- a tuple, so no stub shares a list)
   draw_ins = ()
+  hand_eased = property(lambda self: {})
   #: (nor a trunk to hold down)
   trunk_waits = ()
   #: (nor a hand to stop)
   toe_stops = ()
+  #: (nor a rise)
+  rise_stops = ()
+  #: (nor an arm to solve again)
+  solves_again = ()
+  #: (nor a way home)
+  homes_turned = property(lambda self: {})
   #: (nor carried anywhere as it turns)
   face_turns = ()
+  #: (nor an arm to press)
+  press_stops = ()
+  #: (nor a hand to ease)
+  eased_arrivals = ()
   stuck_after_s = 2.0
   held_pitch = 0.0
   head_camera = None

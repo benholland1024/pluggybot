@@ -462,7 +462,7 @@ def test_a_halted_reach_on_its_way_out_holds_its_arm_and_its_body_where_they_are
   """Walking out to its pre-grasp in joint space, there is no line: the arm
   held at its joints' command -- no setpoint written across a gap -- the
   body in the posture it has got to, and the hand out at the grip they put
-  it at, so it may be carried on or withdrawn as any hand that is out. ⚠
+  it at, so it may be carried on as any hand that is out. ⚠
   Held at its joints alone, an arm stopped 0.15 s into a reach rode its
   plan's crouch 17 cm down, and the next verb, starting from a command the
   body had left, stepped a joint 1.4 rad in one command (#554's review)."""

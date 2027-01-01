@@ -388,16 +388,11 @@ def test_a_restart_carries_the_time_under_the_line(_reach, monkeypatch):
   assert fresh.pulls["left"]["inward"] is True and "toes" not in fresh.pulls["left"]
 
 
-def test_a_stop_reaches_the_rows_both_flyers_write_and_only_where_there_was_one(monkeypatch):
-  """Lost there, a flight the rule changed would read as one it did not."""
+def both_flyers(monkeypatch, **records):
+  """The body `hands_check.fly` and `solve.hand_job` fly, its records
+  `records` and else empty, and a call that flies both: the two rows."""
   from pluggybot.challenge import solutions
   from pluggybot.evaluation import hands_check as hc
-  from pluggybot.humanoid.mission import HumanoidMission
-  m = NS(reach=NS(), draw_ins=[], trunk_waits=[], toe_stops=[])
-  HumanoidMission._wire_draw(m)
-  assert toes_stopped(m.toe_stops) == {}
-  m.reach.on_toe_stop({"t": 1.0, "side": "left", "move": "pull", "room": 0.044, "out": 0.6})
-  want = [[1.0, "left", "pull", 0.044, 0.6]]
 
   def attempt(task, flown, *_, **__):
     for _ in flown(body):
@@ -409,11 +404,13 @@ def test_a_stop_reaches_the_rows_both_flyers_write_and_only_where_there_was_one(
     routine.close()
     return run
   body = NS(falls=0, step_hooks=[], run=ran, close=lambda: None, pose=(0.0, 0.0, 0.0),
-            true_pose=lambda: (0.0, 0.0, 0.0), mission=NS(last_find=None), trunk_waits=[],
-            toe_stops=m.toe_stops, face_turns=[{"t": 2.0, "m": 0.2, "rad": 0.06, "ended": {
-              "by": "carried", "s": 1.4, "m": 0.19, "hand": "right", "joint": "elbow",
-              "rad": 0.06}}])
+            true_pose=lambda: (0.0, 0.0, 0.0), mission=NS(last_find=None),
+            **{**{"trunk_waits": [], "toe_stops": [], "press_stops": [], "eased_arrivals": [],
+                  "rise_stops": [], "solves_again": [],
+                  "face_turns": [], "homes_turned": {}},
+               **records})
   monkeypatch.setattr(hc, "facts", dict)
+  body.hand_eased = {}
   monkeypatch.setattr(hc, "compiled", lambda job, k: None)
   monkeypatch.setattr(hc.ep, "procedure_skill", lambda *a: lambda body: iter(()))
   monkeypatch.setattr(hc.at, "attempt", attempt)
@@ -422,11 +419,27 @@ def test_a_stop_reaches_the_rows_both_flyers_write_and_only_where_there_was_one(
   life = NS(data=NS(time=5.0), body=body, tasks=NS(seq=0))
   monkeypatch.setattr(solve, "hand_life", lambda *a, **k: (life, None))
   monkeypatch.setattr(solutions, "job_routine", lambda *a: iter(()))
-  for row in (hc.fly("drawer", 0), solve.hand_job("drawer", "station", None, noise="t")):
+  return body, lambda: (hc.fly("drawer", 0),
+                        solve.hand_job("drawer", "station", None, noise="t"))
+
+
+def test_a_stop_reaches_the_rows_both_flyers_write_and_only_where_there_was_one(monkeypatch):
+  """Lost there, a flight the rule changed would read as one it did not."""
+  from pluggybot.humanoid.mission import HumanoidMission
+  m = NS(reach=NS(), draw_ins=[], trunk_waits=[], toe_stops=[], hand_eased={}, press_stops=[],
+         eased_arrivals=[],
+         homes_turned={}, rise_stops=[], solves_again=[])
+  HumanoidMission._wire_draw(m)
+  assert toes_stopped(m.toe_stops) == {}
+  m.reach.on_toe_stop({"t": 1.0, "side": "left", "move": "pull", "room": 0.044, "out": 0.6})
+  want = [[1.0, "left", "pull", 0.044, 0.6]]
+  body, fly = both_flyers(monkeypatch, toe_stops=m.toe_stops, face_turns=[
+    {"t": 2.0, "m": 0.2, "rad": 0.06, "ended": {"by": "carried", "s": 1.4, "m": 0.19,
+                                              "hand": "right", "joint": "elbow", "rad": 0.06}}])
+  for row in fly():
     assert row["toesStopped"] == want
     # ...and how far its procedures' turns were carried (`attempts.face_carried`)
     assert row["faceCarried"] == {"turns": 1, "m": 0.2, "rad": 0.06}
     assert row["faceStopped"] == [[2.0, "carried", 1.4, 0.19, "right", "elbow", 0.06]]
   body.toe_stops = []
-  assert "toesStopped" not in hc.fly("drawer", 0)
-  assert "toesStopped" not in solve.hand_job("drawer", "station", None, noise="t")
+  assert not any("toesStopped" in row for row in fly())

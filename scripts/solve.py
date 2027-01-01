@@ -76,7 +76,15 @@ import mujoco
 
 from pluggybot.economy.ledger import Ledger
 from pluggybot.economy.tasks import TaskBoard
-from pluggybot.evaluation.attempts import face_carried, toes_stopped, trunk_waited
+from pluggybot.evaluation.attempts import (
+  arrivals_eased,
+  face_carried,
+  presses_stopped,
+  rises_stopped,
+  solved_again,
+  toes_stopped,
+  trunk_waited,
+)
 from pluggybot.lifecycle import HUMANOID_HOME, HubLifecycle, board_book, world_config
 from pluggybot.mind import overseer as ov
 from pluggybot.robot import world_spec
@@ -386,9 +394,13 @@ def hand_job(feature: str, start: str, draw: int | None, view: bool = False,
            "wallS": round(time.time() - wall), "falls": falls,
            "find": {k: find.get(k) for k in ("found", "why", "seconds", "viewpoints",
                                              "arounds")},
+           **({"handEased": body.hand_eased} if body.hand_eased else {}),
            "beliefM": round(math.hypot(x - tx, y - ty), 3), "steps": run["steps"],
            "where": run["where"], "trunkWaited": trunk_waited(body.trunk_waits),
-           **toes_stopped(body.toe_stops), **face_carried(body.face_turns)}
+           **toes_stopped(body.toe_stops), **face_carried(body.face_turns),
+           **rises_stopped(body.rise_stops), **solved_again(body.solves_again),
+           **({"homesTurned": body.homes_turned} if body.homes_turned else {}),
+           **presses_stopped(body.press_stops), **arrivals_eased(body.eased_arrivals)}
     if WALKER:
       row["walker"] = os.path.basename(WALKER)
   if view and viewer is not None:

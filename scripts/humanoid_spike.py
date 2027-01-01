@@ -5269,7 +5269,7 @@ def way_home_scene(h: Humanoid, at_once: bool):
   from pluggybot.humanoid import reach as rc
   ahead = rc.Reach._ahead
   if at_once:
-    rc.Reach._ahead = lambda self, side: True
+    rc.Reach._ahead = lambda self, side, q=None: True
   try:
     yield from wait(h, 1.0)
     h.reach.hold_posture(*WAY_HOME_BOW)
