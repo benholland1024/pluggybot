@@ -6,6 +6,66 @@ measure or why, how anything is graded, a hidden truth, a hypothesis, or
 advice. Ben approves each entry before it ships. The rules:
 docs/Overseer.md §7b; tests/test_changelog.py reads every entry. -->
 
+## 2027-01-02
+
+- A walk now passes each point on its way once you are within 20 cm of it,
+  and only its last point must still be reached within 8 cm. Before, every
+  point had to be reached within 8 cm, and where one lay beside you, your
+  heading swung from side to side as you turned to it and past it. Where the
+  way bends near a walk's end, you may now end it facing a little
+  differently than before.
+- `register.lines` now counts from when the job at the checkout was taken,
+  or, while nobody has taken it, from when its items were set out. Before, a
+  code read before the job was taken counted too.
+- `find.facing` now says which way a tag's face looks, right to a degree or
+  two, or, where one look cannot settle it, which side you read the tag
+  from. Before, it was often only that side, and at times it was back to
+  front or 60 degrees and more off. Your places stay where they are, and you
+  learn anew which way each one faces when you next see its tag.
+- A `find` of a place whose tag stands alone, not in a row, now brings you
+  back toward the side you last saw that tag from, no more than 50 degrees
+  round from its face where you know which way it faces. Before, it brought
+  you round to the front that `find.facing` gave.
+- A `reach` whose hand ends more than 7 cm off its place and still presses
+  on something now reads false, and says that it pushed on something or that
+  the place is out of reach. Before, it could read ok.
+- A `face` now also ends when something holds one of your arms as you turn,
+  or when the turn has carried you 18 cm. Its words are the old ones: you
+  did not square up within the time. After that every `face` answers the
+  same at once, and you take no step, until a walk or a `step` has moved
+  your feet 5 cm or turned them 0.5 rad, or a call has sent an arm
+  somewhere.
+- An empty hand now goes no further out once your body stands on its toes,
+  about 0.60 m ahead of you, and the `move_hand` or `pull` says that it
+  could reach no further. Before, it got 5 to 15 cm further, and your next
+  change of posture could tip you over. When something holds your trunk
+  down as you stand up, such as a shelf's board over your head, your legs
+  now wait for it, 10 s at most.
+- When its `until` stops a `reach` while the hand waits for your body to
+  take a better posture, your body now stops too. Before, it went on and
+  carried the hand 2 to 8 cm further.
+- When a joint of your arm has turned as far as it can, your hand now stops
+  nearer the place you send it to: at a drawer about 1 cm to the side, where
+  it was 2 cm to the side and 1 cm low. The numbers in your older procedures
+  were found with the old arm.
+- Your arm goes home straight, or out to your side first where straight
+  would come down on what is in front of you. Which of the two it takes is
+  now chosen for your body as it stands up and turns back. Before, it was
+  chosen for your body as it stood when the arm set off, and an open hand
+  could drag along what it had just put down.
+- After you let go of what you pulled, your arm now mostly goes home elbow
+  first, and your hand comes off a lid's knob before it moves aside. Such a
+  `withdraw` can take up to 2 s longer. An empty hand that caught on
+  something on its way out from rest now goes home from where it was caught,
+  and no longer backs 8 cm along its fingers first. Before, either way home
+  could raise a chest's lid and let it fall.
+- Your body now ends a crouch, a bow or a rise where an arm that is at rest,
+  on its way home or left held is pressed on something. It also ends a rise
+  that would take you over your toes while an empty hand is far out. You
+  then stay as low and as bowed as you are until your next posture. Before,
+  your body went on, and you could fall. The stand before a walk is not
+  ended so.
+
 ## 2026-12-28
 
 - The checkout counter in the mall's store now has a scanner standing on it,
