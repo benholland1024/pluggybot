@@ -407,6 +407,79 @@ def _check_set_out(task: Task, policy=None, noise: str | None = None) -> World:
                start=tuple(so.start), activity=act, noise=noise)
 
 
+def trunk_waited(waits) -> dict:
+  """A row's count of `Body.trunk_waits`: how many times the posture stood
+  still for a trunk held down, for how many seconds in all, the most in one
+  rise, and each time as [when it began, how long], sim s."""
+  return {"times": len(waits), "s": round(sum(w["s"] for w in waits), 2),
+          "rise": max((w["rise"] for w in waits), default=0.0),
+          "at": [[w["t"], w["s"]] for w in waits]}
+
+
+def toes_stopped(stops) -> dict:
+  """What a row says of `Body.toe_stops`: `toesStopped`, each stop as [sim
+  s, side, "carry" or "pull", the body's room to the nearest edge of its soles
+  that hand was out past, m (to the nearest of all, in a row from before
+  `reach.toward`), how far out the hand was, m] -- and nothing at all where
+  there was none."""
+  return {"toesStopped": [[s["t"], s["side"], s["move"], s["room"], s["out"]]
+                          for s in stops]} if stops else {}
+
+
+def rises_stopped(stops) -> dict:
+  """What a row says of `Body.rise_stops`: `risesStopped`, each rise given up
+  as [sim s, side, "carry" or "pull", whether that hand was on its way back in,
+  the body's room to the edge of its soles the hand was out past, m, the
+  posture held there] -- and nothing at all where there was none."""
+  return {"risesStopped": [[s["t"], s["side"], s["move"], s["inward"], s["room"], s["at"]]
+                           for s in stops]} if stops else {}
+
+
+def face_carried(turns) -> dict:
+  """What a row says of `Body.face_turns`: `faceCarried`, how many turns a
+  procedure's `face` made, the furthest one of them was carried, m, and the
+  most an arm's joint grew further off its command since the turn began, held
+  as the rule reads it, rad; and `faceStopped`, each one it ended as [sim s it
+  was asked, "caught", "carried" or "again" (refused where one was ended), s the walking legs had had it, m it was
+  carried, the hand, its joint, that joint's growth at the last step, rad, not
+  the held one], only where there was one."""
+  out = {"faceCarried": {"turns": len(turns),
+                         "m": round(max((t["m"] for t in turns), default=0.0), 4),
+                         "rad": round(max((t["rad"] for t in turns), default=0.0), 4)}}
+  stopped = [[t["t"], e["by"], e["s"], round(e["m"], 4), e["hand"], e["joint"], round(e["rad"], 4)]
+             for t in turns if (e := t["ended"]) is not None]
+  return {**out, "faceStopped": stopped} if stopped else out
+
+
+def solved_again(runs) -> dict:
+  """What a row says of `Body.solves_again`: `solvesAgain`, its runs as they
+  are -- and nothing at all where there was none, an arm's loop that did as
+  it did before the rule (its first `t` is where a flight parts from there) --
+  and apart from them `solvesBeside`, the runs it left to the solver for a hand
+  beside its body (`humanoid.reach.BESIDE_M`), only where there was one."""
+  again = {"solvesAgain": [dict(r) for r in runs if not r.get("beside")],
+           "solvesBeside": [dict(r) for r in runs if r.get("beside")]}
+  return {k: v for k, v in again.items() if v}
+
+
+def presses_stopped(stops) -> dict:
+  """What a row says of `Body.press_stops`: `pressStops`, each posture ended as
+  [sim s, side, "up" or "down", the push that way, N, the arm's phase] -- and
+  nothing at all where there was none."""
+  return {"pressStops": [[s["t"], s["side"], s["way"], s["n"], s["phase"]]
+                         for s in stops]} if stops else {}
+
+
+def arrivals_eased(eased) -> dict:
+  """What a row says of `Body.eased_arrivals`: `easedAtArrival`, each hand eased
+  as [sim s, side, the push on along its fingers, N, the verb it arrived in,
+  the next verb begun] -- a close begun next eases that hand itself, so there
+  the easing changed nothing; None where no verb was running (a charge's own
+  reach) or none came after -- and nothing at all where there was none."""
+  return {"easedAtArrival": [[s["t"], s["side"], s["n"], s.get("verb"), s.get("then")]
+                             for s in eased]} if eased else {}
+
+
 def own_word(said) -> dict:
   """What a skill said of itself, off what its routine returned: `ok` and
   `why` as a dict's keys or an object's attributes (the probe's `Probed`),
@@ -499,7 +572,9 @@ def attempt_in(world: World, skill, n: int = 1, *, budget_s: float | None = None
     "verdict": {"ok": verdict.ok, "reason": verdict.reason,
                 "metrics": verdict.public_metrics()},
     "secret": {k: verdict.metrics.get(k) for k in verdict.secret},
+    **({"handEased": body.hand_eased} if body.hand_eased else {}),
     "wallS": round(time.time() - wall, 1),
+    **({"homesTurned": body.homes_turned} if body.homes_turned else {}),
     "run": {k: info[k] for k in ("commit", "dirty", "seed") if k in info} | {
       "budgetS": budget_s, "holdS": hold_s} | (
       {} if world.noise is None else {"noise": world.noise}),

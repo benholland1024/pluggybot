@@ -8,6 +8,10 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
 
 ## The occupancy grid's update (`OccupancyGrid.update`; #581)
 
+- ⚠ A scan's evidence is added and clipped over the run of cells it touched,
+  bit for bit as over the whole grid (#755; `add_evidence`,
+  `tests/test_grid_update_cost.py`): so nothing else may leave a cell outside
+  ±5 or at -0.0, which no later scan elsewhere puts right.
 - ⚠ NEARER THAN WHERE ITS STEEPEST RAY COMES DOWN THROUGH THE BAND'S FLOOR
   (`Scan.free_from`, about 1 m) A BEARING CLEARS NO WALL
   (`OccupancyGrid.update`): its rays pass over what is lower, and cleared a low
@@ -196,6 +200,11 @@ against `occupancy_grid.MAX_CELLS` `home/CLAUDE.md`'s).
   `STOP_EVERY_S` and ends as `DRIVE_STOPPED`, never one of `DRIVE_GAVE_UP`.
 - **A place is a tag merged by identity, never by distance, in the robot's own
   map** (#419; `places.py`; the find is `humanoid/CLAUDE.md`'s): its facing off
-  its fixture's drawing (two signs of the row), else its own rotation from a
-  look >= 35 deg off and <= 3 m (square-on PnP swings +-10 deg), else where it
-  was seen from.
+  its fixture's drawing (two signs of the row), else its own turn off a look that
+  settles it (`perception/plumb.py`, its rule in `perception/`), else where it
+  was seen from. ⚠ A save's `tagFacing`, from before that solve, is never read
+  back: it could be mirrored, and a blend of looks keeps it. ⚠ A find's walk back
+  to a sign read alone goes to the side it was last seen from, never to the front
+  that turn gives (`expected`: no floor it has stood on, maybe), and no further
+  round than 50 deg off its face (`WALK_OFF_RAD`: from 1.8 m the shelf's lower
+  labels are read to 55 deg, its upper ones to 60; not to be loosened).

@@ -18,6 +18,7 @@ A search across the house is flown by `scripts/solve.py --feature drawer`;
 no flight of one is in the suite.
 """
 
+import copy
 import json
 import math
 import re
@@ -29,6 +30,8 @@ import pytest
 from pluggybot import tick
 from pluggybot.activity import cage
 from pluggybot.economy.ledger import Ledger
+from pluggybot.economy.tasks import KINDS
+from pluggybot.home import jobs
 from pluggybot.home import places as addresses
 from pluggybot.home import world as home
 from pluggybot.humanoid import places as lp
@@ -41,7 +44,8 @@ from pluggybot.mapping.places import Fixture, Places
 from pluggybot.mind import overseer as ov
 from pluggybot.procedure import steps as st
 from pluggybot.home.areas import area_ids
-from pluggybot.perception.tags import BLOCK_TAG_IDS, BOARD_TAG_IDS, MASS_TAG_IDS, PLATE_TAG_IDS
+from pluggybot.perception.tags import (BLOCK_TAG_IDS, BOARD_TAG_IDS, LABEL_TAG_IDS,
+                                       MASS_TAG_IDS, PLACE_TAG_IDS, PLATE_TAG_IDS)
 from test_body import stub_life  # noqa: I001 -- tests/ is on sys.path
 
 SHOCK, FEED, TOY = (cage.PLATE_TAGS[n] for n in ("shock", "feed", "toy"))
@@ -111,6 +115,50 @@ def test_a_sign_not_yet_seen_is_where_the_rows_drawing_puts_it():
   assert (x, y) == pytest.approx((0.0, 0.0), abs=1e-9) and f == pytest.approx(SOUTH + 0.4)
 
 
+def test_a_walk_back_to_a_sign_read_alone_goes_to_the_side_it_was_seen_from():
+  """...never to the front its own turn gives, which may be no floor the robot
+  has stood on (a shelf label's is inside the next shelves): by that front the
+  place card took 4.1 s to find again, not 2.0 (medians of six). What a program
+  reads is the sign's own turn all the same, and two signs of a row give both."""
+  p = _row()
+  sx, sy = _sign("feed")
+  p.see(FEED, sx, sy, 0.0, view=-1.2, tag_facing=SOUTH)
+  assert p.facing(FEED) == (SOUTH, "tag") and p.expected(FEED) == (sx, sy, -1.2)
+  p.see(TOY, *_sign("toy"), 1.0, view=-2.5)
+  assert p.facing(FEED)[1] == "fixture"
+  assert p.expected(FEED) == (sx, sy, pytest.approx(SOUTH, abs=1e-6))
+
+
+def test_a_walk_back_goes_no_further_round_a_sign_than_it_is_sure_to_be_read_from():
+  """Sent back to the 63 deg off its face it was last read from, a robot looked
+  at a shelf label from 68, where none is read, and the find ran out of its 300
+  s. Its own turn known, the walk stops 50 deg round, on the same side."""
+  for face in (SOUTH, math.pi):                 # ...a shelf label's lies on the wrap
+    for off in (-88.0, -63.0, -50.5, 50.5, 63.0, 88.0):
+      p = _row()
+      p.see(FEED, 1.0, 2.0, 0.0, view=math.remainder(face + math.radians(off), math.tau),
+            tag_facing=face)
+      x, y, side = p.expected(FEED)
+      assert (x, y) == (1.0, 2.0) and p.facing(FEED) == (face, "tag")
+      assert math.degrees(math.remainder(side - face, math.tau)) == pytest.approx(
+        math.copysign(50.0, off)), (face, off)
+
+
+def test_a_sign_last_seen_from_near_its_front_is_walked_back_to_there_to_the_bit():
+  """Within the 50 deg the walk back is where it was seen from, unchanged, and
+  so it is from anywhere where no look has settled the sign's turn."""
+  for face in (SOUTH, math.pi):
+    for off in (-49.9, -47.3, 0.0, 0.3, 30.5, 49.8):
+      p = _row()
+      view = math.remainder(face + math.radians(off), math.tau)
+      p.see(FEED, 1.0, 2.0, 0.0, view=view, tag_facing=face)
+      assert p.expected(FEED) == (1.0, 2.0, view), (face, off)
+  for view in (-3.1, SOUTH + 1.4, 0.0, 2.9):
+    p = _row()
+    p.see(FEED, 1.0, 2.0, 0.0, view=view)
+    assert p.facing(FEED) == (view, "view") and p.expected(FEED) == (1.0, 2.0, view)
+
+
 def test_a_true_death_forgets_the_places_and_a_restart_keeps_them():
   p = _row()
   sx, sy = _sign("feed")
@@ -118,9 +166,25 @@ def test_a_true_death_forgets_the_places_and_a_restart_keeps_them():
   state = json.loads(json.dumps(p.kept_state()))           # rides a JSON file
   q = _row()
   q.restore_kept(state + [{"tag": 99, "x": 0, "y": 0, "seenT": 0, "firstT": 0}])
-  assert [(r.tag, r.x, r.y, r.tag_facing) for r in q] == [(FEED, sx, sy, SOUTH)]
+  # ...and how many looks settled its turn: at none, the next would count whole
+  assert [(r.tag, r.x, r.y, r.tag_facing, r.facings) for r in q] == [(FEED, sx, sy, SOUTH, 1)]
   p.forget()
   assert len(p) == 0 and p.expected(FEED) is None
+
+
+def test_an_older_saves_own_turn_of_a_tag_is_not_read_back():
+  """Before a tag's turn was solved upright (`perception.plumb`) a look's could
+  be mirrored or reversed, and was blended in at a quarter a look: a save that
+  holds one gives back the place and where it was seen from, and the next look
+  that settles its turn counts whole, the one after it a half."""
+  p = _row()
+  p.restore_kept([{"tag": FEED, "x": 1.0, "y": 2.0, "seenT": 5.0, "firstT": 1.0, "n": 12,
+                   "view": -1.2, "tagFacing": 1.5, "facings": 9}])
+  assert p.facing(FEED) == (-1.2, "view") and p.get(FEED).n == 12
+  p.see(FEED, 1.0, 2.0, 6.0, view=-1.2, tag_facing=SOUTH)
+  assert p.facing(FEED) == (SOUTH, "tag")
+  p.see(FEED, 1.0, 2.0, 7.0, view=-1.2, tag_facing=SOUTH + 0.1)
+  assert p.facing(FEED)[0] == pytest.approx(SOUTH + 0.05)
 
 
 # ---- 2. the signs ------------------------------------------------------------------
@@ -129,6 +193,40 @@ def test_a_true_death_forgets_the_places_and_a_restart_keeps_them():
 @pytest.fixture(scope="module")
 def world():
   return hw.home_spec().compile()
+
+
+def test_every_places_tag_hangs_plumb_and_on_nothing_that_can_tip(world):
+  """A look solves a place's tag UPRIGHT (`perception.plumb`), so each of them
+  is: the signs, the counter's row, the card, the shelf's labels, the rack's
+  and the checkout's, as the house stands and as each job sets its things out.
+  One put up leaning, or on a thing with a joint, would get a confident wrong
+  turn off some looks."""
+  m = copy.deepcopy(world)                                 # a set-out writes into its model
+  d = mujoco.MjData(m)
+  ids, _ = lp.place_tags(m)
+
+  def out() -> set:
+    """Every one of them read upright and on no joint; those over the floor."""
+    mujoco.mj_kinematics(m, d)
+    over = set()
+    for tag in ids:
+      plates = np.flatnonzero(m.geom_matid == m.material(f"tagmat{tag}").id)
+      assert len(plates), tag
+      for g in plates:
+        ups = np.abs(d.geom_xmat[g].reshape(3, 3)[2])      # how upright each of its axes is
+        thin = int(np.argmin(m.geom_size[g]))
+        assert ups[thin] < 1e-6 and max(np.delete(ups, thin)) > 1 - 1e-6, (tag, ups)
+        assert m.body_weldid[m.geom_bodyid[g]] == 0, tag
+        if d.geom_xpos[g][2] > 0:
+          over.add(tag)
+    return over
+  stand = out()
+  assert set(ids) - stand == {*PLACE_TAG_IDS, *LABEL_TAG_IDS}, "those put away between their jobs"
+  for target, of in jobs.targets().items():
+    for kind in (k for k, spec in KINDS.items() if spec.target_kind == of):
+      jobs.area_of(target).set_out(m, d, target, 3, kind=kind)
+      stand |= out()
+  assert stand == set(ids), "every one read where a robot sees it"
 
 
 def test_the_signs_stand_where_the_rows_drawing_says_and_only_with_its_robots(world):

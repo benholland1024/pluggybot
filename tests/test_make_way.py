@@ -59,6 +59,7 @@ class _Drive:
   BACKOFF_V, PEER_CLEARANCE_M = HumanoidMission.BACKOFF_V, HumanoidMission.PEER_CLEARANCE_M
   OTHER_ROBOT_CELLS = HumanoidMission.OTHER_ROBOT_CELLS
   DOWN_ROBOT_CELLS = HumanoidMission.DOWN_ROBOT_CELLS
+  WAYPOINT_PASSED_M = HumanoidMission.WAYPOINT_PASSED_M
 
   def __init__(self, others, says=True, opens_at=None, plans=None):
     self.data = SimpleNamespace(time=0.0)

@@ -14,7 +14,7 @@ The verbs: the walks and a look, and the hands' (`HANDS_VERBS`, #525;
 docs/Hands.md has each one's meaning, report and failure):
 
   drive_to(x, y)       walk to a world point            `Body.go_to_routine`
-  face(heading)        turn to a map heading            `Body.face_routine`
+  face(heading)        turn to a map heading            `Body.verb_face_routine`
   find(tag, x, y)      a task area found by its tag     `Body.find_tag_routine`
   wait(seconds)        stand still
   move(axis, target)   one axis to a setpoint           `procedure/axes.py`
@@ -356,7 +356,7 @@ def _face(life, args: dict) -> Routine:
   refused = _arm_out(life, "walk")
   if refused is not None:
     return refused
-  squared = yield from life.body.face_routine(float(args["heading"]))
+  squared = yield from life.body.verb_face_routine(float(args["heading"]))
   return {"ok": bool(squared), **_carried(life),
           **({} if squared else {"reason": (
             f"did not square up to heading {float(args['heading']):.2f} rad "
@@ -682,9 +682,11 @@ def _spot(life, args: dict) -> Routine:
     top = (f"tag {int(tag)} is not in your colour camera's picture from where you "
            "stand, or too near or too far to read: it shows nothing higher than "
            f"{SPOT_TOP_DEG:.0f} degrees below level")
-    if held:
+    if held and "m" in held:
       # ...and a bow its head's room held (#717): what kept it, and how far --
-      # in place of the sides, which beside it would not fit
+      # in place of the sides, which beside it would not fit. ⚠ One only an
+      # arm's press ended (`pressed`) is told as one taken as asked: a truer
+      # sentence is a draft for Ben
       return {"ok": False, "tag": int(tag), "reason": f"{top}; {_bow_said(held)}"}
     # ...the top alone (`brief`) where the sides would move anything else
     # History's line says (`lifecycle.procedure_outcome`)
@@ -1492,7 +1494,9 @@ def _move_hand(life, args: dict) -> Routine:
   said = _said(guard, stopped, rep.get("why"))
   if rep.get("why") in (UNTIL, "arrived"):
     return {"ok": True, **out, **said}
-  kept_by = life.body.posture_kept_by(hand) if rep.get("why") == "out of reach" else None
+  # ...one its body's toes ended (`reach.TOES_ROOM_M`) was kept by no other hand
+  kept_by = (life.body.posture_kept_by(hand)
+             if rep.get("why") == "out of reach" and not rep.get("toes") else None)
   if kept_by and life.body.hand_reaches(hand, end, rot):
     # ...where another posture would reach its end (#719)
     return {"ok": False, **out, **said, "reason": MOVE_KEPT.format(hand=hand, other=kept_by)}
@@ -2185,7 +2189,9 @@ def run_verb(life, verb: Verb, args: dict, where: dict | None = None,
   While it runs, `life.step_now` says which step this is (`where`: the
   procedure, the count, a line), for a death to name (issue #362), and
   `life.step_until` when the program's budget ends (`until`, sim s), past
-  which no walk inside it waits (`_budgeted`).
+  which no walk inside it waits (`_budgeted`). A hand its body eased as it
+  arrived (`Body.eased_arrivals`) is named by the verb it arrived in and the
+  next one begun: evidence, read by nothing that steers.
 
   ⚠ A VERB THE ROBOT'S OWN INTERRUPT ENDED IS STOPPED, NOT FAILED (issue
   #381): a walk inside it stops where it stands for one due (`_interrupt`)
@@ -2201,13 +2207,19 @@ def run_verb(life, verb: Verb, args: dict, where: dict | None = None,
   test or not. ⚠ A hand a death stopped is halted where it is
   (`Body.stop_hand`: a reach, a carry or a pull, never an arm on its way
   home): closed, a pull went on pulling for a dead robot. Out, it holds a
-  save off until the stand-up, as a robot dead from a fall does
-  (`continuation.Keeper.busy`)."""
+  save off `HAND_OUT_S` at most (`continuation.Keeper._left_out`); a robot
+  dead from a fall does until the stand-up (`Keeper.busy`)."""
   before = getattr(life, "step_now", None)
   before_until = getattr(life, "step_until", None)
   aborting = bool(getattr(life, "aborting", False))
   life.step_now = {**(where or {}), "verb": verb.name, "args": dict(args)}
   life.step_until = until
+  eased = life.body.eased_arrivals
+  for e in reversed(eased):
+    if "then" in e:
+      break
+    e["then"] = verb.name
+  begun = len(eased)
   try:
     verdict, ended = yield from _until_down_routine(life, _verb_routine(life, verb, args))
     if verdict is None:
@@ -2227,6 +2239,8 @@ def run_verb(life, verb: Verb, args: dict, where: dict | None = None,
       verdict = {**verdict, "stopped": "interrupted"}
     return verdict
   finally:
+    for e in eased[begun:]:
+      e.setdefault("verb", verb.name)
     life.step_now = before
     life.step_until = before_until
 

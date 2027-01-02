@@ -248,6 +248,10 @@ class _Homing:
     self.homing = {s: False for s in hm.SIDES}
     #: ...nor a hand closed on what a pull pulls (#763)
     self.pace = 1.0
+    #: ...nor a trunk something holds down (`reach.TRUNK_HELD_RAD`)
+    self.trunk_held = False
+    #: ...and its ways home beside a body going to the stand, which a get-up carries over
+    self.homes_turned = {}
 
   def carried(self, side) -> bool:
     return self.phase[side] == "carried" and self.carry_q[side] is not None

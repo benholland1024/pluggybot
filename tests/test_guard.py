@@ -438,11 +438,31 @@ def test_a_halted_reach_on_its_way_in_holds_at_its_command():
   assert np.allclose(r.cmd["left"].pos, H) and np.allclose(r.goal["left"].pos, H + [0.08, 0, 0])
 
 
+@pytest.mark.parametrize("phase, looking, held", [
+  ("approach", True, True), ("approach", False, False), ("pull", False, False)])
+def test_a_reach_halted_as_its_hand_waits_for_the_body_holds_the_body_too(phase, looking, held):
+  """At its pre-grasp the hand waits while the body takes the posture its look
+  chose: stopped there with that posture still asked, the body went on into it
+  and carried the held arm 8 cm. A hand on its line has its posture already,
+  and a stop asks its body nothing new."""
+  from pluggybot.humanoid.arms import HandGoal
+  r = _standing_reach()
+  r.posture_now = lambda: np.array([-0.04, 0.04, 0.06])
+  r.cmd["left"] = HandGoal(H.copy(), np.eye(3), 0.5)
+  r.goal["left"] = HandGoal(H + [0.08, 0.0, 0.0], np.eye(3), 0.5)
+  r.phase["left"], r.looking["left"] = phase, looking
+  asked = len(r.postures)
+  assert r.halt("left", "until")
+  assert r.phase["left"] == "blocked" and not r.looking["left"]
+  assert r.postures[asked:] == ([(-0.04, 0.04, 0.06)] if held else [])
+  assert np.allclose(r.cmd["left"].pos, H) and np.allclose(r.goal["left"].pos, H + [0.08, 0, 0])
+
+
 def test_a_halted_reach_on_its_way_out_holds_its_arm_and_its_body_where_they_are():
   """Walking out to its pre-grasp in joint space, there is no line: the arm
   held at its joints' command -- no setpoint written across a gap -- the
   body in the posture it has got to, and the hand out at the grip they put
-  it at, so it may be carried on or withdrawn as any hand that is out. ⚠
+  it at, so it may be carried on as any hand that is out. ⚠
   Held at its joints alone, an arm stopped 0.15 s into a reach rode its
   plan's crouch 17 cm down, and the next verb, starting from a command the
   body had left, stepped a joint 1.4 rad in one command (#554's review)."""

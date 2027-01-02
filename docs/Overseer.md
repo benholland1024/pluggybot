@@ -355,8 +355,8 @@ stand-up beside `stood_up` (heard at the death, its row held the map's one
 slot through it), and after a true death the new robot hears nothing of it
 (`_after_true_death`). A #58 program, which leaves no line of its own, says
 "dying cut short" as it did. ⚠ An arm a death halted out holds a save off
-until the stand-up (`Keeper.busy`), as a robot dead from a fall, getting
-up, does. Sources survive a restart and are
+120 s at most (`Keeper._left_out`); a robot dead from a fall, getting up,
+does until the stand-up (`Keeper.busy`). Sources survive a restart and are
 recompiled against *today's* world when the library loads; one that no
 longer validates is kept and shown marked not runnable, with the reasons.
 

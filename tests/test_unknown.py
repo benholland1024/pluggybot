@@ -247,6 +247,7 @@ class _Walk:
   BACKOFF_V, PEER_CLEARANCE_M = HumanoidMission.BACKOFF_V, HumanoidMission.PEER_CLEARANCE_M
   OTHER_ROBOT_CELLS = HumanoidMission.OTHER_ROBOT_CELLS
   DOWN_ROBOT_CELLS = HumanoidMission.DOWN_ROBOT_CELLS
+  WAYPOINT_PASSED_M = HumanoidMission.WAYPOINT_PASSED_M
   NEW_ROUTE_M = nav.Navigator.NEW_ROUTE_M
   ask_way = None
 
@@ -369,7 +370,7 @@ def _life(stops_at=None):
     return
     yield
   life.interrupt_due, life.interrupted_routine = due, asked
-  life.body = SimpleNamespace(pose=(0.0, 0.0, 0.0), last_drive=None, falls=0,
+  life.body = SimpleNamespace(pose=(0.0, 0.0, 0.0), last_drive=None, falls=0, eased_arrivals=(),
                               pose_xy=lambda: life.body.pose[:2],
                               in_sight=lambda x, y: True,
                               peer_on_the_goal=lambda x, y: None,
@@ -391,7 +392,7 @@ def test_a_verb_the_interrupt_ended_is_stopped_whatever_the_verb():
   verb = st.Verb("walks", {}, run, "a verb that walks and fails")
   for stops in (True, False):
     life = SimpleNamespace(data=SimpleNamespace(time=0.0), aborting=False, stops=stops,
-                           body=SimpleNamespace(falls=0))
+                           body=SimpleNamespace(falls=0, eased_arrivals=()))
     verdict = tick.run(STEPPER, st.run_verb(life, verb, {}))
     assert (verdict.get("stopped") == "interrupted") is stops, verdict
 

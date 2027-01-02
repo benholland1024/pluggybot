@@ -395,6 +395,30 @@ def _close(renderer) -> None:
   renderer.close()
 
 
+#: How many of a picture's rows are made gray at a time: a few stay in the
+#: processor's nearest memory, where the whole picture's floats (7 MB a colour
+#: at 1280 x 720) cost 2.5 times as much.
+GRAY_ROWS = 16
+
+
+def gray_of(rgb: np.ndarray) -> np.ndarray:
+  """A picture's gray, (height, width) uint8: 0.299 R + 0.587 G + 0.114 B, cut
+  to a whole count. ⚠ Added in that order, in doubles, as over the whole
+  picture at once: a count lies a rounding away from its neighbour, and what
+  is decoded hangs on it (`tests/test_tag_picture_cost.py`)."""
+  height, width = rgb.shape[:2]
+  gray = np.empty((height, width), dtype=np.uint8)
+  sums, parts = np.empty((GRAY_ROWS, width)), np.empty((GRAY_ROWS, width))
+  for top in range(0, height, GRAY_ROWS):
+    rows = rgb[top:top + GRAY_ROWS]
+    total, part = sums[:len(rows)], parts[:len(rows)]
+    np.multiply(rows[:, :, 0], 0.299, out=total)
+    total += np.multiply(rows[:, :, 1], 0.587, out=part)
+    total += np.multiply(rows[:, :, 2], 0.114, out=part)
+    gray[top:top + GRAY_ROWS] = total
+  return gray
+
+
 class TagDetector:
   """Renders one camera and decodes the AprilTags in it.
 
@@ -416,6 +440,13 @@ class TagDetector:
     f = (height / 2) / np.tan(np.radians(fovy) / 2)
     self.camera_params = (f, f, width / 2, height / 2)
     self.detector = _shared_detector()
+    from pluggybot.perception.cull import Cull
+    self._cull, self._cam = Cull(model), int(model.camera(camera_name).id)
+    #: The picture's four sides, each plane's unit normal pointing in, camera
+    #: frame: (left, right, top, bottom).
+    x, y = width / 2 / f, height / 2 / f
+    sides = np.array([[1.0, 0.0, -x], [-1.0, 0.0, -x], [0.0, -1.0, -y], [0.0, 1.0, -y]])
+    self._sides_cam = sides / np.linalg.norm(sides, axis=1, keepdims=True)
 
   def detect(self, data) -> dict:
     """{tag_id: {"t": (x, y, z) in camera frame, "center": (u, v), "yaw": r,
@@ -439,7 +470,9 @@ class TagDetector:
     held to a millimetre (the detector prints "more than one new minima"
     when it happens). Fit a facing to several tags' translations instead
     (`humanoid.charge.fit`, `mapping.places`); read one tag's yaw only
-    when it is the only one there is.
+    when it is the only one there is, and a tag known to hang plumb by
+    `perception.plumb`, off its "corners" (px) and the camera's "lens"
+    ((fx, fy, cx, cy)).
     """
     return {d["id"]: {k: v for k, v in d.items() if k != "id"}
             for d in self.detect_all(data)}
@@ -452,13 +485,9 @@ class TagDetector:
     Which face a decode is, is its `normal`; which way its edges run, its
     `edge` -- the tag's own x, along its face (#525: a knob's top seen from
     above says which way the knob is turned only by it)."""
-    rgb = self.frame(data)
-    gray = np.ascontiguousarray(
-      (0.299 * rgb[:, :, 0] + 0.587 * rgb[:, :, 1]
-       + 0.114 * rgb[:, :, 2]).astype(np.uint8))
     found = self.detector.detect(
-      gray, estimate_tag_pose=True, camera_params=self.camera_params,
-      tag_size=self.tag_size)
+      gray_of(self.frame(data)), estimate_tag_pose=True,
+      camera_params=self.camera_params, tag_size=self.tag_size)
     out = []
     for det in found:
       tag_id = int(det.tag_id)
@@ -471,16 +500,42 @@ class TagDetector:
         "yaw": float(np.arctan2(normal[0], normal[2])),
         "normal": tuple(float(v) for v in normal),
         "edge": tuple(float(v) for v in np.asarray(det.pose_R) @ (1.0, 0.0, 0.0)),
+        "corners": tuple((float(u), float(v)) for u, v in det.corners),
+        "lens": tuple(float(v) for v in self.camera_params),
       })
     return out
 
+  def unseen(self, data) -> np.ndarray:
+    """The geoms its picture shows nothing of: whole past one of its sides
+    (`Cull.outside`). ⚠ Never a reflective one: MuJoCo draws one alone as a
+    mirror, before the rest, the first it is given (`mjr_render`), so with
+    that one left out another would be drawn so."""
+    m = self._cull.model
+    g = self._cull.outside(data, data.cam_xpos[self._cam],
+                           self._sides_cam @ data.cam_xmat[self._cam].reshape(3, 3).T)
+    # ...by its material (none, -1, reads the last)
+    return g[np.append(m.mat_reflectance == 0.0, True)[m.geom_matid[g]]]
+
   def frame(self, data) -> np.ndarray:
-    """The camera's colour frame, (height, width, 3) uint8: what it decodes."""
+    """The camera's colour frame, (height, width, 3) uint8: what it decodes.
+    ⚠ What its picture shows nothing of (`unseen`) is not drawn, byte for
+    byte the picture it was: each geom is drawn by itself, in the world's
+    order (the see-through by distance, in a sort that keeps it), and no
+    shadow or reflection of one falls in the picture (`_renderer_for` draws
+    none). For the draw those geoms are in `cull.CULL_GROUP`, which no
+    camera draws."""
+    from pluggybot.perception.cull import CULL_GROUP
     if self.renderer is None:
       raise RuntimeError(f"{self.camera_name}'s tag detector is closed")
     with _RENDERERS_LOCK:
       _close_pending()
-      self.renderer.update_scene(data, camera=self.camera_name)
+      group, unseen = self._cull.model.geom_group, self.unseen(data)
+      was = group[unseen]
+      try:
+        group[unseen] = CULL_GROUP
+        self.renderer.update_scene(data, camera=self.camera_name)
+      finally:
+        group[unseen] = was
       return self.renderer.render()
 
   def close(self) -> None:

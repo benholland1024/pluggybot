@@ -303,7 +303,8 @@ of its properties: a hard `TERMINAL_CONE` outside which `v` is exactly zero,
 and a linear distance taper inside it. `tests/test_navigation.py` integrates
 a kinematic unicycle, because the cycle is a property of the control law, not
 of MuJoCo, and pins the defect in the default law so the fix's premise cannot
-rot.
+rot. Waypoints before a walk's last met the same root on the humanoid, short of
+the orbit ("A replan's waypoint beside the robot", #835).
 
 ## The activity layer (issue #8)
 
@@ -606,6 +607,40 @@ a close there leaves that draw with no context. ⚠ The key carries the
 process: a forked child inherits the model object, id and all, and builds
 its own renderer, as no GL context survives a fork (forked from a process
 holding one, the GTX's EGL took the parent down at its next close).
+
+## A tag camera draws only what stands in its picture (the loop of 12-28)
+
+**What is true now.** For a tag camera's picture MuJoCo is given only the geoms
+that reach into it (`TagDetector.unseen`, by the casts' own `Cull.outside`), and
+the picture's gray is made sixteen rows at a time (`tags.gray_of`). The picture
+and every decode are the same byte for byte
+(`tests/test_tag_picture_cost.py`).
+
+In the served pair's house 440 of 531 geoms stand outside a picture, and
+software drawing worked through each. The gray was made in doubles over the
+whole picture, 7 MB a colour, which the processor fetched from main memory each
+time; a few rows of it stay in its cache. A look of the LIDAR robot's navigation
+camera (1280 x 720, under osmesa; one core of an i5-9600KF, the box busy, 64
+looks at eight places):
+
+| processor time | the physics thread | every thread, Mesa's too |
+|---|---|---|
+| as it was | 43.7 ms | 73.1 ms |
+| as it is | 27.5 ms | 57.1 ms |
+
+**Why no pixel changes.** MuJoCo draws each geom by itself, in the world's order,
+the see-through ones by distance in a sort that keeps that order
+(`render_gl3.c`, `engine_sort.h` at 3.10.0), and shadows and reflections, by
+which something outside could reach into a picture, are off (the section on
+shadows above). One thing does read the whole list: the first reflective plane or
+box becomes the one mirror, drawn before the rest. So a reflective geom is never
+left out; no world of ours has one.
+
+**On the card.** The GTX's EGL gives the same bytes too: 128 house pictures of
+128, and 150 scenes of opaque shapes of 150. ⚠ With a see-through shape in the
+picture it does not repeat itself: one scene drawn twice, nothing left out, came
+out a count or two apart in a few pixels in 123 scenes of 300. Software drawing
+repeats every one.
 
 ## The physics thread was four-fifths bookkeeping (rooftop-media-2026 #296, the profile)
 
@@ -1247,11 +1282,10 @@ decoded in 2 poses of 77: the floor is seen at a graze. So a place carries
 its sign on a wall or a post.
 
 **One tag's rotation is a coin flip square-on.** Its reported yaw was up to
-11.6 deg wrong square-on, and 20 deg off it once came out mirrored; from 30
-deg off it was within 0.6 deg at every range -- but one look 27 deg off at
-4.1 m read 38. So a place's facing comes off the row of signs fitted to its
-drawing when two are known (#88), else a look at least 35 deg off and
-within 3 m, else where it was seen from.
+11.6 deg wrong square-on, and 20 deg off it once came out mirrored. So a place's
+facing comes off the row of signs fitted to its drawing when two are known
+(#88), else off a look that settles its turn as a sign hanging plumb ("An
+upright tag's turn", below), else where it was seen from.
 
 **The search follows the map, out from the address.** The first search took
 its viewpoints nearest the robot, and walked out of the facility, round it
@@ -3043,6 +3077,32 @@ procedures with the height put right (#704), every grip that read so had
 its pads on the board, the mat or the cube (22 of 22): the words would be
 true where they matter most and false elsewhere, so they are not said.
 
+**A reach that ended far from its place.** "Its command arrived" can be 9 cm
+off. In the drawer check at set-outs 2 and 6 the jaws came down on the
+cabinet's top on their way in, the command went on through the cabinet to the
+place, and the reach read ok with its hand 9.1 and 9.2 cm away by its own
+reading: it had read 35-36 N for 0.02-0.03 s only, under the push's rule
+(`BLOCKED_N` for `BLOCKED_S`). `move_hand` was mended of the same in #493. In
+the 48 hands checks flown for the count (the LIDAR robot), 84 of 97 reaches
+that read ok ended under 2 cm from their place, 10 at 2-4 cm, one at 5.6, and
+these two; in 11 hand jobs, one of each kind, 45 of 45 ended within 3.0 cm.
+
+What is true now (`reach.FAR_M`, `FAR_S`, `Reach._far`): a procedure's reach
+whose command arrives with its hand reading over 7 cm from the place gives it
+0.3 s to come in; still that far then and having read a load for at least half
+of it, never on one tick (20 N, whichever way, the whole body's balance closed,
+as it was at all 30 ticks of both set-outs: the two read 26-36 N in the 0.3 s
+after their ok, and hands that touched nothing 11 N at most), it is stopped as
+by a push, held where it is and eased, and says the words a push's stop always
+said. Reading less, but its arm's own solve over 3 cm from the place for at
+least half of the 0.3 s, it is stopped as out of reach, in that stop's words;
+and a stop whose time runs out on the very tick the command arrives is made, as
+before. Far with neither, it holds as before: no line would be true of it, and
+none was seen. The 7 cm sits between the 5.6 and the
+9.1 measured, and cannot be tight: a good grip on the cube ends 2.5-3 cm short
+with its tips on the board (above). The loop's own reaches, a charge's, are
+as they were.
+
 ## The step's hand-back once its soles are planted (issue #740)
 
 Every walk ends with the legs going from the walking policy back to the
@@ -3790,7 +3850,9 @@ and grip, and the clock, once a command of its arm's -- and on the first
 reading past its number asks `Body.stop_hand`, which stops the move where
 it is (`Reach.halt`): a carry or a pull through the stop its patience
 already used (`Reach.stop`: held where the hand IS), a reach on its line in
-as one stopped on its way (`blocked`), a reach walking out in joint space
+as one stopped on its way (`blocked`; its hand still waiting at its
+pre-grasp for the posture its look chose, the body in the posture it had got
+to as well), a reach walking out in joint space
 at its joints' command and the body in the posture it had got to, out at
 the grip they put it at. Until a move is under way, the stop answers no
 and the guard reads again at its rate: a reach's first steps wait out a
@@ -4060,10 +4122,16 @@ and an index moves with the grid's width. The dev box (an i5-9600KF) read
 the same shape: its quadruped pair 1.21x to 1.15x, the explore's A* 0.69
 to 2.98 s.
 
-**What grows.** Each scan's update grows with the cells, not flat as the
-cap's old note had it: its rays' work is flat, but its evidence is a
+**What grows.** Each scan's update grew with the cells, not flat as the
+cap's old note had it: its rays' work is flat, but its evidence was a
 grid-sized `bincount`, added to every cell and clipped, where only the
-cells its rays crossed change. Each plan pays the inflation's distance
+cells its rays crossed change. Since #755 it is added and clipped over the
+run of flat cells from the lowest a scan touched to the highest
+(`occupancy_grid.add_evidence`), bit for bit the same grid: on 856,800
+cells a depth frame's fold went from 5.5 to 2.4 ms and a recorded LIDAR
+scan's update from 4.5 to 1.6 ms (A58, loop-1225; ⚠ `np.unique` over the
+touched cells was slower than the whole passes on a 40,000-cell grid, and
+`np.add.at` rounds differently). Each plan pays the inflation's distance
 transform and the lattice's weights over the whole grid however short it
 is -- 7 ms of a 3 m hop today, 32 at 4x -- while its search stays inside
 its limit (the straight line and 2 m). The explore's frontier leg
@@ -4187,9 +4255,10 @@ its day was IDENTICAL through its whole explore (`determinism_spike.py
 --resume-at 1`: 509 state samples to t = 260 s, 2026-11-11). ⚠ A
 test saving on a step every controller's period divides read a fresh reach
 as a kept one: 685 steps are the reach's 5 and the policies' 10 alike, so
-the parity tests save on 687. Never saved with a hand out (`Body.working`):
-a hand's move is a routine's. The walker that sees the ground (not served)
-keeps no scan, and starts its ground anew as after a fall.
+the parity tests save on 687. No periodic save with a hand at work
+(`Body.working`): a hand's move is a routine's; one its program left out is
+saved after `HAND_OUT_S` (Webserver.md). The walker that sees the ground (not
+served) keeps no scan, and starts its ground anew as after a fall.
 
 **A save in the middle of a walk (#780).** The keeper saves inside a step's
 hooks (#749) wherever the day loop is, and a restore begins the loop again at
@@ -7481,6 +7550,64 @@ depth camera's `self_fraction` and peer draws, never its z or points: a far
 wall left out lets the camera count the other robot behind it past the gate
 (9 and 7 of 600 random pair poses; 7 and 7 of the walks' 706 frames).
 
+## What no ray can meet: the picture's sides, and bodies with nothing left
+
+**What is true now.** A cast skips every body none of whose geoms it casts
+(`perception.cull.Cull.idle`), and the depth camera's leaves out every geom
+that stands wholly outside its picture, the robots' own parts too
+(`Cull.outside`). Every reading is as it was, bit for bit, noise streams
+included (`test_cull.py`: the pair at the house's places and in any posture,
+the place set out, a plate in the hand, shapes moved and resized about the
+picture's sides).
+
+**What it was.** The cull above leaves a geom out by its group, and that saved
+less than it looks: in the served pair's world (531 geoms on 289 bodies) a
+depth frame cost 18.0 ms with 169 geoms in its cast, and 15.5 still with the 13
+that stand in its picture. MuJoCo 3.10 rules the geoms out first, over the
+whole model (`mju_multiRayPrepare`), but then tests every ray against every
+BODY's bounding sphere, and walks the geoms of each it meets, passing those
+ruled out one by one; a body with no tree (115 of the 289) is walked by every
+ray (`mju_singleRay`). So a body with no geom left is told, for the call alone,
+to have no tree and no geoms (`body_bvhadr` -1, `body_geomnum` 0). That changes
+no answer, because nothing of such a body could be met; a body with one geom
+left is never touched, because its sphere, misplaced or not (#657, above),
+decides what a ray meets of it.
+
+**The picture's sides.** The depth camera's rays fill a pyramid. A geom whose
+box lies past one of its four sides is met by none of them, whatever its
+distance, so the robots the camera reads past its gate, which the distance rule
+keeps, go by this one: standing, 71 of its own robot's 74 geoms on average, and
+73 of the other's. The outermost pixels' rays run IN the sides, so a box half a
+millimetre into the picture is read; the 1 mm kept beyond is for rounding. The
+LIDAR has no such sides: it looks all round.
+
+Read at 32 places of the house and four headings each, the other robot in the
+living room, one core of an i5-9600KF, the arms taken in turn (processor time;
+geoms and bodies left in the cast):
+
+| a frame | as it was | the bodies skipped | the picture's sides too |
+|---|---|---|---|
+| the depth camera's | 18.0 ms (169 on 289) | 12.0 ms (169 on 82) | 7.2 ms (13 on 10) |
+| the LIDAR's band, its map's scan | 14.0 ms (133 on 289) | 9.9 ms (133 on 73) | |
+
+**The pair's day before and after.** Four changes of one kind came together:
+this one, the map's update over the cells a scan touched (#755, "What grows"
+above), "What every step reads" and "A tag camera draws only what stands in its
+picture". The pair's scripted day (`determinism_spike.py --pair`: a charge, a
+fall, a flat death and its stand-up) flown without them and with them is one
+day. Every half second's bodies, every LIDAR reading, every depth frame whole,
+every tag picture with its decode, and every 10 s the whole world as a save
+would hold it, maps and noise streams too, came out the same: 384 simulated
+seconds with the LIDAR (7,394 readings, 3,557 frames, 149 pictures), 262 with
+the cameras in its place (#837's line: 2,555 frames, 135 pictures). What the
+whole process took, every thread of it, on the same i5-9600KF, one flight each
+with the box busy (two flights of one code there have read 10 % apart):
+
+| processor seconds a simulated second | without | with |
+|---|---|---|
+| the pair with the LIDAR | 1.41 | 1.18 |
+| the pair with the cameras (the map's update in both) | 1.34 | 1.24 |
+
 ## The table set served (issue #560)
 
 **What is true now.** The restaurant's dining tables are a top on legs and
@@ -7500,10 +7627,12 @@ it and 0.902-0.905x on the tree before it. What flying the walk took:
 A find stops at its tag's first sight, and from the house's station that was
 4.3 m off, so its facing was where it was seen from: 51 deg off the card's
 face, and stood 1.3 m out along it, `spot` could not decode the card at all.
-One tag's own rotation is believed only from a look 40 deg and more off its
-face (`mapping.places`: within 0.5 deg there), and the directions say the
-card faces south: so the walk looks at it from 45 deg south-west of its face,
-1.12 m out, reads its face's normal there, and turns once to square to it.
+One tag's own rotation is right from a look 40 deg and more off its face (within
+0.5 deg there), but for the odd one turned back to front (some 2 in 100 at 45
+deg), and the directions say the card faces south: so the walk looks at it from
+45 deg south-west of its face, 1.12 m out, reads its face's normal there, and
+turns once to square to it. (A find's own facing can be trusted now where a look
+settled it, "An upright tag's turn"; this walk does not read it.)
 ⚠ `spot.n*` is INTO the tag's face, away from the eye: the turn to face
 along it is its own angle.
 
@@ -10318,7 +10447,8 @@ LIDAR sees, fewer refusals would come where the arms would have passed --
 Ben's later step, if live refusals show it. Whether the minds act on the
 words -- the other hand, a step away, a `tell` -- is the live world's to
 show. And a hand stranded out (a withdraw refused, nothing walking) holds
-the world's saves, as any hand out does (`Keeper.busy`).
+the world's saves, as any hand left out does, two minutes at most
+(`Keeper._left_out`).
 
 ## The cube from the tour (issue #560)
 
@@ -11702,8 +11832,9 @@ stance's middle that tips the robot over its soles' edge toward the hand
 -- `blocked`, the body in the posture it has got to (`halt`), the arm held
 where its drivers read its joints, never at the command it drove on to. It
 says so ("stopped on its way out: it caught on something, which would have
-tipped you toward it", #743), and its `withdraw` backs out along its fingers
-as any hand that is out does.
+tipped you toward it", #743), and a `withdraw` takes one sent from rest home from
+where it is ("A hand caught on its way out goes home from where it is"); one sent
+from elsewhere backs out along its fingers.
 - *Not any push, nor a pull alone.* Our own references' ways out press on
   something in 57 of their 304 at the hands check's set-outs 0-31 (the
   counter, a drawer's top, the door's top, the chest's knob) and press on.
@@ -14388,7 +14519,10 @@ walked-in grid's left hand 0.30 m off the counter, turned 10 deg, its goal
 0.20 m right and the waist 45 deg round, kept a jaw on the cube's board where
 the base's slid off it; the withdraw's way home dragged the jaw over the
 counter's top at 27-79 N, the stand came as its command read home with the
-jaw still caught, and the robot went over backward. After an eased stop, a
+jaw still caught, and the robot went over backward. With a stopped joint left
+out of the loop's solves ("A joint on its stop, left out of the arm's solve")
+that hand's solve still misses, by 2.1 cm where it was 1.7: nothing is eased
+there, and the robot stands. After an eased stop, a
 next reach's way out, a shut or a carry begins from where the hand is; after
 one whose solve missed, from its command, as before; a way out or a back-out
 from either is watched for what it drags on ("A hand a push stopped, dragged
@@ -15822,6 +15956,30 @@ built:
 The second pose, the SVD and each gripper's sample stay: each draws its own
 noise or reads what does.
 
+## What every step reads, bit for bit (the loop of 12-28)
+
+**What is true now.** The stations' catches and the joints' drivers read what
+they always read, for less (`tests/test_step_reads.py`, the old bodies as its
+oracles): the pair senses its three stations at every physics step, 1,500 times
+a simulated second, and reads its joints about 800 times. Nearly all of either
+was spent getting at the numbers: each array asked of `MjData` is a call into
+MuJoCo's binding, half a microsecond and more, and numpy's `uniform`, `normal`
+and `clip` look over their arguments each time.
+
+| one core of an i5-9600KF, the box busy | as it was | as it is |
+|---|---|---|
+| a station's step, its plug parked | 23.8 us | 14.3 us |
+| every joint's reply of one robot | 46.5 us | 33.2 us |
+
+- A catch's load is its weld's force, looked for among the equalities' rows
+  alone. MuJoCo lays them before every other constraint, `data.ne` of them, a
+  weld's six together (`mj_makeConstraint`).
+- `uniform(-0.5, 0.5, k)` is `random(k) - 0.5` and `normal(0.0, 1.0, k)` is
+  `standard_normal(k)`: the same draws to the bit, the stream left where it was
+  left.
+- Left as they were: the robots' contact check and the grippers' reading, whose
+  shorter forms took as long or longer.
+
 ## A checkout at the store (issue #764)
 
 The checkout's stage 1 (Challenges.md §15), flown in the loop of 2026-11-30 to 12-04 (task C3): the scanner as an
@@ -16405,6 +16563,154 @@ and sent home again, its raise never held so. Every other way out and
 back-out is as it was. The build reads each tick's own readings, a tick
 (0.01 s) ahead of the prototypes, which read the tick before.
 
+## A hand caught on its way out goes home from where it is
+
+**What happened.** A `reach` takes a hand out from rest in joint space to a
+point 8 cm short of its goal, and only then in along its fingers. At a chest the
+lid's side stopped the hand before that point, about 20 cm short: 55 times in 80
+flights of the robot's own programs, each time from rest (at 2da6f36d;
+`~/pluggybot-training/batches/d43-lid1`). A hand stopped so was given a goal and
+a command where it stood (`halt`), and the next `withdraw` or `step` took it for
+one that had come in along its fingers: it backed the hand 8 cm along them, into
+the lid's side and up. The lid rose 9 to 23 deg and fell shut at 2 to 4 rad/s,
+where the job allows 1.0: after 12 of the 16 such ways home that a `step` began
+and 3 of the 20 that a `withdraw` did (the other 19 hands had been carried on by
+another call first, and lifted none). Fourteen of the 80 flights failed by it,
+ten of them by it alone.
+
+**What is true now** (`Reach.lineless`, `retreat`, `_home_from`;
+`tests/test_caught_hand.py`). An empty hand sent out from rest by a `reach` is
+marked until its line in begins. Stopped before that, by a catch or by a stop
+condition, it goes home from where its joints are, as one still on its way
+always did. The way home that is judged against another robot before the hand
+lets go starts from there too, or the way judged would not be the way flown. The
+mark outlives a second reach from there, a refused call, a shut's `ease` and a
+restart. Every other call that sends the arm takes it (`_sent`), and so does the
+gripper once it holds something: a hand that holds comes out as it always did.
+⚠ A close under 10 N on nothing takes it too, its jaws reading as if they held
+something for a moment as they travel: such a hand backs out as before. A
+flight's row tells each such way home (`handEased`); no robot reads it.
+
+**Flown**, the same 80 flights with the rule
+(`~/pluggybot-training/batches/d45-caught`): no hand stopped so lifts the lid on
+its way home, in 32 such ways home. 37 flights pass, where 33 did. Of the 14 that
+had failed by it six pass; the others now fail by something else, five of them
+because they never get the lid open: the try after such a way home grips the knob
+about every second time, as it did before. Two that had passed fail, neither by
+its way home. One fall, as before, in the same flight.
+
+⚠ From rest only. A hand already out, sent on and stopped on its way, still
+backs out along its fingers. ⚠ And a grip that closed beside a knob presses on
+it as it opens, and its line out can still lift the lid: that is another fault.
+
+**Where else it acts.** Hardly anywhere in our own programs' hand jobs. Of over
+24,000 reaches on both robots about 70 were stopped on their way out, none of
+them at a drawer. Three hands stopped so from rest were sent home next: the chest
+from the hall at draw 50005, on the LIDAR robot; and on the camera robot, in
+4,673 reaches more with its depth camera at the D435's datasheet error, the chest
+from the store at draw 50201 and the door from the hall at draw 50205.
+
+## A hand that let go of a lid goes home elbow first
+
+**What happened.** The robot's own programs set a chest's lid down well: they
+pull it shut by its knob, open the hand and withdraw. The hand backs out 8 cm
+along its fingers, and from there the arm went home straight or out to its side,
+whichever dips less ("The way home"). Both begin by carrying the open hand on,
+ahead or aside. At a shut lid the lid's own handle is there: the hand went
+through it and threw the lid open again, and it fell back at up to 6 rad/s,
+where the job allows 1.0. In the flights below it was mostly the way out to the
+side that did so: it lifted the lid after 9 of 21 let-gos as deployed, and after
+35 of 66 with the arm's new rules, which send every such hand by the side.
+Straight lifted it after 2 of 33.
+
+**What is true now** (`Reach.gave`, `_elbow_way`, `_judged`;
+`tests/test_let_go.py`). That hand goes home elbow first: its 8 cm out as they
+were, then its elbow bent to `TUCK_ELBOW` where the arm stands, then by the side.
+The bend draws the hand back where the wrist is bent down, as at a lid's knob;
+with the wrist bent up it first carries the jaws on by a few centimeters. At the
+134 let-gos of a shut lid the flights had recorded, on the robot's model of
+itself with its body rising and turning beside the arm:
+
+| way home | goes through the lid's handle | takes |
+|---|---|---|
+| straight | 95 % | 2.1 s |
+| by the side | 48 % | 3.7 s |
+| elbow first, then by the side | 1.5 % | 4.1 s |
+
+(⚠ Where a way goes, not whether it lifts the lid: flown, straight seldom did.)
+
+**When.** The hand's last move was a procedure's `pull`, begun with its gripper
+closed on something, in which the hand gave across its way (`give`, the verb's
+default: how a lid, a door or a drawer is moved). Every other call that sends
+the arm takes the mark (`_sent`), so what is put down with a `move_hand` or with
+`give=0` is left as it was, and so is what the loop itself pulls: a charge's
+plug, the lift a walk begins with. The mark outlives the 8 cm and a restart, and
+ends as the way home is chosen. A flight's row tells each way home gone so
+(`handEased`, `elbow`); no robot reads it.
+
+- ⚠ Not where the body goes home beside the arm and leaves straight clear
+  (`_picked_turning`; "A way home judged on the posture going home beside it"):
+  that hand goes home as any. Something set down low by such a pull, a cart at
+  the robot's side as at the store's shelf, would else send the arm under the
+  cart's top as the trunk comes up. In physics, on a bare floor with the shelf
+  and the cart, the arm struck that top in 15 of 51 such ways home (up to 291 N,
+  one fall) and, as that judge has them, in one (95 N). At a lid it changes
+  nothing: straight dips 16 to 34 cm there, and the elbow's way stands at the 134
+  let-gos above and at the 140 kept from the flights below.
+- ⚠ Not with none of the arm ahead of the robot's front: at a drawer pulled
+  close the side way swept a jaw into its face and pushed it 4 cm back in
+  (#560). That arm goes straight home, as it did.
+- ⚠ Not for a way to a carry pose, nor for the question a reach asks before it
+  goes, whether its hand could come home from there (`_returns`): that reach
+  takes the mark, so its hand will never go home so.
+- ⚠ The way is never handed to `_turning_home`: that picks between straight and
+  the side way, and a way it has no name for raises, which would end the flight.
+- With another robot by, this way is the first asked to keep off it and the ways
+  the arm had before are asked after it.
+- The lid is in no judge. "Does this way come back at the place the hand let go
+  of?" missed a third of the ways that went through the handle.
+- ⚠ Nor is the way asked of the robot's own trunk, as no way home is, and no
+  flight would show it: a robot does not meet itself in the simulation. On its
+  model of itself, at 129 recorded let-gos of a lid and 8 of a drawer the arm
+  came no nearer the trunk than it had begun or hangs at rest, but for 3 mm in
+  one. Of 400 arms drawn at random over the space ahead, 3 went through it as the
+  elbow bent; the way drawn in (`_tucked_way`) does so there too.
+
+**Flown** on the LIDAR robot: 80 flights of one robot's own chest program and 24
+of its drawer program, on set-ups nothing had flown before, the same on three
+trees.
+
+| | as deployed | the arm's new rules and the caught hand's | those and this |
+|---|---|---|---|
+| chests passed, of 80 | 29 | 30 | 61 |
+| flights with a fall | 0 | 2 | 0 |
+| shut lids let go of | 54 | 67 | 67 |
+| of these, lifted again on the way home | 11 | 36 | 0 |
+| drawers opened, of 24 | 24 | 22 | 22 |
+
+(The 36th lid was lifted in a flight that fell, its way home not on record.) The
+two drawers are lost to the arm's new solver, with this rule and without it. No
+way home moved anything but a chest's own parts by more than 5 mm. The first
+exception above was built after these flights and changes none of their let-gos.
+
+**What it leaves.**
+
+- An elbow past `TUCK_ELBOW` already is bent no further, so that arm goes by the
+  side alone. Of 68 shut lids let go of on the set-ups the rule was made on, one
+  was lifted, by such an arm: its elbow stood at 1.92, a jaw's pad came up under
+  the handle's bracket as the shoulder rolled out, and the lid rose 11 degrees.
+- A lid is left the old way where the hand's last move is not that pull: moved
+  off it with a `move_hand`; pulled again, empty, after the let-go; a step or a
+  walk begun with the hand still closed, whose own lift comes first; and an arm
+  held on its way home and sent again.
+- With another robot in the elbow's way a withdraw can be refused that would go
+  without this rule: at 8 recorded let-gos of a drawer in one of 320 made-up
+  places of that robot, at 66 others, nearly all of a lid, in none of 792.
+- Of two hands out together, the first home goes elbow first low beside a cart
+  too: the body stays for the other hand, so the judge of a body going home is
+  not asked. So may the second with another robot by, its way judged while the
+  first was still out.
+
 ## Depth from the cameras alone, scored (issue #816)
 
 Stage 1 asked whether a learned depth model reading the cameras the robot
@@ -16922,6 +17228,1066 @@ in the withdraw with it empty.
   review on the loop's head (12-22), as is a posture that would bring the body
   back in being held with the rest while the hand's force eats the room (the
   49.3 s stand above).
+
+## A stand asked with the head under a shelf board
+
+In one flight of the shop's shelf job (`solve.py --feature shelf`, from the
+checkout, draw 31302) the robot bowed 0.95 rad, and the top of its head came to
+rest just under the shelf's second board. As its hand drew back it was told to
+stand. The standing policy is not told "stand": it is shown a posture that ramps
+there, 0.6 rad/s in pitch. The legs pushed the head up into the board at up to
+463 N, the trunk stayed at 53-54 deg, and the posture shown rose on without it.
+0.9 s later the two were 35 deg apart, which is the fall watch's line, and it
+was no false alarm: with the watch out of the way the head slid out, the body
+whipped up and went over.
+
+The ramps now wait for the trunk (`reach.TRUNK_HELD_RAD`, `Reach._take_pace`):
+while its pitch, by its IMU, is over 0.15 rad deeper than the pitch it is held
+at, they stand still. One flight a line, the same draw; its job fails in each,
+the frame dropped later on:
+
+| line | fall | the head presses until | the most force | upright at |
+|---|---|---|---|---|
+| none | 85.8 s | (falls) | 463 N | |
+| 0.20 rad | none | 87.4 s | 416 N | 88.5 s |
+| 0.15 rad | none | 88.3 s | 406 N | 89.6 s |
+| 0.12 rad | none | 89.3 s | 338 N | 90.6 s |
+
+- The line is bounded from below by the trunk's own lag: over 14 development
+  flights with a recorder that changes nothing, ten of the LIDAR robot's and
+  four of the camera robot's, the 11 that passed their job never lagged 0.10
+  rad, down to bows of 0.81 rad. The most in the others was 0.11.
+- ⚠ The wait lets go and takes hold again about every half second as the trunk
+  creeps up (six waits, 3.17 s in all), so its bound, `TRUNK_HELD_S`, adds up
+  over the whole rise. Begun again at each wait, it would never run out.
+- ⚠ A clock sized on the ramps' own time (2.2 s at most) stands still while
+  they do: a withdraw's wait for the stand, a look's for its bow, both of the
+  walk's hand-over's, a moved hand's for its posture. Before, the withdraw's 4 s
+  could end inside the rule's 10, and the next verb began with the head still
+  under the board. In the 0.15 rad flight above the withdraw now has about 2.2
+  of its 4 s to spare; it had about 0.8. A hand-over's hold is left out of the
+  walk's or the step's own clocks too (`held_s`): counted, a drive read
+  "stalled" before its first stride. So that no such clock can stand still
+  longer than the 10 s, the rule acts only where it alone stops the ramps, not
+  where the balance of a hand closed on something already has.
+- ⚠ A trunk that never comes free still falls. With the head kept from sliding
+  out by a spring of the instrument's, the robot stood pressed for the whole 10
+  s, its withdraw waiting with it; the ramps then ran on toward the stand, and
+  it fell 0.6 s later, still in the withdraw. By one flight.
+- ⚠ The head still presses on the board, at about 400 N for 3 s: nothing keeps
+  it from under the board in the first place. And while the ramps wait, a true
+  tip forward is read a little later, the pitch held staying deeper.
+
+## An empty hand far out, over the toes
+
+At the far shelf (draw 31500) the camera robot tipped over its toes with its
+empty left hand 0.66 m out, touching nothing. Its arm was over the top (the
+shoulder rolled past about 2.2 rad, the elbow almost straight), and the standing
+policy leans forward for an arm bent so ("What the lean is", above). On a bare
+floor the same hand at the same place stands the body 1-2.5 cm behind its soles'
+middle with the arm in front, and 6-9 cm ahead of it with the arm over the top;
+the soles' front edge is 11 cm ahead. Any change of posture then swings the body
+a few cm more, and a `pull` asks for one about each second.
+
+It needs no shelf and no camera head. On a bare floor, a `move_hand` out to 0.66
+m and three pulls tipped the deployed tree's robot over in 4 of 16 noise seeds
+and moved its feet in 2 more; on the camera build's tree, 3 of 7 with the camera
+head and 2 of 7 with the LIDAR's.
+
+So a procedure's move of an empty hand now ends out of reach once the body's own
+room to the nearest edge of its soles that the hand is out past has read under
+4.5 cm for 0.1 s (`reach.TOES_ROOM_M`, `Reach._on_toes`), and the body stays in
+the posture it has got to. The room is the balance's (`Reach._room`, "A posture
+taken with the hand closed on a lid"), with no hand's force in it. With it the
+same 16 seeds had no fall and no foot moved; it acted in 15.
+
+- The line marks the danger, not the fall: the falls whose room was read began
+  from 4.3-4.5 cm, and so did seven runs that stood. Ten development flights, six
+  of the camera robot's and four of the deployed one's, never read under 5.7 cm.
+- ⚠ A pull has to be in it. With carries alone the draw still fell: the program
+  answers a short `move_hand` with a pull further out.
+- A hand on its way back in goes on, decided once a leg as the leg begins: judged
+  on what was left of the way, its last centimetre was ended too. A path is on
+  its way in by its end, on a leg that goes no further out. A pull is while the
+  hand is no further out than it began: one partly in passes its nearest point
+  and goes out again.
+- ⚠ A way straight up is ended, on purpose, a put-down's raise too: the draw went
+  over as its trunk rose with the hand far out.
+- ⚠ Slowing the ramps instead, as for a hand closed on a lid, held in one flight
+  of the draw and fell in another: it read 5.9 cm as the rise began, and stopped
+  it too late.
+- ⚠ The room is read toward the hand, off every edge the hand lies outside of,
+  not to the nearest edge of all: a pull pressing ahead and down leaned the body
+  back to 3.6 cm from its heels, 18.7 cm from its toes, and was ended "out of
+  reach" with the hand 0.44 m out. So a body near its heels while an empty hand
+  presses outward is not ended by this rule. For a hand whose press tips the
+  body away there are others: a carry's (`_carry_shoved`, #782) and a way home's
+  (`_shoved`, #818). ⚠ A pull has no rule for it: its asked force (20 N at most)
+  bounds only the push along its way, and #699 gives up a posture past 40 N. ⚠
+  Nor is a body on its toes for the other arm ended, while this hand is beside
+  or over the soles. One edge alone, the one the way to the hand crosses, will
+  not do: with the feet a little staggered the soles' front is two edges at an
+  angle, and in 7 of the 15 seeds the rule acted in, the body was nearest the
+  other.
+- It costs reach: with the arm over the top the hand ends about 0.60 m ahead,
+  where it could get to 0.65-0.75.
+- ⚠ A hand that holds something leans the body the same way and is not covered,
+  nor is a `reach` straight out so far. The root is the policy's lean.
+
+## A rise that stops short of the toes (the loop of 12-28, A131)
+
+**What went wrong.** A procedure moves an empty hand that is far out: back from
+the shelf it has just set a thing on, or down to one it will take. The move asks
+the body up out of its bow, the hand holds still meanwhile 0.6 m out, and the
+rise carries the body's weight over its toes. In all 28 falls of the first two
+rows below it stood 10 cm inside them as the rise was asked and 6 cm a second
+later, and was past them after 2 s, nothing pushing on it harder than 13 N. It is
+the lean of the section above with the trunk still coming up, and that rule
+missed it: it ends no hand on its way back in, and where it did end the move, a
+hand on its way down, the hand stayed out and the body went over all the same.
+
+**The rule** (`reach.RISE_ROOM_M`, `Reach._on_toes`, `_stop_rise`). While the body
+comes up under a procedure's move of a hand that holds nothing, a carry or a
+pull, and its room toward that hand (the toe guard's own reading) has been under
+8 cm for 0.1 s running, the rise is given up where it has got to. That move takes
+no other posture, and the hand goes on from there, back in as well as out.
+
+**What it did.** On a development tree with the same arms and loop as this one, flights begun again from the same second, each nine times with
+other sensor noise (one of them did not finish):
+
+| fell (passed) of | today's solver | the arm solved again off its stop | ...and this rule |
+|---|---|---|---|
+| two put-downs, garden and station: 18 | 0 (18) | 10 (8) | 0 (18) |
+| two takes, lab and lobby: 18 | 13 (1) | 18 (0) | 0 (17) of 17 |
+| 23 other set-outs: 207 | 4 (100) | 9 (151) | 0 (157) |
+
+It acted once each in 62 of those flights and the store's nine (below), 44 times
+under a hand on its way back in. It lost none that passed without it. The other
+flights ran as without it.
+
+- ⚠ **The arm solved again off its stop does not go without it** ("A joint on its
+  stop, left out of the arm's solve"): that solve holds the hand out at its place
+  while the body rises, where the old one's miss let the trunk carry it up.
+- *8 cm.* It reads 6.8-7.8 cm as it acts and the body goes on by up to 2.1; the
+  least true room in the next 3 s was 5.2 cm, over the toe guard's 4.5. At 7 cm
+  one of the 207 fell; at 9 cm it acted 97 times and 5 of the 18 takes were lost.
+- ⚠ The trim stands still after it too, while an arm at rest presses on
+  (`_stay_short`). The rule of the next section acts after 0.2 s and this one
+  after 0.1, so that rule found the body in its posture already, and the trim went
+  on lifting the trunk into the arm: on a stand-in 31 to 48 N of push 5 s later,
+  20 to 25 with the trim still.
+- A body that has got to the posture asked, what its legs are shown still a hair
+  short of it, is left to it, and no row tells a stop.
+- ⚠ Not for a body that gives a posture up for a load its hand came down on
+  (#699): it comes up until the hand reads light. As first built this rule
+  stopped it there: on a stand-in whose load grows with the bow, with 7.5 cm of
+  room, 31 to 43 N stayed on the hand where 9 at most had. No such stop is on
+  record: of 62 such rises in the flights copied, 7 read 7.2 to 7.7 cm of room,
+  all flown without this rule, and none went over its toes in it (five of the 7
+  fell 5 to 6 s later).
+- Not for a full hand, a hold, a withdraw, a way home, a look or a reach, nor the
+  loop's own moves. ⚠ A hand on its way home that is caught as the body rises is
+  another fall: at the store the arm went out to its side and under a cart's top,
+  and with this rule 8 of 9 still fell.
+
+A row says where it acted: `risesStopped`, each as [sim s, the hand, "carry" or
+"pull", whether it was on its way back in, the room read, m, the posture held
+there]. No word a robot reads says so.
+
+## A turn that is carried away
+
+A procedure's `face` turned the robot 90-130 deg to the left where it stood, its
+pelvis 0.14-0.17 m from a table's leg and 0.14-0.21 m from a trash bin (one
+live task flown again on the deployed tree, keys 0-5). On a free floor its feet
+sweep 0.27-0.30 m and the pelvis moves 5-10 cm. Here its hanging right hand
+caught the table's leg, the turn walked the body on into the bin, and it
+tripped: 5 of 6 fell, 33-49 cm by the truth from where the turn began. With the
+table's legs made untouchable from that turn on, 3 of 3 stood, moved 8-14 cm; with the bin
+alone so, the one flown was still carried 30 cm and stood. A turn on the spot
+asks nothing of the room before it begins.
+
+So a procedure's `face` ends when its arms say a hand is caught
+(`mission.verb_face_routine`), answered as a turn that did not reach its heading.
+The arms are read by their own drivers: a joint's reply against the target last
+sent it (`Reach.arm_errors`), as growth since the turn began, held 0.3 s
+running: a hand that comes free is no catch. Either ends it:
+
+- **caught** (`FACE_CAUGHT_RAD`): a joint 0.11 rad further off, at any distance;
+- **carried** (`FACE_LEANT_RAD`, `FACE_CARRIED_M`): a joint 0.05 rad further off
+  with the pelvis, by the belief, 18 cm from where the turn began.
+
+Two hands are caught in that scene, one after the other. By the simulator's
+contacts (keys 12 and 4, no line): on key 12 the left gripper was pressed up
+under the table's top from the turn's first step to 0.8 s, at up to 105 N, and
+came free; the right one was on the table's leg from 1.3 s, and the body went
+into the bin. On key 4 the left hand touched nothing at first and the right was
+on the leg from 0.2 s. By the arms' readings 15 of the 24 keys go as key 12, the
+left wrist first and the right arm a second later, and nine as key 4. So on the
+15 the rule ends the turn for the hand under the top, which is not the catch that
+fells it: with no line six of them stood and nine fell.
+
+Recorded with no line, on the 24 keys (up to the tip) and 83 ordinary turns (20
+on the camera robot):
+
+| | the turn into the bin | ordinary turns |
+|---|---|---|
+| most a joint was further off, held | 0.115-0.162 rad (15 keys), 0.088-0.139 (9) | 0.078; past 18 cm 0.009 |
+| what ends it | caught, the left hand, 0.48-0.62 s in, 1-4 cm out (15 keys); caught, 1.2 s in, 15 cm out (1); carried, 1.2-1.6 s in (8) | neither |
+| 18 cm out | 1.2-5.0 s in (22 keys) | at least 2 |
+
+- ⚠ Neither half alone will do. 18 cm with the arms not read ended two ordinary
+  turns, whose flights lost their pass, and came too late for three keys, which
+  fell. 0.05 rad at any distance ended three ordinary turns of empty hands, and
+  their flights lost their pass too: a hand can lean lightly on something
+  through a good turn. On eight keys the hand is caught later or less hard,
+  and the second half ends the turn.
+- ⚠ The lines were chosen on these same draws. 0.11 rad is 0.032 above the
+  furthest ordinary turn and 0.020 under the least of the nine keys that fall and
+  need it (key 20, 0.130); the other seven that fall are ended at 18 cm. The
+  thinnest are two that stand with no line: key 14 reads 0.112, key 0 0.115.
+- ⚠ Not known. One line in radians is another push at each joint: 0.11 rad is
+  about 35 N m at the shoulder's pitch and roll, 7.3 at its yaw and the elbow,
+  1.7 and 1.2 at the wrist. So a caught upper arm hardly shows, and a load of
+  about a kilogram that slips could reach the line at the wrist. Neither is
+  measured, nor the other robot pushing an arm, nor a hand on the robot's own
+  body. The camera robot has no turn into a bin on record.
+- A turn ended so is not begun again where it was: until the walks since have
+  moved its stance 5 cm or turned it 0.5 rad by its legs' own reckoning, or a
+  program has sent an arm somewhere (`FACE_AGAIN_M`, `FACE_AGAIN_TURN_RAD`,
+  `FACE_AGAIN_RAD`), `face` answers no at once and takes no step, because asked
+  again at once the turn went on, each ask with 18 cm of its own, and 5 of 10 of
+  these keys fell within three asks, where none did refused (flown so, and again
+  with a 0.45 rad bow between the asks, on the refusal's first form, which
+  counted 5 cm of a walk's own ticks: every later ask was refused and moved
+  nothing). Every heading is refused, also one it already faces; and a hand sent
+  out and brought home frees the turn, as a robot that came to rest 5 cm away
+  and came back is free. ⚠ So does a run that ends, or is cut off, within the
+  half second a hand-over's own arm is on its way home: the rest of that way
+  reads as an arm sent.
+- ⚠ Each walk is read from where the legs reckon the stance as it is asked to
+  where they reckon it once they have come to rest (no walk asked, both soles
+  planted 0.1 s, and the standing legs or 0.8 s since the last walk asked), and
+  the walks are added as vectors, so out and back is nowhere; a `face` asked
+  before that rest reads the walk as it is then. Never a sum of its ticks: so
+  read, three steps of 3 cm freed the turn with the feet 0.5 cm away, and of 30
+  steps whose feet went 5 cm or more 14 did not. The wait for planted soles ends
+  2 s after the last walk asked, as the hand-over's own does: a sole on something
+  5 to 12 mm thick never reads planted, and the walk, never read, took in what
+  the legs count as it stands.
+- ⚠ A walk its legs read under 1 cm moved it nowhere (`FACE_WALK_LEAST_M`). A
+  step too short to be a stride reads 0.5 to 0.7 cm out as it walks and most of
+  it back as it stands, so the walks alone added up: with a hand held on a bare
+  floor, six to eight steps of 3 cm back freed the turn, the feet 1.8 to 3.1 cm
+  away.
+- ⚠ Standing adds nothing. The soles twist where they are after a turn (0.14
+  to 0.29 rad in a minute, which the legs read to 0.05), and the legs' count of
+  the place follows a corner of the sole: in eight stands of 60 s on a bare
+  floor it went 4.1 to 6.6 cm from where it began, the feet's middle 0.7 cm at
+  most. Bows and corrections of the belief drop out with it.
+- ⚠ But what the stance twists back as it stands after a walk comes off what the
+  walks turned it, down to nothing: of three turning steps of 0.3 rad two stood
+  at 0.12 and 0.21 a minute later, the legs within 0.02, the third at 0.30. Never
+  added: after the ended turn itself the whole robot turns back too, with nothing
+  asked of it (hands free 0.10 to 0.35 rad in the first minute and no further by
+  300 s; with a hand held by a spring up to 0.41), and that is no way a program
+  took it. And by where that stand has left it, never tick by tick: only ever
+  taken off, the noise of the reading wore the same two to nothing in 15 s.
+- ⚠ A walk that only turned on the spot counts by its heading alone: the legs
+  read up to 7.8 cm there that the feet did not go, and the turn itself within
+  0.007 rad. On 120 steps (ahead, back, to each side, turning), half of them after
+  12 s of standing, the two rules, worked out beside the flights, freed 61 of the
+  62 that went 6 cm or 0.6 rad and kept all 35 under 4 cm and 0.4 rad. ⚠ They were
+  shaped on those same steps.
+- Flown as it stands on a bare floor, a hand held by a spring and the turn ended
+  by the rule itself, 32 runs of up to eight steps of 3 or 4 cm, `face` asked
+  after each: none was begun again with the feet under 4 cm and 0.4 rad from where
+  it ended (before the 1 cm line and the twist taken off, two of the review's own
+  such runs were, 1.3 and 1.5 cm away). Steps ahead freed it at the first or
+  second, the feet 6.1 to 10.6 cm away; steps back never, 1.3 to 4.9 cm away.
+  Turning steps of 0.1 and 0.15 rad, the hands free, freed it in 8 runs of 8, the
+  stance 0.46 to 0.53 rad round.
+- ⚠ What stays wrong: steps each read over 1 cm still add up past the truth
+  (after eight of 4 cm back, a hand held, one count read 4.6 cm with the feet 1.9
+  cm away; asked on, two such runs of four were begun again, at the ninth and the
+  eleventh, 2.1 and 2.3 cm away). A sidestep to the left is read short: 3 cm asked up to eight times,
+  the hands free, freed the turn at the second in two runs of four, at the seventh
+  in one, the feet 16 cm away, and not at all in one, 23 cm away; with a hand held
+  eight of 3 or 4 cm never did, 3.7 to 6.6 cm away. A step that turns and walks
+  counts the turn's false metres too. A correction made during a walk leaves its
+  error in that walk (0.5 rad moved the reckoned place 2.5 to 4 cm).
+- ⚠ Of the arms only what a program sent counts. The targets in `data.ctrl`
+  moved up to 0.026 rad in a bow, with the gravity fed forward in them, so the
+  joints commanded are compared (`Reach.q_cmd`). A hanging hand drawn in for a
+  push (#798) is the reflex's, so that side is not compared until the hand is
+  sent out. And what the hand-over to the walking legs sends home (an arm left
+  held on its way, or carried with nothing in its gripper) is the walk's: what
+  was sent is taken afresh all through `to_walk_routine` and as it ends.
+- ⚠ Each other `face` takes its zero, the place and the arms' readings, as it
+  begins. So a turn begun with a hand already caught, after a walk, is not ended
+  by that hand; and a leg or the trunk caught with quiet arms has no line at all.
+- Rows carry the furthest any `face` went and the most an arm read
+  (`faceCarried`), and `faceStopped` where one was ended: which half, when, how
+  far out, the hand, its joint and what that read.
+- The turn begins once the walking legs have it: the hand-over's way up out of a
+  bow (up to 16 cm) is no carry.
+- ⚠ Where it saves anything it saves a fall, not a job: the robot is left between
+  the leg and the bin with its turn not made. Eight of the 24 keys stand and make
+  their turn with no line, and it ends theirs too.
+- ⚠ A 0.25 m walk back first, then the turn, took one key of six back into the
+  bin, and it fell: it needs a way known to be free.
+- The loop's own turns (a charge's, a place's) use the same routine and are not
+  bound, nor is a `step`'s turn. Once the heading is reached the line is read no
+  more: the turn was made.
+- The answer still says "within its time", which is not why such a turn ended: its
+  words cannot tell a turn ended for a hand from one whose time ran out; the rows
+  can.
+- ⚠ A hand pressed hard on furniture ends a turn that might have been made: 0.11
+  rad says a hand is held, not that the body will fall.
+
+## A way home judged on the posture going home beside it
+
+A way home is straight to the rest unless that dips lower ahead of the robot's
+front than the side way does (#539). Both were read on the robot's model of
+itself as it stood; but the stand goes home as the arm sets off, so the judge
+read a body that would not be there. It went wrong both ways round.
+
+**The waist: straight, where the side was clear.** Clearing the table, the robot
+sets a dish down in the tray with its waist turned 60 degrees to the right, its
+left shoulder ahead. In some flights the `withdraw` after it came straight down
+over the tray, and the open jaw dragged the plate just set down. Turned so, "out
+to its side" lies out over the table: the two ways read within 2 mm of each
+other, 30 to 40 cm down, and a tie goes straight. By the time the arm is lowered
+at its side, that side is no longer over the table.
+
+**The trunk: by the side, where straight was clear.** Hanging a frame in the
+store's shelf (draw 50209, on a development tree's camera robot) the robot lets
+it go crouched 22 to 23 cm and bowed 46 to 54 degrees, its left hand 0.59 m
+ahead and 0.55 m up, a cart's top 0.70 m up at its left. Held still in that bow,
+straight dips 35 to 47 cm on its model and the side way less once the waist has
+turned, so the arm went out to its side: the jaw met the cart's leg 0.2 s in,
+then the underside of its top, the trunk rose on against it, and the robot went
+over its toes. 15 of the 17 such ways home on record ended in a fall. Sent
+straight there, the trunk coming up lifts the arm: flown, its jaw dipped 0 to
+3.4 cm.
+
+**A touch: straight, onto what had stopped the hand.** At the door the left
+hand's first reach can come down with its jaw on the leaf's top edge, 1.02 m up,
+and stop there on a push of 80 to 85 N. On the body as it stood straight dips 21
+to 34 cm, so the arm went out to its side, and the jaw slid off the edge. On the
+body going home it dips 2 to 5 cm: as first built, this rule sent the arm
+straight down onto the edge, where it was held, and the door never opened. That
+lost 5 of 182 door checks, on a development tree with the same rule. What
+stopped the hand is by it still, and in neither judge.
+
+**What is true now.** Where the body is off the stand -- crouched, bowed or its
+waist turned -- and goes home beside the arm (the arm on its way to its rest, no
+other hand still out), each way is read with the trunk, the waist and the arm
+each on its own command's clock (`swing_clock`, #747's), the front read at each
+moment's body (`Reach._picked_turning`). It is straight still, unless that dips
+past the bar and the side way dips less. It reads the robot's own joints, its
+trim and its commands alone.
+
+- **It begins where the body stands:** what the legs are shown less the trim
+  (`_off_stand`), for the standing policy leaves that much between what it is
+  shown and what it holds. Begun as shown, the judge read nothing of the 0 to
+  3.4 cm above; less the trim it reads them to 0.9 cm. A height or a bow the
+  stand's own ask would not move counts as none: by the difference alone a robot
+  standing at the stand read off it in 8 % of its ticks.
+- **The bar is 7 cm where the trunk comes up beside the arm**
+  (`HOME_RISE_DIP_M`, the whole way), from a body as low or as bowed as the
+  least posture a plan takes (`LEAST_POSTURE`: 8 cm or 0.15 rad, less the 5 mm
+  or 0.02 rad within which a posture counts as reached), else the 1 cm it was
+  (`HOME_DIP_M`). ⚠ Fitted to what was recorded, and it stands in a gap: over
+  125 ways home straight dips 6.7 cm at most at the store, 3.3 and 7.8 in two
+  others, and else nothing or 18.6 cm and more. At 1 cm nine of the store's 17
+  went by the side. The copies flown below leave the same gap: of 92 ways home
+  begun with the body down, straight dips 6.3 cm at most in 50 and 18.2 or more
+  in 42. ⚠ That is where arms went home from, not where one can stand: of 146
+  arms read out at a table with the body down, each as if it went home there, 38
+  dip 7 to 18.6 cm. ⚠ The whole way, not only while the trunk's ramp runs: a
+  straight way dips last, 2.3 to 2.8 s in, the trunk up by then; asked at each
+  moment, those nine went by the side as at 1 cm. ⚠ Opened by any height or bow
+  off the stand, as first built, it sent an arm down over the work beside a
+  trunk that lifts nothing: with the body put 6 mm low, 5 of 177 recorded arms
+  went straight, up to 5 cm down, that go out to their side from the stand. No
+  way home on record began between the two: none of the 140 begun with the body
+  off the stand in the copies flown below, nor of 307 others.
+- **The body is walked between two statues** (`_body_home`), the one it stands
+  in and the stand's own: the same dips as a statue at each look, to the last
+  digit, over those 125, for an eighth of the computing. Its toes are read once,
+  as it sets off: the walked body's legs are the stand's, and off them a dip was
+  18 cm wrong. ⚠ The stand's own, asked already or not: a posture that is asked
+  is posed as the body holds it, so an arm sent home again with the stand asked
+  and the trunk still down was judged, as first built, on a trunk that never
+  comes up. Straight read 30 to 35 cm of dip where there is none, and the arm
+  went out to its side. None of the 162 ways judged in the copies flown below
+  was read so.
+- **Where a touch ended the hand's last move, this judgment sends no arm
+  straight that would not have gone so** (`Reach.touched`): the way found on the
+  body held still is gone. A touch is a reach that a push stopped on its way in,
+  a hand that caught or pressed on its way out, a carry that read a load and got
+  no further, or a way home that something held, whose arm is raised 5 cm and
+  sent home again: what held it is by the way it had taken. The hand's next
+  move, but its way home, lets go of it, and so does a way home once over. ⚠ Not
+  a move that arrived, a place out of reach, a stop a program asked for
+  (`until`), or a pull, which is asked to press: at the store's shelf 12 of 18
+  ways home came after a pull, and straight is what saves that robot. A change
+  the other way, from straight to the side, holds whatever the hand met.
+- **As it was, to the bit:** with nothing of the posture off the stand, another
+  hand out, an arm going to its carry pose, or none of the arm ahead as it
+  stands (the stand waits for the arm then, #693). So is the answer to a plan's
+  question, whether an arm could come home from a reach it has not made
+  (`_returns`): the plan's posture is not the present one.
+- **What it changes:** beside the judge of the waist alone, the store's 17, all
+  straight now, and 5 of the 108 other ways on record: 4 straight, one by the
+  side (its straight way dips 47 cm on the body coming up, where the crouch it
+  stood in hid it).
+- **What it costs:** 0.22 s of computing as the arm sets off (median; 0.29 at
+  most), where the waist alone took 0.07 and the body held 0.02. With another
+  robot by, 0.24 to 0.27 s, and 0.11 to 0.13 each second a hand waits for its
+  way to clear, its two statues kept.
+
+**With another robot by**, the way judged on the body held still is worked out
+first, the other robot's body kept off (`_kept_off`). The pick made on the body
+going home takes its place only where it is itself clear of that robot: as the
+body stands, stood up, and all the way home (`_swept_clear`). Otherwise the
+first answer and its words stand. First built (the waist alone), that pick
+replaced the first answer: the side way beside a turning waist dips nothing, no
+way that dips deeper than the pick may be taken, and so where the side way met
+the other robot nothing was left. In 120 made-up cases, a robot 0.5 to 1.2 m
+off, an arm had a clear way home in 79 without the rule and in 44 with it. Those
+count that it happens, not how often. A pick both judges make is asked of the
+other robot once. Of two hands out together, the second home is judged again as
+it sets off, for the posture now goes with it: only the pick made on the body
+going home then takes the place of the way found clear before.
+
+**Flown**, the waist's part, on a development tree with the same rule and
+today's LIDAR robot (not on this one, whose other rules differ): 100 set-ups of
+`clear_table`, each with the rule and without it. 83 tables were cleared with it
+and 71 without: 12 won, none lost. It changed one way home in 32 of the 100
+flights, all the left arm's `withdraw`, 29 of them from a dish just set down in
+the tray; the other 68 flights were the same to the last figure. Without it the
+12 were lost to a plate that came down with nothing holding it (7), to plates
+stacked more than 3 cm apart (4) and to a plate that ended past the tray's walls
+(1). Of the other 20, 16 were cleared either way and 4 failed either way. The
+same one flight fell in both, and 21 flights touched something in each. ⚠ One
+robot was in the house: what the rule does beside another robot is pinned by
+placed ones, never flown. It also turns a way from the side to straight, where
+with the waist turning neither way dips and a tie goes straight. That was seen
+in the cube job (`place_cube`) on the same tree: 7 ways in 6 of 95 flights, one
+job won and one lost. The rows do not show whether the rule was why that cube
+was lost.
+
+The trunk's part, on a development tree with the same rule: copies of five shelf
+flights, each copy with the hand's sensor read a little differently, flown with
+this judge and with the waist's alone. At the store's shelf 0 of 9 copies fell,
+and 8 of 9 with the waist's alone. ⚠ The frame was lost before in every one: it
+is a fall the rule saves, not the job. In 3 of the 9 the jaw brushed the cart's
+top on its straight way home (36 to 60 N, 0.3 s at most), and in one of them it
+then pushed the lost frame off the cart; that copy's twin, out to its side, met
+neither. At the other four none of 54 fell with either, and the same 29 passed.
+In 33 of those 54 the arm went straight home, 1.4 to 6.3 cm down by the model,
+where the waist's judge sent it out to its side: on its way it touched nothing,
+and in the whole flight nothing its twin had not. On this tree one table pass
+(`pass`, draw 50503) sent an arm straight home from a crouch of 8 cm, 6.6 cm
+down by the model: it touched nothing, and the pass was made with the bar at 1
+cm too. The touch's, on the development tree: the five doors lost to it open
+again, each the same flight, to the last figure, as with the way judged on the
+body held still. So does set-out 53's on both robots, which the first form lost
+at its lever: pressed 30 to 34 degrees in every flight there, where the latch
+lets go at 32. On this tree the LIDAR robot opens the doors of 53, 103, 136 and
+165, flown once each.
+
+A row says what it did (`homesTurned`, `Body.homes_turned`): how many ways home
+an arm went were read on the body going home, how many went another way for it,
+and each that it picked otherwise, with whose way was gone (`by`: `turning`,
+`held` where another robot stood in the pick, or `touched` where a touch had
+ended the hand's last move, or something had held its way home). A question is
+never counted. A row with none has no such key.
+
+**Its limits.** ⚠ What stands at the robot's side is judged by neither way: at
+the store straight is taken because it dips little, never because the cart was
+seen. A hand that a touch stopped goes home no better than it did: at the
+store's shelf, the body bowed low, it would still go out to its side. In the
+flights read each hand there had arrived, or pulled, last. With another robot
+by, the stand it is asked of too is still posed as the body holds it once that
+is asked (`_kept_off`): an older fault, left as it is. The commands are not the
+body: held back by something, the arm would come down over the work, and the way
+home's guards (its stall, its shove, its hold) are what is left. While something
+holds down the trunk of a body coming up, the waist's command itself stands
+still, for up to 10 s (`TRUNK_HELD_S`), and the arm's walks on. With the waist
+still all the way, on the robot's model, an arm the rule sent out to its side
+dips as the straight way would have, and one it sent straight comes 7 to 12 cm
+lower than the side way would have. No trunk was held in any of the 795
+development flights with the waist's rule, of eight jobs. Two arms go home
+beside a body going to the stand and are judged on it held: one on its way to
+its carry pose, and the first home of two hands out together. The sweep against
+another robot (`_swept_clear`) takes the arm to be on its command, where a
+reach's swing allows it 0.2 s of lag: of 482 made-up places of a robot, one fell
+short of its bar so, by under 0.5 mm. A way judged with the posture going home
+too is kept where the other hand is sent out before the arm sets off, so an arm
+can go home by that pick beside a body that holds still: read in the code, not
+seen to happen.
+
+## The trunk stops for a pressed arm
+
+Clearing the table from the hall (`solve.py --feature clear --from hall`, draw
+50513, on the camera robot of #837) the robot crouched 16 cm for a look, its
+right hand waiting at its pre-grasp. Its left arm, hanging at rest, came down on
+the table's edge. The arm was drawn in for the push (#798); the trunk went on
+down, the arm carried 130-230 N, and the robot went over backward. Nine copies
+of the flight, each flown on from the start of that reach with other sensor
+noise, all fell.
+
+So a posture now ends where the body has got to once an arm that keeps no hand
+at work (at rest, on its way home, left held) has pushed 20 N the way the trunk
+is going for 0.2 s, as its own drivers read it (`reach.TRUNK_PRESS_N`,
+`Reach._press_stops`). The size, the time and the test for the robot's own body
+are #798's. None of the nine copies falls with it.
+
+- ⚠ The push that counts is its upright part: up in a rise, down in a crouch or
+  a bow. By its size alone the rule would have acted in 6 of 12 copies that the
+  same table left standing.
+- Read off the traces of copies flown on #837's branch, it acts in all 24 falls
+  at that table and in all 123 at a shelf, where an arm on its way home is under
+  a board as the body rises, half a second or more before each; and in none of
+  the 413 copies that stood.
+- Flown at that shelf, the nine copies of one flight fell 8 times without the
+  rule and once with it. In that one a jaw had stood against the cart's leg for
+  half a second when the rule acted, and the robot went over 0.7 s later.
+- ⚠ An arm that hangs straight down hardly feels a push up or down on its hand:
+  the push runs along its bones, and its motors carry almost none of it. On a
+  bare floor its hand had to be pushed up, as a table's top pushes it, with 86 N
+  (the robot upright or crouched), 118 N (bowed 17 deg), 75 N (32 deg) or 52 N
+  (46 deg) before the arm read 20 N. Pushed down, as by a board the robot rises
+  under, the arm read 1 N of 320 upright, and 20 N from 87 N on only bowed 46
+  deg. A hand held out in front reads right (29.5-30.3 N of 30 in most postures).
+  So a hand that comes straight down on a flat top is mostly not caught: of 64
+  crouches onto one, each flown with the rule and without, 32 fell without it and
+  30 with it.
+- ⚠ Ended, never waited out. Standing the ramps still, a held trunk's answer
+  (`TRUNK_HELD_RAD`), fell 3 times of 3 at the table: the arm goes on carrying
+  the body. That rule also watches a rise alone.
+- What was under way goes on without the posture: a look takes another, a carry
+  or a pull none, and the stand of an arm on its way home is asked again when
+  every arm is at ease, and as one held on its way sets off again from its raise.
+  Pressed at the last of them the robot stays bowed until the next posture is
+  asked.
+- ⚠ The posture's own trim stands still with the body, for as long as the arm
+  still reads 20 N (`Reach._pressed_on`). The trim closes the last centimetres
+  between the posture asked and the trunk, so after a stop it went on lifting. In
+  a scene made up for it, the robot bowed with its hand held under a board whose
+  edge its chest met too, the push rose from 112 to 203 N in 4 s and the robot
+  went over backward in 14 of 20 runs: 12 in the arm's next move, a withdrawal
+  or a step back, two on the way home itself. With the trim still it stood in all
+  20 of the same draws. The trim runs again by itself the moment the arm reads
+  less, or as another posture is asked. The one held, asked again as another
+  hand's next move begins, is no other: read as one, it set the trim going, and
+  the push of a hand held under a board rose from 42-51 N to 56-58.
+- ⚠ The stand a walk asks is ended by none: a posture ended reads as settled, and
+  the walker would take a bowed body. There an arm held under something can
+  still be lifted into it.
+- A waist that turns alone is not covered: the rule acts only while the legs take
+  a posture. And a charge is not fenced off: a posture its reach takes may be
+  ended as any other. The plug docked and taken out again three times with the
+  rule in had no stop.
+- ⚠ It reads arms alone. In the loop of 12-21, with another way of solving the
+  arm (#820), a door program's falls were of two kinds. In one the body, bowed
+  over a counter, met the counter's edge with its pelvis as it rose: no arm
+  presses, and this rule says nothing. In the other the hand is caught against
+  the counter's side and the next move of the arm tips the robot: a push
+  sideways, or a hand at work, and this rule says nothing there either.
+
+## A hand that arrives pressing
+
+Clearing the table from the garden (`solve.py --feature clear --from garden`,
+draw 50515, the LIDAR robot on #837's branch) a jaw of the left hand came down
+on the standing place card at 37-41 N as its reach arrived. The hand went on
+pressing through the look and the pull after it, and the robot went over
+backward: 9 of 9 copies of the flight, each flown on from the start of that
+reach with other sensor noise.
+
+A reach that arrives pushing on along its fingers past 33 N is now held where
+its senses put the hand, as a hand is before its jaws shut
+(`reach.ARRIVED_EASE_N`, `Reach._arrived`, `ease`). The hand does not move: its
+command walks back to it, so that the arm's spring stops driving it on. The reach
+has arrived all the same. The push fell from about 40 N to about 20, and none of
+nine copies falls.
+
+- 33 N is the middle of a gap: the 24 arrivals at a table that ended in no fall
+  came in at 14-28 N. From 10 N on, where a close begins to ease, the rule acted
+  in 16 of 56 copies of the table cleared with nothing wrong in them and changed
+  the rest of each: 4 passes lost, 3 won. ⚠ One tick's reading swings by a few
+  newtons: over the two ticks before it arrived the fall's hand read 30-41.
+- Its command walks back as far as the hand was held off its place: 2.7, 3.6 and
+  4.6 cm for a hand let down onto a box, 6.9 cm with the arm at 0.4 of its
+  stiffness. A procedure's reach whose hand still presses more than 7 cm off its
+  place 0.3 s after its command arrived is stopped short instead (`FAR_M`); the
+  loop's own reaches have no such line.
+- ⚠ Along the fingers alone, and only as a reach arrives. A push across them, one
+  that begins later, a pull's end and a carry are left as they are; 30 N for 0.15
+  s on the way in still stops the hand short.
+- Where it acts: a reach down onto something. The cube's arrives on its board at
+  27-106 N, and nothing is changed there: the close begins a physics step later
+  and eases the hand itself. At the table a look and a pull follow, and the hand
+  presses through both: of 11 such arrivals 8 still read over 10 N a second later,
+  so a wait does not tell the fall's hand from the others. A row names the verb
+  the hand arrived in and the next one (`easedAtArrival`).
+- ⚠ Not "stopped short" either. Counted on past its arrival by the way in's own
+  stop, such a hand lost the cube 2 times of 2 at the store, where it has to close
+  on the board it presses; eased, the cube passes 4 of 4.
+
+## A replan's waypoint beside the robot (issue #835)
+
+A walk plans again every 2 s, and the new plan's first waypoint (every other
+cell of the planner's 10 cm lattice from the robot's own) lies 0.2-0.36 m away.
+Where the plan bent at the robot, it lay 40-90 deg to one side: inside the
+humanoid's turning circle, which `command_for` makes about 0.2 m (at most 1
+rad/s, at least 0.2 m/s, a pivot only past 60 deg). The plain law spiralled in
+and turned 60-110 deg before it came within the rover's 8 cm, and the next
+waypoint lay on the other side: the heading swung back and forth where a route
+bent, 18 overshoots on 8 of #817's 11 probe walks (11 % of their walking) and 11
+mid-walk in a served flight of the deployed build (7 %). A point under the same
+law reached every one; the body ran a few centimetres wider (told to pivot, it
+walked on at about 0.15 m/s), passed 7 of the 18 at 8-12 cm and turned on to the
+next replan. It is the orbit's root ("Pure pursuit orbits a nearby target"),
+short of the orbit: the pivot past 60 deg stops a full loop.
+
+What is true now: a waypoint before a walk's last is passed at the body's
+`WAYPOINT_PASSED_M`, the humanoid's 0.20 m; the last, the final approach and a
+step aside keep `WAYPOINT_REACHED_M`. On the 11 walks each walk was faster
+(272.6 s to 238.4 s in all), no full turn flipped mid-walk, nothing touched,
+front-stopped or fell, and doorways were crossed up to 8.3 cm off their middle
+against 6.1. The terminal approach still turned back and forth for under a
+second at two goals, 8-10 cm out: standing 8 cm from both the goal's lattice
+cell and the goal, the drive steers at each by turns. `tests/test_navigation.py`
+pins the law through `command_for` and the drive's two reaches.
+
+Passing sooner cuts a bend, but a bend is not where a walk comes nearest a
+wall's end: the lattice rounds an end in two 45 deg bends and passes it on the
+straight between them, 0.33-0.39 m from its face as the end sits against the
+lattice. Over 384 walks of a point under the same law round a wall's end and
+through a door and on (the wall shifted against the lattice, 0.1 and 0.2 m
+thick, with and without a 0.25 s lag for the walker), the nearest the pose came
+to a face fell 0.8 cm in the median walk and 4.7 cm at most, and the nearest
+any walk came rose from 0.295 to 0.315 m (the body's half-width is 0.27); the
+front stop's box met a wall 37 times at 8 cm and never at 0.20. On the 11 walks
+the nearest to a wall cell was 0.354 m against 0.361. A plan's stand-in is its
+last waypoint, as a goal's cell is: over 120 point walks to one each reached
+it, none slower, turning half as much.
+
+## Remembered routes in a closed loop (issue #817)
+
+The probe stage 1 suggested (`scripts/visual_route.py`; a reduced stage 2,
+its plan and counts on #817): GNM and ViNT steer the humanoid along
+remembered routes through doorways, against the Navigator and a blind replay
+of the remembered walk, measured and never served. A route's memory is the
+Navigator's walk on a map laid at true poses, a view kept every 0.5 m or 30
+deg turned, each drawn by the site's eye page at the camera's pose as it
+walked. A route is flown only if every view whose walk to the view 1 m on
+passes through a doorway, or whose view 1 m on stands more than 30 deg to
+one side of the way it faces, shares a cue (stage 1's count) with that view,
+through both lenses.
+
+- **A free camera cannot roll.** The eye's pictures are checked against
+  MuJoCo's depth from the same pose, through `depth_spike._free_cam`
+  (azimuth and elevation, no roll). The walk's sway rolls the robot's camera
+  by up to 1.4 deg (a median of 0.4), and the two then disagreed by more
+  than 5 cm on up to a quarter of a picture's middle, in rings round its
+  centre that tracked the roll. Turned by the roll (`visual_route.unroll`),
+  they disagree only where the site draws a thing MuJoCo models otherwise or
+  not at all: furniture on legs or with a mattress where MuJoCo has blocks,
+  framed pictures, the garden's fence as open rails.
+- **No candidate route was fair.** All eleven memory walks arrived through
+  the planned doorways, touching nothing, but every route had views with no
+  cue in both them and the view 1 m on: 58 of the 100 views asked through
+  the robot's camera, 49 through the wide lens. 54 of the 58 are at turns
+  (the robot turned 30 deg or more on its way to the view 1 m on): the
+  Navigator walks nearly every doorway's turn on a tight curve, so the views
+  of one turn usually lie within a metre, and the view 1 m on faces another
+  wall (a median of 57 deg away; views 57 deg apart share no direction
+  through the robot's camera, 53 deg across, and about 25 deg through the
+  wide lens, 83). Most failing views show a cue of their own, a framed
+  picture or the doorway, but not the same one. The other 4 are on
+  straight walks through a doorway, where the doorway is often the only cue
+  and the view 1 m on stands in it or past it. And on ten of the eleven
+  walks the Navigator's turn command flips from full one way to full the
+  other within 1.5 s (before the workshop's doorway its heading swung
+  between 82 and 196 deg and back over 5 s, ending under 80 cm on); 8 of the
+  58 failing views, all at turns, lie at the far end of such a swing.
+  Counted after the plan's rule failed, looser rules (a view also passes if
+  it shares a cue with the next view, or by a chain to the view 1 m on) pass
+  four routes through the wide lens and one through the robot's camera:
+  neighbours in a turn face 30 deg apart, and share 53 deg through the wide
+  lens but 23 through the robot's camera. Even by the looser rules, only 2
+  to 4 of the 13 doorway turns of 45 deg or more pass through the robot's
+  camera, and 5 or 6 through the wide lens.
+
+- **The flights: no model passes** (115 trials, on the four routes the
+  looser rule passes through the wide lens, their memories laid again with
+  #835's fix; GNM through the robot's camera on the three fair through it
+  too; the report on #817). The Navigator arrived from all 20 starts; GNM
+  through the wide lens steering by its path's end from 11, by the point its
+  own code steers by from 5, ViNT from 3, GNM through the robot's camera
+  from 1 of 15, and the blind replay from 4 (the bar: 16, and 3 of 5 on
+  every route). The models mostly placed the robot right along the route;
+  the line, the sharp turn and the stop failed. Their steering point follows
+  the bearing of the line 1 m ahead at a fifth of it or less (two fifths for
+  the path's end), so small leftward pushes are barely taken back: their own
+  lean (0.5-2 deg with the line dead ahead), the walker's sideways walk (~1
+  deg left of where it faces, under the Navigator too, whose map corrects
+  it) and starts left of the line. Stage 1's still pictures, flipped left to
+  right with each step flipped back, swing the lean right for both models
+  through both cameras (by place, beyond chance through the wide lens and
+  weaker through the robot's camera): it is mostly the models' own, and a
+  step averaged with its mirror's keeps under 1 deg of it (not flown). Where
+  a route turns left at its doorway, 28 trials came in left and cut the
+  corner; the front stop held them at the doorway's inside edge (its 24 cm
+  back-off made about 10) and the model steered the same line again. 7
+  missed bedroom → hall's sharp right turn, were placed back on the stretch
+  before it (which faced their way) and steered for the stairs, where the
+  front stop held them at the raised landing's corner and three slipped past
+  it onto the first step (18 cm) and fell. 13 judged themselves at the last
+  view 1.6-4.5 m short. Steering by the path's end turns harder and doubled
+  GNM's arrivals.
+
+What is true now: in the served house, at most doorway turns no cue is in
+both a remembered view and the view a metre on. On the four routes whose
+views share cues through the wide lens, no published model steered the
+humanoid through as often as the bar asks: knowing mostly where they were,
+they barely steered back to the line, so they drifted left into the
+doorways' edges, missed a sharp turn and stopped early. A check of a
+walking robot's picture against MuJoCo turns the free camera's picture by
+the camera's roll.
+
+## An upright tag's turn
+
+`find.facing` says which way a found sign faces, and a program walks round to
+its front by it. A find ends at the sign's first decode, so at a place not found
+before that number is one look's. One look's turn had three faults, read on
+4,104 decodes of a bare tag through the served lens (40, 80 and 120 mm, up to 80
+deg off its face), then at the first sights of 36 flights of finds in the house:
+
+- *Mirrored.* A square small in the picture looks almost the same turned the
+  other way, and the detector hands on one of the two. It follows the size in
+  the picture, never the tag's own: 126 of 319 decodes at 12-16 px a side, 27 of
+  410 at 20-26 px, 2 of 1,303 above. 26 px is 1.5 m for a 40 mm shelf label, 3.0
+  m for the 80 mm place card and 4.4 m for a 120 mm sign.
+- *Reversed.* The rotation came back a reflection, its normal turned exactly
+  about, in 199 of the 4,104, at every size: none under 40 deg off the face, 55
+  of 181 past 70 deg.
+- *The gate measured the wrong angle.* A turn was believed from 35 deg of yaw on
+  and within 3 m, and that yaw is about the camera's vertical, not off the line
+  of sight: a sign at the picture's side was refused when it was right and
+  believed when it was mirrored.
+
+A refused turn left the side the sign was seen from: 37 deg off for the labels
+and 44 for the card (medians). A wrong one was blended in at a quarter a look, so
+it outlived many looks and every restart.
+
+**A place's sign hangs plumb, and the robot knows its own level**
+(`perception/plumb.py`). That leaves one angle, the turn about the vertical. For
+each turn, where the sign is follows by least squares, and what is left over is
+one curve in the turn. A small square still fits two turns, but its level edges
+slope across the picture differently in each, and that settles it.
+
+**The level is wrong on a walk, so it is fitted too.** At a look a robot's
+believed level was 0.2 deg off standing and 0.8 walking (medians), 2.4 the most
+read (3.3 since, on a walk just begun). Taken as exact, with limits in pixels, 8
+turns of 2,711 came out 10-57 deg wrong at a walk's error. Each was a tag near
+the eye's height seen nearly square-on: its edges lie on the horizon there, and a
+degree of level decides the turn. Held in doubt by a degree, such a look seldom
+settles anything. A turn is taken where the fit is good, no other turn fits
+nearly as well, and its own doubt is small; else the facing is the side it was
+seen from, as before. On a fresh set of 4,202 decodes, its bar written before it
+was rendered, the level read wrong by 0.9 deg an axis: 2,759 turns taken, none
+over 10 deg off, the worst 8.5.
+
+**The walk back keeps the side the sign was seen from** (`Places.expected`). A
+find of a sign found before first walks to 1.8 m out of it. Sent to the front the
+sign's own turn gives, a robot found the card again in 4.1 s where it had taken
+2.0, and a shelf label in 30.3 where it had taken 31.0 (medians of six finds each,
+flown in pairs): that front may be no floor it has stood on, and a label's is
+inside the next shelves. Sent to the side it was last seen from: 2.0 and 17.5 s.
+What a program reads is the sign's own turn all the same.
+
+⚠ **...no further round than 50 deg off its face** (`places.WALK_OFF_RAD`). How
+far round a small tag is read ends sharply, and sooner on the shelf's lower board.
+Bare 40 mm tags 1.7-2.0 m off, at the lower labels' height (0.54 m up), were read
+in 157 of 160 looks from 45-55 deg off their face, in 55 of 80 from 55-60, in 8 of
+160 from 60-65 and in none of 240 past 65; at the upper labels' (0.93 m) in 238 of
+240 from 45-60, in 85 of 160 from 60-65 and in 4 of 240 past it. A robot had read a
+shelf label in passing from 63 deg. Sent back to there, it stopped 8 cm short and
+looked from 68: the label stood in its picture with nothing before it, 11 px wide,
+and was not read. The rest of the search missed it too, and the find ran out of its
+300 s, where the walk to the front had taken 33. Held to 50 deg, the same flight
+found it in 12. ⚠ 50 is not to be loosened: with a walk's own error put in (it ends
+8-16 cm further round than its spot), the lower labels were read after 97 of 100
+walks held to 50 deg and after 32 of 100 held to 55, the upper after 119 and 110 of
+120. What it costs: the shop's left sign (70), known alone and last seen from the
+checkout's side, has its 50 deg spot inside the counter, and one find of it took
+45 s where it had taken 15.
+
+Read off the 36 flights' looks, by the level each robot believed: of 423
+decodes the old gate took 146 turns, 21 of them over 60 deg off, and the solve
+takes 303, the worst 2.1 deg off. At first sight 42 of 60 shelf labels were over
+10 deg off and 1 is now (the side it was seen from); the card, 5 of 5 and none.
+
+Two other repairs were read first and left. Believing a turn by the tag's size in
+the picture leaves most first sights to the side they were seen from, and the
+reversals wrong. The shelf's six labels taken as one drawing are right only with
+both outer columns in the picture, and do nothing for the card.
+
+⚠ What it does not do. A tag that does not hang plumb is mostly refused: lying
+face up, always; rolled 10 deg on its wall, almost always (19 of 24,000 looks
+drawn gave a turn, 106-130 deg off); leaning 20 deg, 5 looks of 642 gave one, up
+to 17 deg off. So every place's tag hangs plumb, on nothing with a joint: a test
+reads them all in the compiled house, put away and set out. A sign at the eye's
+height seen square-on seldom settles anything, and there a turn taken can still
+be some way off: of 24,000 looks drawn with a walk's errors, within 10 cm of that
+height and 15 deg of square-on, 3,156 gave a turn and 52 of those were 10-20 deg
+off. (In another 7,790 turns, taken off rendered pictures of the house's own tags
+and a bare one, the worst was 4.7.) And `spot.n*` and `watch.n*` are the
+detector's own normal, reversed ones included.
+## A joint on its stop, left out of the arm's solve (the loop of 12-28, A127 and A129)
+
+**What went wrong.** A hundred times a second the arms' loop asks
+`SelfModel.solve` for the six joints that put a hand at its next command. The
+solver works out one step for all six together (damped least squares), then
+clips each at its stop, `RANGE_MARGIN` inside its range. A joint already on its
+stop adds nothing, the other five still take their share of a step worked out
+for six, and the hand goes the wrong way: the answer can leave it further off
+than the arm it began from. Found on a `pass` job: the robot slid the cup it
+held 2 cm to its right with that shoulder's roll on its stop. The hand went 8
+cm and tipped the cup, the move ended "out of reach", and the stop's own solve
+turned a joint 0.56 rad in one tick as the jaws opened, which threw the cup.
+The place it was asked was in the arm's reach, 0.4 cm and 2 degrees off, from
+the same posture. The same answer turned a candle over in a hand that waited at
+the shelf for its body. In 1,080 hand jobs flown with this robot's senses, 123
+pulls and 40 `move_hand`s ended "out of reach", in 141 of the jobs (111 of them
+passed). How many of those ends were this fault is not known.
+
+*It is the fault of #820*, first met at the shop's shelf (a set-down's reach and
+a withdraw that threw the shoulder 80 degrees in one tick, and the frame out of
+the hand). That issue's own line, a hand drawn straight back 8 cm with its elbow
+on its stop, is a test here: the solver turns the shoulder 77 degrees in one
+tick and its miss goes from 22 to 41 cm; solved again, as it is on every tick
+there, no joint turns more than 1.6 degrees and the hand is never more than 6.8
+cm off. A wider mend was built for it (`loop-820b` 3d1c85b8, not merged): it
+left the stopped joint out of every solve, a plan's too, and on 256 runs of the
+robots' own door and chest programs it passed 243 where the code before it
+passed 255, and fell 13 times for 1. This one acts in the loop's solves alone,
+tick by tick: no plan takes another posture for it, and it turns no joint far in
+a tick (0.05 rad a solve; below). Flown on those 256 runs since, it fell in 4 for
+none, and by the door job's own grade passed 52 for 66 (243 and 255 count the runs
+that ended with no fall). It no longer acts where that came from ("A hand beside
+its body, solved as it was", below).
+
+**The rule** (`SelfModel.follow`, `Reach._follow`: every solve the loop makes in
+a tick). Where the solver's answer has a joint on its stop, misses (2 mm, 0.02
+rad) and is no nearer than the arm as it is, the arm is solved once more from
+where it is, the stopped joints left out of the step and none turned more than
+0.05 rad: from where it began, or from its range's margin where it began past
+that. That is sent if it is nearer; if not, the arm stays. Nearer weighs place
+and turn as the solver does (`IK_ROT_WEIGHT`). Every other answer sent is the
+solver's own, to the bit.
+- *Left out, not clipped after.* Of 300 random arms where the solver's answer
+  came no nearer (3 mm asked, one joint on its stop), the second answer came
+  nearer in all 300 with the joint left out and in 1 with it clipped.
+- *0.05 rad a tick* is `RAISE_RATE`, a raise's bound already. With none, as a
+  joint came off its stop the second answer turned a joint 0.36 rad in one tick
+  and the hand fell 6 cm. A joint brought back to its margin as well turned up
+  to 0.086 rad (12 of 1,949 random starts). A stop solves twice in its tick:
+  0.10 there.
+- *Only keeping the arm* saves the cup too and is shorter, but 6 of the 16
+  slides below then ended "held back", 2 cm short of a place in reach.
+
+**What it did**, each flight begun again from the same second, both ways with
+the same small disturbance (on a development tree with the same arms, loop and
+solver as this one):
+
+| | flights each way | before | with the rule |
+|---|---|---|---|
+| the slide, `pass` from the garden, draw 50215 | 8 | out of reach and the cup thrown, 8 | arrived, the cup stands, 8 |
+| the slide, `pass` from the garden, draw 50415 | 8 | out of reach and thrown 4, arrived 4 | arrived, the cup stands, 8 |
+| five more such slides, `kitchen` | 1 | out of reach and the cup knocked over, 5 | arrived, the cup stands, 5 |
+| a candle held while the body takes a posture, `far` from the cart, draw 50300 | 6 | leans 56-58 deg in 7 of 8 | 16-17 deg |
+| the same, `shelf` from the lobby, draw 50010 | 8 | 56-137 deg | 12-17 deg |
+
+(The last two rows' "before" is an earlier worker's eight flights each.)
+**On the robots' own programs** (the loop of 12-28, D43; the deployed robots'
+tree with this rule alone): 21 of their runs at the chest in which a pull had
+thrown the lid, flown again. The lid was thrown in all 21 before and in 3 with
+it. The pulls down, 863 with 743 of them ended "out of reach", became 175 with
+12. A run took 276 s at the median where it had taken 470, and 9 passed where
+none had. What fails there now is the way home once the lid is down: the hand
+goes through its knob or its bracket.
+
+**What else reads a truer miss.** No bound and no word moved, but the loop's
+misses are now the nearest this arm found, no longer the solver's wild answer.
+A move is told "out of reach" only where the arm cannot; one that a false miss
+ended after 0.15 s now arrives, or ends "held back" after 1 s. An arm that is
+kept hangs nothing up: the command walks on whatever its arm does, and each
+move ends on the clocks it had. A push is read off the drivers and is as it was.
+- *A hand that a push stopped* is eased only where its solve hits (#750), so
+  more of them are. Of 6,000 random arms with a joint on its stop, held where
+  they stood at a turn up to 0.3 rad off, the rule alone eased 416 and the old
+  solve alone 2. The arm is then sent within 0.05 rad a joint of where it
+  stands, so it presses on nothing, and what the hand drags on in its next move
+  is still watched for (#821).
+
+**What it costs.** Where the solver hits, 20 us a solve (142 -> 162 us here), a
+hundred solves a second for each arm that is out. Where the rule acts the
+solver has already run its 40 steps (3.6 ms), and the second answer takes 0.4
+ms at the median and 5.8 at most; it acted in 128 of one job's 4,874 solves.
+
+**What it leaves.** A PLAN's solves (`posture_for`, `path_for`, `solve_seeded`)
+make the same fault and are not touched: another answer there is another
+posture. `_swing`'s forecast of a waiting arm still asks the old solve. A tick
+the rule leaves alone sends the solver's answer as it comes, as before, and
+nothing bounds that one: an arm held on its stop can be sent across to another
+posture in one tick, once the solver finds it. Of 300 random slides and pulls
+15 told a joint to turn more than 0.3 rad in a tick (14 before), and 4 more than
+1 rad (1 before). The pace of the served pair with it is not timed.
+
+A row says where it acted: `solvesAgain`, a run of ticks an entry (when it
+began and ended, the hand, its phase, how many solves, in how many the arm was
+kept). No such key: the loop did what it did before the rule.
+
+## A hand beside its body, solved as it was (the loop of 12-28, A138)
+
+**What went wrong.** The rule above made a fall that the robots did not have. On
+256 runs of the robots' own door program the robot fell in 4, where the code
+before it fell in none, and passed 52 for 66. In each fall one hand was low in
+the shop's doorway, its jaws between the door, its frame and the counter, as its
+`withdraw` began. The way home pressed on what the hand was caught on and shoved
+the body back or aside over still feet. The watch on that way home held the arm,
+and the body went over 0.4 to 2 seconds later.
+
+*Where the hand was tells them apart.* The robot stands with its side to the
+counter there, and the program pulls the door toward it and past its left side.
+As the 179 ways home of an arm that was out began, the hand stood:
+
+| m ahead of the soles' middle | ways home | held | held at over 3 degrees of lean | over 5 | falls |
+|---|---|---|---|---|---|
+| under 0 (behind it) | 67 | 48 | 19 | 8 | 3 |
+| 0 to 0.05 | 14 | 9 | 4 | 0 | 0 |
+| 0.05 to 0.10 | 6 | 6 | 3 | 1 | 1 |
+| 0.10 to 0.15 | 4 | 3 | 2 | 0 | 0 |
+| 0.15 to 0.20 | 5 | 3 | 1 | 0 | 0 |
+| from 0.20 | 83 | 13 | 7 | 0 | 0 |
+
+(The code before the rule: 162 ways home, none held at over 5 degrees anywhere,
+56 of them begun under 0.10.) The rule below reads the hand's command, not the
+hand. 22 of the 179 began with no command, from an arm left held, among them one of
+the falls and one of the 9 over 5 degrees: nothing is solved there, so the rule can
+do nothing in that way home. Of the other 157, 76 began with the command under
+0.10, among them the other 3 falls and the other 8.
+
+*Two things put it there and kept it there.*
+- **The pulls.** Before, a joint on its stop made the solver miss by over 3 cm
+  and ended the pull "out of reach", the hand mostly 5 to 20 cm ahead of the
+  soles' middle (64 of 103 flights). Solved again the miss is a true one, small,
+  and the pull goes on, the waist turned for it, until the hand is behind the
+  body: the last pull of a flight left it there in 47 of 96 flights, for 15 of
+  103. That alone is the loss of passes. With the hand left behind, 40 % passed
+  on both; with it ahead, 68 and 67 %.
+- **The back-out.** A `withdraw` first draws the hand back 8 cm. With a joint on
+  its stop the old solve threw the arm 10 to 20 cm up and ahead in those 0.4 s,
+  which happened to take the hand off what held it. Solved again the hand stays
+  on its line, caught, and the way home begins from there.
+
+*Copies of one moment*, the flight forked 1.1 to 1.5 s before the `withdraw`,
+each with other sensor noise from there on (falls of flights):
+
+| | the rule above | the solver of before from there on | ...in the back-out alone |
+|---|---|---|---|
+| hand 0.07 m ahead, on the lever | 5 of 9 | 0 of 9 | 0 of 9 |
+| hand 0.12 m behind, low on the counter | 6 of 6 | 0 of 6 | 0 of 6 |
+| hand 0.16 m behind, in the doorway | 6 of 6 | 6 of 6 | not flown |
+| hand 0.15 m behind, low beside the counter | 6 of 6 | 6 of 6 | 6 of 6 |
+
+The last two are the place alone: no solve was made again after the fork, and only
+a pull that ends sooner spares them.
+
+*The same four flights, copied half a second before the pull that passes the line
+below*, 12 copies an arm, each flown to its end: with the rule above 22 of 48 fell,
+with the rule below none, with the solver of before none. In the table's order the
+22 are 2, 12, 4 and 4, so the first shows little. At two of the moments the rule
+below flew the solver of before's flights to the last bit (24 of the 48): there it
+is that solver, no more and no less. ⚠ The moments were picked because the robot
+fell there. They say that these falls are gone, not that there are no others, and
+nothing of how many doors the rule wins in all. (Passed: 30, for 18 and 27. Against
+the rule above two moments go up and two down; the 3 more than the solver of before
+all come from one.)
+
+**The rule** (`reach.BESIDE_M`, `BESIDE_BAND_M`; `Reach._follow`). A hand whose
+command stands less than 0.10 m ahead of the soles' middle, beside the body or
+behind it, has its arm solved as `solve` has it, as before the rule above. Ahead
+of that line the arm is solved again off its stop as it was. It is the command
+that decides, whatever place is asked, so one tick's solves are all of one kind;
+and a hand that has gone under the line is solved so until its command stands
+0.12 m ahead.
+- *At the line* the hand does not jump. On a copy begun 7 s before it (a door
+  pulled, at 68 degrees as the command went under 0.10 m) and flown twice, no joint
+  was told to turn more than 0.086 rad in a tick beside the body and 0.083 ahead
+  of the line; with the solver of before all the way it was 0.100. The hand slowed
+  and stood 0.08 to 0.13 m ahead, the eight pulls after it were over in 2 to 7 s
+  each, the door went on to 75 degrees, and the hand came home with nothing
+  holding it. The command crossed the line 9 times in the first copy's 62 s and the
+  solver changed 3 times: the 2 cm are for that. Solved again past the line, the
+  same copy pulled for 15 s, 27 s and on, the hand went behind the middle of the
+  feet, and the door went to 89 degrees and back to 73.
+- *0.10 m.* At 0.05 the fall with the hand on the lever stays (0.07 m). 0.15
+  would take in 4 more ways home, none of them held at over 5 degrees.
+- ⚠ *The line is the feet's, not the trunk's.* Upright the shoulder stands over
+  the soles' middle. Bowed 17 degrees, as the door program bows, it is 7 cm
+  ahead, and bowed 45 and crouched 10 cm, 16: a hand 0.10 to 0.16 m ahead is
+  then behind its shoulder and its arm is solved again there. Of the 56 ways
+  home begun bowed over 9 degrees 3 were held, none at over 3 degrees of lean.
+
+**What it does not touch.** The robots' own chest program lives by the rule
+above: of its 80 pairs of runs that rule won 37 and lost 5, and in all 37 the arm
+was solved again for 2 s or more inside a `pull`, begun with the hand 0.33 m or
+more ahead. Of its 2,738 stretches of such solves one lies behind the line, and
+of the drawer program's 72 two, 1 and 8 ticks long; those three runs passed. *So
+"never in a pull", which would have ended the door's trouble too, was not taken.*
+No plan's solve and no judge of a way home moves (`_turning_home`): they ask
+`solve`.
+
+**What it leaves.**
+- ⚠ *Nothing in it keeps the hand in front.* A door's pull still turns the waist
+  toward the hand, 15 or 30 degrees, and takes it behind the feet, as the code
+  before did (15 of 103 flights). With the rule it did in 22 of the 48 copies
+  above, by 5 cm at most; three of the falls had begun 12 to 16 behind. No way home
+  of the 48 was held at over 5 degrees of lean (4.0 at most). One from there can
+  still shove the body.
+- ⚠ *That loses doors, though none in the pull that stops.* As the last pull ended
+  the door stood at over 73 degrees in all 48, for the 50 asked. Of the 22 whose
+  pull took the hand behind 4 passed, of the other 26 all. In 17 of the 18 lost the
+  waist stood at 30 degrees. The hand let go, the next `reach` turned the waist
+  home and swung the hand 13 to 23 cm behind the feet, and as it came forward it
+  knocked the door from over 80 degrees to under 50 in 0.3 s. The solver of before
+  loses them the same way (18 of its 21).
+- *What a hand beside the body holds can still be thrown.* The solver's answer has
+  no bound on a joint's turn: of 1,000 random arms there with a joint on its stop,
+  asked 2 to 6 cm off, 315 were sent it, and it turned a joint more than 0.2 rad in
+  its tick in 207, 1.9 at most. (In the copies above it was 0.086, the hand on a
+  door.) Not bounded: that same jump, in the first 8 cm of a way home, is what took
+  the hand off the door.
+- The force a way home reads is far off for a hand at the body's side: with 72 N
+  down and 13 outward, 0.48 m to its left, the arm read 53 down and 18 toward the
+  body, and the tip away from the hand came out at 10 N m for 47. The watch
+  (`HOME_TIP_NM`, 15) never saw it, and the trunk's roll held that arm at 7.6
+  degrees.
+- A press down on something that does not give (a picture frame on its board,
+  0.6 m ahead) still has its arm solved again as its command goes on: in 0.9 s
+  with the hand still, the shoulder rolled 33 degrees and the elbow bent 37, and
+  then the hand sprang up 7 cm. Not this rule's: it is well ahead of the line.
+
+A row says where it acted: `solvesBeside`, the runs of ticks the arm would have
+been solved again in and was not, in the shape of `solvesAgain`'s, each with
+`beside` true. No such key: the loop did what it did without the line.
 
 ## Debugging workflow that worked
 

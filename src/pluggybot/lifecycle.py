@@ -5791,12 +5791,21 @@ class HubLifecycle:
 
   def _target_activity(self, target: str):
     """A job target's activity in this world's set -- a counter's prop's, the
-    table's place's (`home.jobs`) -- or None (a pair's second robot keeps
-    none: the world's activities are the first's)."""
+    table's place's (`home.jobs`), a pair's two robots' alike -- or None."""
     for act in (self.activities or ()):
       if act.name == target:
         return act
     return None
+
+  def sale_since(self, target: str) -> float | None:
+    """When the job `target`'s things were last set out for was TAKEN, s, by
+    either robot, or None while nobody has (or with no board): what
+    `register.lines` counts from (#764). ⚠ Read off the board, never kept
+    beside the scanner's log: it is the `claimed_t` the grade counts from
+    (`_hands_measured`), and a stamp in the world's save would part from it
+    at a crash between a take and the save."""
+    task = self._newest_offers().get(target)
+    return None if task is None else task.claimed_t
 
   def _task_offered(self, msg: dict) -> None:
     """The board's `task_offered` hook: a job's things set out for the
@@ -7379,7 +7388,7 @@ class HubLifecycle:
                               float(f["t"]) + self._hold_of(task_id))
                     for task_id, f in (state.get("fallen") or {}).items()}
     # ...their watches taken up here, the kept readings with them: left to
-    # `_resume_jobs`, after the day's look round, a hold ended first
+    # `_resume_jobs`, a step before it could end the hold first
     for task_id in [t for t in self._fallen if self._holds(t) is not None]:
       self._watch_job(task_id)
     self.dead = dict(state["dead"]) if state.get("dead") else None
@@ -7901,8 +7910,10 @@ class HubLifecycle:
     else:
       self.body.start_at(*start)
       self.body.start_discovery()
-      yield from self.body.look_around_routine()   # seed the map before deciding anything
-      self.explore_deadline = self.data.time + explore_budget
+    # ⚠ WHAT THE DAY SAYS, SETS AND TAKES UP COMES BEFORE ITS FIRST STEP: a
+    # stop inside the look below saves the world, and the next start carries
+    # on from it, so what is not said by then never is; and the death checks
+    # run in the look, on the clocks set here.
     if resumed is None:
       self._say("mission start")
       self.survival_since = float(self.data.time)
@@ -7949,6 +7960,9 @@ class HubLifecycle:
     self._resume_jobs(resumed["errand"] if resumed is not None else None)
     if resumed is not None:
       self.errands = self._preset_left(resumed)
+    if resumed is None or not resumed["inPlace"]:
+      yield from self.body.look_around_routine()   # seed the map before deciding anything
+      self.explore_deadline = self.data.time + explore_budget
 
     # A real arbitration loop, not a fixed script. Priority order, and the
     # reasons: charging outranks everything (a flat robot does nothing at

@@ -275,6 +275,22 @@ rest, and `src/pluggybot/continuation.py` keeps it:
   from the last minute's save. The ledger, the boards and the task board
   are written on every event and are not rewound, so a job paid in that
   minute stays paid.
+- **What holds a save off** (`Keeper.busy`): a robot getting up, stood up on
+  that step, stepping aside, or with a hand out: what no file holds. ⚠ A hand
+  LEFT OUT holds it off `HAND_OUT_S` (120 s) at most (`Keeper._left_out`). A
+  program that ends at a failed step leaves its hand where it was until its
+  robot's next walk or `withdraw`: 15 of 350 did in eight two-hour test runs
+  of the pair, for 35 s to 55 minutes, with no save of either robot's world,
+  so a crash, or a deploy's stop in a pause, would have brought both back
+  from before it. Such a save is one a run's end always took. Flown through
+  its file, a hand left out empty and one with the table's cup in it, the
+  restored world went on as the one that ran on did, to the bit, the next
+  walk bringing the hand home. ⚠ The cup comes back in the hand while its job
+  is open; one whose offer lapsed in the hand is put away at the board's next
+  sweep, as it would be once the hand let go. A program still running, the
+  other robot part-way through anything but a hand left out, and a station's
+  plug in a hand hold every save off as long as they last, the plug read for
+  `PART_WAY_LEFT_S` running first, for a pad flickers off it.
 - **A stop while paused** (#594). A paused world blocks inside its step
   hook and steps nothing, so the keeper's hook never ran: a deploy's
   SIGTERM was never honoured, Docker killed the process unsaved, and its
@@ -355,6 +371,17 @@ rest, and `src/pluggybot/continuation.py` keeps it:
   (below). The day routine opens without
   moving: no start pose, no spin. History says "the world restarted; I
   carried on from (x, y) with the pack at N%".
+- **What a day says comes before its first step.** Where a robot is not put
+  back (the three refusals below, a fresh start), the day opens with a look
+  round, one turn of 6.3 s. Its History lines, its survival and unminded
+  clocks, its jobs and its errands come BEFORE that look (`_day_routine`). A
+  stop inside the look saves the world, and the next start carries on from
+  it: said after the look, "could not put me back where I was" was never
+  said, and the robot read "I carried on" over a map that was gone; and a
+  start-over's clocks, 0 until the look was over, had its first death check
+  kill a robot `unminded` in it. ⚠ So the served process waits for the site's
+  first connection before the day (`serve.await_site`, 6 s at most, a stop
+  ending it): what is queued before the stream opens is drained.
 - **The last step is stepped again** (`continuation.replay`, #420). A running
   world's forward pass (its contacts, positions and sensors) is the one its
   last step began with, a step behind its `qpos`, and everything between two

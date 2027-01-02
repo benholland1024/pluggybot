@@ -10,7 +10,409 @@ observatory is NOT a result: it reports into the issue it informs.
 
 ## Periods
 
-### The house's lamps brighter, and a visitor's page opening with its ceilings hidden (rooftop-robotics #603, A60 and A61, `loop-596-ceilings-lamps`) — DRAFT, opens when the site release that carries it is deployed
+### A found sign's facing is its own turn, or the side it was seen from (`loop-1228-facing`) — opens when this PR is deployed
+
+**What the robots read** keeps its words: no prompt or hello changes (the prompt
+stays `58cb0ab4…`). One number changes, `find.facing`: which way a found sign
+faces, which a procedure turns and walks by.
+
+**The change** (`perception/plumb.py`; SimNotes, "An upright tag's turn"). Off a
+sign read alone that number was one look's turn by the detector's own rotation,
+at times mirrored (60-115 deg off) or reversed (180), or, more often, the side
+the sign was seen from (some 40 deg off). It is now solved as a sign hanging
+plumb, by the level the robot believes: right to a degree or two, or, where one
+look cannot settle it, still the side it was seen from. Signs that come in rows
+of two or more (the storeroom's, the pass's, the rack's) keep the row's facing
+once two are known. ⚠ Each place keeps where it is across the restart that
+deploys this, and learns which way it faces anew, from its next look: a turn
+learned before is not carried over.
+
+**How it is read**: `find.facing` in a run's values against the sign's true
+face, first for the place card and the shelf's labels, and whether a program that
+walks round to a sign by it ends in front of it. ⚠ A find of a lone sign found
+before now walks back to the side it was last seen from, at most 50 deg round
+from its face where its turn is known; a turn it trusted used to send it round to
+the front, right or wrong. ⚠ `spot.n*` and `watch.n*` are as they were, a reversed
+one now and then among them. The geometry, the maps and the pace do not move.
+### A hand beside its body is solved as it was (`loop-1228-heldhome`) — opens when this PR is deployed
+
+**What the robots read** does not move: no prompt, hello, verdict or sentence
+changes (the prompt stays `58cb0ab4…`).
+
+**The change** (`reach.BESIDE_M`; SimNotes, "A hand beside its body, solved as
+it was"). An arm on its stop is solved again with the stopped joint left out (a
+period below), but no longer where the hand's command stands less than 0.10 m
+ahead of the middle of the feet, beside the body or behind it. There the arm is
+solved as it was before that period. Solved again there, a door's pulls went on
+until the hand was behind the robot, and the way home from there shoved it over:
+4 falls in 256 runs of the robots' own door program, for none before.
+
+**How it is read**: the `fall` rows of a `withdraw` at a door, above all where
+the robot stood with its side to the counter and pulled the door past itself, and
+the doors opened there. A pull that would draw the hand past the robot's side
+ends "could reach no further" sooner, as it did before the period below. The next
+pull may still turn the waist and take the hand a few centimeters behind the feet,
+as it did then: expect the doors and the falls of the time before that period, not
+a hand that stays in front. The chests and the drawers are worked ahead of the
+line, and their numbers should not move by it. Nothing in the log or in the rows
+of the served world says where it acted (only a flown job's row does,
+`solvesBeside`). The geometry and the maps do not move.
+
+### A body coming up under an empty hand stops short of its toes (`loop-1228-arm`) — opens when this PR is deployed
+
+**What the robots read** does not move: no prompt, hello, verdict or sentence
+changes (the prompt stays `58cb0ab4…`).
+
+**The change** (`reach.RISE_ROOM_M`, `Reach._stop_rise`; SimNotes, "A rise that
+stops short of the toes"). A procedure moves an empty hand that is far out, back
+from a shelf or down to a thing it will take, and the move asks the body up out
+of its bow while the hand waits. Where the robot's own room to its toes reads
+under 8 cm for 0.1 s as it comes up, the rise now ends there and the hand goes
+on from that posture. Risen on, the robot went over its toes 2 s after the ask.
+A body that gives its bow up for a load its hand came down on still comes up
+until the hand reads light.
+
+**How it is read**: in the `fall` rows of `move_hand` and `pull` with the hand
+empty, above all as a hand comes back from a put-down or goes down to a take. On
+a development tree, with the arm solved again off its stop (the period below),
+28 of 36 such flights fell without it and 0 of 35 with it, and 23 other set-outs
+passed 157 of 207 for 151. It acts seldom, once in a quarter of those flights.
+A body it stopped stays bowed until its next posture is asked. Nothing in the
+log or in the rows of the served world says where it acted (only a flown job's
+row does, `risesStopped`). The geometry and the maps do not move.
+
+### A hand goes home by the way that is clear as its body stands up beside it (`loop-1228-arm`) — opens when this PR is deployed
+
+**What the robots read** does not move: no prompt, hello, verdict or sentence
+changes (the prompt stays `58cb0ab4…`, 78,414 characters).
+
+**The change** (`Reach._turning_home`; SimNotes, "A way home judged on the
+posture going home beside it"). An arm's way home, straight or out to its side,
+was chosen on the body as it stood, though its waist turns home and its trunk
+comes up as the arm sets off. Beside the table with the waist turned, the open
+jaw could drag the plate it had just set down. Bowed at a low shelf, an arm sent
+out to its side could be caught under a cart's top by the trunk coming up, and
+the robot fell. Both ways are now judged on the body as it goes to the stand.
+Straight may dip 7 cm in front of the robot before the side way is taken where
+the trunk comes up beside it from a posture of a plan's (8 cm down or bowed 0.15
+rad at the least), and 1 cm otherwise. With the other robot in sight, the way
+chosen so is taken only where it keeps clear of that robot; otherwise the arm
+goes, or waits, as it did before. A hand that a touch stopped is never sent
+straight by this: a reach that a push stopped, a hand caught on its way out, a
+carry that read a load, a way home that something held. What stopped it is by it
+still, and the arm goes the way it went before.
+
+**How it is read**: the waist's part in `clear_table`'s verdicts above all, for
+that is where it acted most: on a development tree the LIDAR robot cleared 83 of
+100 tables with it and 71 without, and one way home in each of 32 flights went
+another way. Fewer plates dropped, or stacked too far apart, are the rule at
+work. A way home out to its side walks the arm for about 4 s, a straight one for
+about 2 s; in 30 of those 32 flights, where it can be read, the `withdraw` took
+4.5 s, and 5.4 s in the same flight without the rule (medians). It also turns a
+way from the side to straight. That was seen in the cube job (`place_cube`): 7
+ways in 6 of 95 flights, one job won and one lost, so that job is read by itself
+too. There the `withdraw` took 2.3 s, and 4.3 s without the rule (medians). The
+trunk's part is read in the `fall` rows of a `withdraw` begun bowed or crouched.
+At one shelf on a development tree 8 of 9 flights fell there with the waist's
+part alone, and none of 9 with this one. At four other shelves no flight of 54
+fell with either, and the same 29 passed. The door job (`open_door`) is read by
+itself as well: as first built the rule lost 5 of 182 door checks on a
+development tree, the arm sent straight down onto the door's top edge and held
+there. With touches kept out of it those five open again. A `withdraw` at a door
+that says something holds its arm should be no more common than before. Nothing
+in the log or in the rows of the served world says which way an arm went. The
+geometry and the maps do not move, and a way home costs about 0.2 s more of
+computing once, as the arm sets off.
+
+### An arm on its stop is solved again with the stopped joint left out (`loop-1228-solve`) — opens when this PR is deployed
+
+**What the robots read** keeps its words: no prompt or hello changes (the prompt
+stays `58cb0ab4…`). Which of the existing sentences a hand's move ends in can
+change: fewer "your left hand could reach no further that way from any posture
+you hold", more moves that arrive, and more "your left hand stopped … cm short
+of it".
+
+**The change** (the fault of #820; `SelfModel.follow`, `Reach._follow`;
+SimNotes, "A joint on its stop, left out of the arm's solve"). A hand that is
+out was sent the wrong way wherever a joint of its arm stood on its stop: asked
+2 cm to the side, one went 8 and threw the cup it held. The arm is now solved
+again with the stopped joint left out, no joint turned more than 0.05 rad by it
+(0.09 where it began past its stop's margin), and it stays as it is where that
+brings the hand no nearer. The planner's solves are as they were: the same arm
+asked for the same place takes the same posture, or is refused, as before.
+
+**How it is read**: a thing that comes down out of a hand, or from between open
+jaws, during a `move_hand`, a `pull` or a `reach` that waits for its body should
+become rarer. ⚠ Count the endings of a move together (arrived, could reach no
+further, stopped short): a move that ended "could reach no further" on a false
+miss after 0.15 s now arrives, or ends "stopped short" after 1 s, so either
+sentence's count alone moves with no hand doing better or worse. A hand that a
+push stopped is held where it is more often (#750). The live words do not say
+where the rule acted (only a flown job's row does, `solvesAgain`). The geometry
+and the maps do not move; the solver's extra time is small here (20 us a solve
+where nothing is done again) and not timed on the box.
+
+### The body stops where its trunk presses an arm on something, and a hand that arrives pressing is eased (`loop-1228-trunkpress`) — opens when this PR is deployed
+
+**What the robots read** does not move: no prompt, hello, verdict or sentence
+changes (the prompt stays `58cb0ab4…`).
+
+**The change** is two rules, each with a switch of its own. *The trunk stops for
+a pressed arm* (`Reach._press_stops`, `TRUNK_PRESS_N`; SimNotes, "The trunk stops
+for a pressed arm"): while the body crouches, bows or comes up, an arm that does
+no work (at rest, on its way home, or left held) and that its own drivers read
+pushing 20 N the way the trunk goes, for 0.2 s, ends that posture where the body
+has got to. Until now the body went on, and the arm tipped it over. The stand a
+walk asks is never ended so. *A hand that arrives pressing is eased*
+(`Reach._arrived`, `ARRIVED_EASE_N`; SimNotes, "A hand that arrives pressing"): a
+`reach` whose hand arrives pushing on along its fingers past 33 N is held where
+the hand is. Until now it pressed on through the moves after it.
+
+**How it is read**: in the `fall` rows of the jobs at the restaurant's table
+(`clear_table`, the `set_table` kinds) and at the shop's shelf (`stock_shelf`
+and its far kind), where test flights had these falls. The served robots fall
+seldom, so a week says little. Two things may show where the first rule acted: a
+`reach` that stops short, out of reach from how the robot stands, where its body
+crouched deeper before; and a robot that stays bowed after an arm's way home was
+held, until its next posture. The second acts in nearly every `place_cube`, as
+the hand comes down on the cube's board, and changes nothing there: the close
+that follows eased that hand already. Nothing in the log or in the rows of the
+served world says that either rule acted; the development rows do (`pressStops`,
+`easedAtArrival`). The geometry, the maps and the pace do not move.
+### A hand left out holds the world's saves off two minutes at most (`loop-1228-handsave`) — opens when this PR is deployed
+
+**What the robots read** does not move: no prompt, hello or verdict changes (the
+prompt stays `58cb0ab4…`).
+
+**The change** (`continuation.HAND_OUT_S`, `Keeper._left_out`; Webserver.md, "A
+restart is a continuation"). The world is saved every minute, and a save waits
+while a hand is out. A program that ends at a failed step leaves its hand where it
+was, and no save came until that robot next walked: in four two-hour test runs of
+this pair 14 of 182 programs did so, for 35 s to 17 minutes, 16 % of the time. A
+crash in it, or a deploy's stop in a pause, would have brought both robots back
+from before the hand went out. Now it holds a save off 120 s at most, once its
+program is over. A program at work, the other robot getting up or stepping aside,
+and a station's plug in a hand hold it off as they did.
+
+**How it is read**: only at a restart no run's end saved for (a crash, a stop in a
+pause). The `carrying on from t=` line of the log should then lie at most about
+three minutes behind the last row before it, unless a robot was getting up, dead
+on the floor or at work. A robot restored so is standing with its hand out, and
+its first walk brings the hand home. The geometry, the maps and the pace do not
+move.
+
+### A turn on the spot that is carried away ends (`loop-1228-turn-carried`) — opens when this PR is deployed
+
+**What the robots read** keeps its words: no prompt or hello changes (the prompt
+stays `58cb0ab4…`). One existing sentence, "did not square up to heading … rad
+within its time", is said in two more cases.
+
+**The change** (`mission.FACE_CAUGHT_RAD`, `FACE_LEANT_RAD`, `FACE_CARRIED_M`,
+`FACE_AGAIN_M`; SimNotes, "A turn that is carried away"). A procedure's `face` ends when an arm
+joint is held 0.11 rad further off its command than as the turn began, or 0.05
+rad with the robot's pelvis, by its own belief, 18 cm from where the turn began.
+Beside a table a hanging hand caught the table's leg, and the turn walked the
+body into the trash bin, where it fell. The loop's own turns and a `step`'s are
+as they were. A turn ended so is not begun again from the same place
+(`loop-1228-turn-again`, `loop-1228-turn-feet`): until the walks since have moved
+its stance 5 cm or turned it 0.5 rad by its legs' own reckoning, each read from
+standing to standing, or a program has sent an arm somewhere, any `face` answers
+the same sentence at once and takes no step. A walk read under 1 cm counts no way,
+and what the stance twists back as it stands comes off the turning. Standing, a
+bow, a correction of the belief, a hand drawn in for a push and an arm the
+hand-over to a walk sends home lift nothing (but a run's end within the half
+second that arm is on its way does). ⚠ A sidestep to the left is read short, so
+several may leave it refused (eight of 3 cm did once, the feet 23 cm away), and a
+step that turns and walks counts some centimetres of the turn that the feet did
+not go. ⚠ Each other `face` takes its zero, the place and the arms' readings, as
+it begins: a turn begun with a hand already caught, after a walk, is not ended by
+that hand, and a leg or the trunk caught with quiet arms has no line at all.
+
+**How it is read**: falls inside a `face`, and falls just after one, should
+become rarer. The same sentence several times running in no time at all is a
+robot asking again where it was stopped, without stepping away. A `face` that did not square up beside a
+table is what the rule leaves instead: no job is saved, and the turn may have
+been one that would have stood (8 of the 24 flown keys stand with no rule). ⚠
+The sentence is the same for a turn whose time ran out, so the live words cannot
+tell the two apart. The geometry, the maps and the pace do not move.
+
+### A hand that let go of a lid goes home elbow first (`loop-1228-letgo`) — opens when this PR is deployed
+
+**What the robots read** keeps its words: no prompt, hello or verdict changes
+(the prompt stays `58cb0ab4…`).
+
+**The change** (`reach.Reach.gave`; SimNotes, "A hand that let go of a lid goes
+home elbow first"). A robot that had pulled a chest's lid shut opened its hand,
+backed it out and sent the arm home ahead or aside. That went through the lid's
+handle and threw the lid open again. An arm that let go of what it pulled now
+bends its elbow first, which draws the hand back from a lid's knob, and then goes
+home by the side. Let go of low, with the body rising beside it, it goes straight
+home where that is clear.
+
+**How it is read**: a chest shut well, then a `withdraw`, then a job failed for a
+lid that came down too fast should become rarer. Such a `withdraw` takes up to 2
+s longer, at a drawer and a door too. From a drawer pulled close to the body
+nothing changes, nor low down where straight home is clear. The geometry, the
+maps and the pace do not move.
+
+### A hand caught on its way out goes home from where it is (`loop-1228-caught`) — opens when this PR is deployed
+
+**What the robots read** keeps its words: no prompt, hello or verdict changes
+(the prompt stays `58cb0ab4…`).
+
+**The change** (`reach.Reach.lineless`; SimNotes, "A hand caught on its way out
+goes home from where it is"). A `reach` that met something on its way out, before
+it came in along its fingers, left a hand that the next `withdraw` or `step`
+backed 8 cm along them, as if it had come in that way. At a chest that pushed
+into the lid's side, lifted the lid 9 to 23 deg and let it fall. The hand now
+goes home from where it was stopped. Only an empty hand sent out from rest; one
+that holds something, or was out already, comes home as it did.
+
+**How it is read**: at a chest, a reach that says it "caught on something" on
+its way out, then a `withdraw` or a `step`, should no longer be followed by a job
+failed for a lid that came down too fast before the first pull. The next try
+grips the knob about as often as it did, about every second time. The geometry,
+the maps and the pace do not move.
+
+### An empty hand goes no further out once its body stands on its toes (`loop-1228-far-hand`) — opens when this PR is deployed
+
+**What the robots read** keeps its words: no prompt or hello changes (the prompt
+stays `58cb0ab4…`). One existing sentence, "your left hand could reach no further
+that way from any posture you hold", is said in one more case.
+
+**The change** (`reach.TOES_ROOM_M`; SimNotes, "An empty hand far out, over the
+toes"). With an arm far out over the top the robot stands on its toes, and the
+next change of posture tipped it over. A procedure's `move_hand` or `pull` of a
+hand that holds nothing now ends there, out of reach, unless the hand is on its
+way back in. Only the edges of its soles the hand is out past count
+(`loop-1228-far-side`): a body near its heels while the hand presses ahead goes
+on.
+
+**How it is read**: a rare case, so a falls count will hardly show it. In ten
+development flights it would not have acted once. Where it does, an empty hand's
+move ends about 0.60 m ahead, where it could get to 0.65-0.75 m. The geometry,
+the maps and the pace do not move.
+
+### A body coming up waits for a trunk something holds down (`loop-1228-trunk-waits`) — opens when this PR is deployed
+
+**What the robots read** does not move: no prompt, hello or verdict changes (the
+prompt stays `58cb0ab4…`).
+
+**The change** (`reach.TRUNK_HELD_RAD`, `TRUNK_HELD_S`; SimNotes, "A stand asked
+with the head under a shelf board"). Bowed deep at a shelf, the robot's head can
+end just under a board. Told to stand, its legs pushed the head up into the
+board, and the posture they were held at rose on past the trunk until the robot
+fell. Its ramps now stand still while the trunk is over 0.15 rad behind, for 10
+s of one rise at most.
+
+**How it is read**: a rare case, so a falls count will hardly show it. Of
+14 development flights watched, the 11 that passed their job never lagged 0.10
+rad. A stand up from a shelf that takes a few seconds longer than before is
+the rule at work, where before it was a fall. The geometry, the maps and the
+pace do not move.
+
+### A reach whose hand presses far short of its place is not ok (`loop-reach-far`) — opens when this PR is deployed
+
+**What the robots read** keeps its words: no prompt, hello or verdict changes
+(the prompt stays `58cb0ab4…`, 78,414 characters). One existing sentence,
+"your left hand stopped short on its way in: it pushed on something before it
+got there, N N", is said in one more case, where the same `reach` read ok
+before, and so is "out of reach from how you truly stand".
+
+**The change** (`reach.FAR_M`, `FAR_S`; SimNotes, "A reach that ended far from
+its place"). A `reach` read ok once its command got to the place, with the hand
+itself 9 cm off, pressing on a cabinet's top. One still over 7 cm off by its
+own reading 0.3 s later, and pressing, is now stopped as by a push: held where
+it is, answering false. One whose arm cannot reach the place from how it stands
+is stopped as out of reach, as on its way in.
+
+**How it is read**: a rare case. On the LIDAR robot it was 2 of 97 reaches in
+the 48 hands checks and none of 45 in 11 hand jobs. A program that asks what
+its `reach` answered now takes its other way there. The geometry, the maps and
+the pace do not move.
+
+### A reach stopped as its hand waits holds the body too (`loop-d-halt`) — opens when this PR is deployed
+
+**What the robots read** does not move: no prompt, hello or verdict changes.
+
+**The change** (`Reach.halt`). A `reach` brings its hand to a point short of
+its goal, looks again, and may have the body take a better posture while the
+hand waits. Stopped on its `until` reading during that wait, the hand was held
+and the posture stayed asked, so the body went on into it and carried the held
+arm along: 8.1, 2.1 and 8.2 cm in three checkout reaches stopped 4.4, 4.9 and
+5.4 s in. The body now holds the posture it had got to, as it already did for
+a reach stopped on its way out, and the hand ends within 1 cm of where it
+stopped.
+
+**How it is read**: in the 16 exports up to 12-27 the robots gave 32 of 1,726
+`reach` calls a stop condition, all on a hand's own force; 19 of those ran to
+their end. The log does not say which the reading stopped, nor whether the
+hand was waiting, so no count of the live effect exists on either side of this
+period. The geometry, the maps and the pace do not move.
+
+### The checkout's register counts from the job's take (#764) — opens when this PR is deployed
+
+**What the robots read moves**, a draft for Ben: the prompt `09cdc758…`
+(78,354 characters, 17 sections) becomes `58cb0ab4…` (78,414), in one phrase
+of one reading, `register.lines`: "one for each time its scanner read a code
+since the items were set out" now ends "since the job there was taken, or
+since the items were set out while nobody has taken it". Other merges before
+the release move the sha again. The session host's hello does not move.
+
+**The change** (`HubLifecycle.sale_since`; Challenges.md §15). The grade counts
+a product's reads from the job's take, and the register counted every read
+since the set-out: a product scanned while the job was on offer showed its
+robot a line the grade does not count. Both count from the take now, by either
+robot. The grade does not move, nor does the wire's flag `lines`, which counts
+from the set-out still: where the two part, a code was read before the take.
+
+**How it is read**: a `check_out` whose frames show `lines` above 0 at its
+claim is one where it matters; before this period such a robot read that line
+as its own. The geometry, the maps and the pace do not move.
+
+### A day's first lines written before its first look round (`loop-d-untold`) — opens when this PR is deployed
+
+**What the robots read** keeps its words. A restart that could not put a robot
+back, a start-over and a fresh start write their lines before the look round
+the day opens with, not after it: stamped 6.3 sim s earlier, and written
+though a stop falls inside the look (Webserver.md, "A restart is a
+continuation"). A restart that puts the robots back is unmoved.
+
+**What moves on the record.** On such a start, `mission start` or `mission
+resumed` and the History lines after it come 6.3 s earlier, and on a fresh
+start or a start-over a life's survival clock (`aliveS`) counts the look. The
+places a robot finds in the look are now told after those lines, where they
+came before them, and the pack's percent is read before the look's draw, so it
+may round a point higher. The walk is the same to the bit.
+
+**How it is read**: after a deploy that changes the world, each robot's first
+restart line in History says it could not be put back, and why.
+
+### A waypoint before a walk's last is passed at the humanoid's turning radius, 0.20 m (#835) — opens when this PR is deployed
+
+**What the robots read** is unmoved: the change is in the drive
+(`navigator.py`, `humanoid/mission.py`) and writes no line, prompt or hello.
+
+**The change** (`HumanoidMission.WAYPOINT_PASSED_M`; SimNotes, "A replan's
+waypoint beside the robot"). A walk steered at the waypoint a replan put
+0.2-0.36 m off and 40-90 deg to one side until it was within 8 cm, and
+overshot it by 60-110 deg; the next waypoint lay on the other side, and the
+heading swung back and forth where a route bent. Now a waypoint before a
+walk's last is passed within 0.20 m, and the last keeps 8 cm. Every walk
+either robot takes changes: on #817's 11 probe walks each was faster (272.6 s
+to 238.4 s in all), and doorways were crossed up to 8.3 cm off their middle
+against 6.1.
+
+**How it is read**: a walk's time (a procedure run's `seconds` where it walks,
+and a `drive_to` step's own result), and the swing itself from the live
+stream's poses (the reader saved with #835).
+
+**What the period is for.**
+- **The acceptance**: no swing mid-walk on the live stream, and walks no slower.
+- **What would close it**: a walk that cuts a bend into something: a touch, a
+  front stop or a fall at a bend that the period before did not have.
+
+### The house's lamps brighter, and a visitor's page opening with its ceilings hidden (rooftop-robotics #603, A60 and A61, `loop-596-ceilings-lamps`) — opened 2026-12-28 at 10:44 UTC, when the site's release deployed it (rooftop-robotics #604)
 
 **What the robots see moves, in the house alone; nothing they read moves
 but the changelog.** Each lamp now carries its own candela, by building:
@@ -33,7 +435,7 @@ its fingerprint and the maps do not move.
 **To read.** The lit world's list below. ⚠ Not to be pooled with the lit
 world's period for anything a picture of the house decides.
 
-### The shop's checkout offered, its items wearing tags of their own (#764's stage 1; A40, `loop-764c`; on `loop-staging` 7789aaa4 by loop-1221's A53, `loop-764f`) — DRAFT, opens when the release that offers it is deployed
+### The shop's checkout offered, its items wearing tags of their own (#764's stage 1; A40, `loop-764c`; on `loop-staging` 7789aaa4 by loop-1221's A53, `loop-764f`) — opens when the release that offers it is deployed
 
 **What the robots read moves**, every word a draft Ben approves at the release:
 - The prompt `eb759a80…` (77,551 characters, 17 sections: `loop-staging`
@@ -104,7 +506,7 @@ pairs, no flight with a fall against one, every held-out kind, the station's
   eleven kinds share the board's four standing offers, so each of the
   other ten is offered less often.
 
-### A gripped pull's posture waits for the balance (#763, B32, A51, `loop-763f`) — DRAFT, opens when this PR is deployed
+### A gripped pull's posture waits for the balance (#763, B32, A51, `loop-763f`) — opens when this PR is deployed
 
 **What moves.** Nothing the robots read. A body asked a posture while a
 procedure's pull has its hand closed takes it as fast as its balance allows:
@@ -122,7 +524,7 @@ lid: 30 falls in 768 flights without the rule, 3 with it; on 384 other lids 42
 and 6); the lids, doors and drawers opened and shut again, and the pulls that
 end out of reach, beside the seconds a run takes.
 
-### A job taken before a restart that holds its things back tells its holder so, and when they are out (#802's held half, C61, `loop-802h`) — DRAFT, opens when this PR is deployed
+### A job taken before a restart that holds its things back tells its holder so, and when they are out (#802's held half, C61, `loop-802h`) — opens when this PR is deployed
 
 **What the robots read.** The prompt and the session host's hello are byte
 for byte as they were (`eb759a80…`, 77,551 characters, 17 sections, and
@@ -181,7 +583,7 @@ sweep sets them out.
   they are, or that they are out while they are not; a holder of a held-back
   job told nothing.
 
-### A run's list of ends names a variable read before it is set, and a hand whose way home stopped short is told so (#827's option 1, B40, `loop-827`) — DRAFT, opens when this PR is deployed
+### A run's list of ends names a variable read before it is set, and a hand whose way home stopped short is told so (#827's option 1, B40, `loop-827`) — opens when this PR is deployed
 
 **What the robots read.** The prompt moves, from `13de1729…` (77,512
 characters, 17 sections) on `loop-staging` e1b896b6 to `eb759a80…` (77,551
@@ -235,7 +637,7 @@ where it stopped.
   203 characters before its readout, of History's 384). A readout of about
   a dozen names still fits beside it, except with a long procedure name.
 
-### A battery or points rule takes the one slot from a rule that is not one, and interrupts the job (#826's option 1, B39, `loop-826`) — DRAFT, opens when this PR is deployed
+### A battery or points rule takes the one slot from a rule that is not one, and interrupts the job (#826's option 1, B39, `loop-826`) — opens when this PR is deployed
 
 **What the robots read.** The prompt moves, from `aff39167…` (77,341
 characters, 17 sections) on `loop-staging` e04f0f38 to `13de1729…` (77,512
@@ -293,7 +695,7 @@ line is over the pack still stays. Nothing the robots read says it. The rule
 it put out is not put back: like one put out before an interrupt answered
 "carry on", it stays lost, as the robots are told.
 
-### The robots' eye draws the lit world, and draws only when a look is asked (rooftop-robotics #596, A54 and A55, `loop-596-light`) — DRAFT, opened 2026-12-26 at 17:13 UTC, when the site's release deployed it (rooftop-robotics #602)
+### The robots' eye draws the lit world, and draws only when a look is asked (rooftop-robotics #596, A54 and A55, `loop-596-light`) — opened 2026-12-26 at 17:13 UTC, when the site's release deployed it (rooftop-robotics #602)
 
 **What the robots see moves; nothing they read does.** No word of the
 prompt, no tool and no row moves, and pluggybot did not change; the

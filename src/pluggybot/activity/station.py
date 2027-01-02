@@ -327,8 +327,6 @@ class Station(Activity):
     self._seat[self.cup] = (sx + np.array([-PLUG_LEN_M, 0.0, 0.0]), np.array([0.0, 0.0, 0.0, 1.0]))
     model.eq_data[self.cup, 0:3] = 0.0
     model.eq_data[self.cup, 3:6], model.eq_data[self.cup, 6:10] = self._seat[self.cup]
-    # efc rows are found each step a catch holds; the arrays it reads
-    self._eq_type = int(mujoco.mjtConstraint.mjCNSTR_EQUALITY)
 
   # ---- reading the physics ------------------------------------------------------
 
@@ -343,11 +341,16 @@ class Station(Activity):
     mujoco.mju_mulQuat(q, inv, data.xquat[self.plug])
     return pos, q
 
-  def _load(self, data, eq: int) -> np.ndarray:
-    """What pulls the plug off a catch's seat, N (world): its weld's force."""
-    rows = np.flatnonzero((data.efc_type[:data.nefc] == self._eq_type)
-                          & (data.efc_id[:data.nefc] == eq))
-    return data.efc_force[rows[:3]].copy() if len(rows) >= 3 else np.zeros(3)
+  def _load(self, data, eq: int) -> np.ndarray | None:
+    """What pulls the plug off a catch's seat, N (world): its weld's force,
+    or None where the last step laid no weld for it. ⚠ Looked for among the
+    equalities' rows alone: MuJoCo lays them first, `ne` of them, a weld's
+    six together (`mj_makeConstraint`)."""
+    ids = data.efc_id[:data.ne].tolist()
+    if eq not in ids:
+      return None
+    at = ids.index(eq)
+    return data.efc_force[at:at + 3].copy()
 
   def _off(self, f: np.ndarray, out: np.ndarray) -> float:
     """A load's pull off a face whose outward normal is `out`: along it and
@@ -424,13 +427,16 @@ class Station(Activity):
     self._armed[eq] = False
 
   def sense(self, model, data) -> None:
-    mated = ""
+    # ⚠ Three stations, every physics step: each read of an array of `data`'s
+    # is a call into MuJoCo's binding, so what is at rest reads few of them
+    # (`tests/test_step_reads.py` keeps what it read before as its oracle)
+    active, mated = data.eq_active, ""
     for eq, (root, port) in self.ports.items():
-      if data.eq_active[eq]:
-        out = data.site_xmat[port].reshape(3, 3)[:, 2]
+      if active[eq]:
         self._draw_in(data, eq)
+        load = self._load(data, eq) if self._pull.get(eq) is None else None
         # ...judged once seated: a hand still on the plug fights its draw-in
-        if self._pull.get(eq) is None and self._off(self._load(data, eq), out) >= BREAK_N:
+        if load is not None and self._off(load, data.site_xmat[port].reshape(3, 3)[:, 2]) >= BREAK_N:
           self._let_go(data, eq)
           self.breaks += 1
         else:
@@ -438,24 +444,24 @@ class Station(Activity):
           continue
       # ...armed, its plug in the cup: nothing to take and nothing to re-arm,
       # at most stations every step (#560: three, 32 us a step each)
-      if self._armed[eq] and data.eq_active[self.cup]:
+      if self._armed[eq] and active[self.cup]:
         continue
       gap, lateral, tilt = self._port_offset(data, port)
       if not self._armed[eq]:
         self._armed[eq] = gap > CLEAR_M or lateral > CLEAR_M
-      elif (not mated and not data.eq_active[self.cup]
+      elif (not mated and not active[self.cup]
             and -0.002 <= gap <= CAPTURE_GAP_M and lateral <= CAPTURE_LATERAL_M
             and tilt <= CAPTURE_TILT_DEG and not self._held(data)):
         self._take(data, eq)
         mated = model.body(root).name
-    cup_out = -data.site_xmat[self.seat].reshape(3, 3)[:, 2]     # into the station
-    if data.eq_active[self.cup]:
+    if active[self.cup]:
       self._draw_in(data, self.cup)
-      # ...only to a pull straight out of it: the cup's walls take a load
-      # across it (the jaws closing round the parked plug let it go at 4 N
-      # and it slid 15 mm in them)
-      if (self._pull.get(self.cup) is None
-          and float(self._load(data, self.cup) @ -cup_out) >= PARK_N):
+      load = self._load(data, self.cup) if self._pull.get(self.cup) is None else None
+      # ...only to a pull straight out of it, along the seat's z: the cup's
+      # walls take a load across it (the jaws closing round the parked plug
+      # let it go at 4 N and it slid 15 mm in them)
+      if (load is not None
+          and float(load @ data.site_xmat[self.seat].reshape(3, 3)[:, 2].copy()) >= PARK_N):
         self._let_go(data, self.cup)
     else:
       # ...a plug no hand holds, as the port: caught with the hand still on
@@ -464,7 +470,7 @@ class Station(Activity):
       dist = float(np.linalg.norm(data.site_xpos[self.back] - data.site_xpos[self.seat]))
       if not mated and dist <= CUP_MOUTH_M and not self._held(data):
         self._take(data, self.cup)
-    self.set(mated=mated, parked=bool(data.eq_active[self.cup]), breaks=self.breaks)
+    self.set(mated=mated, parked=bool(active[self.cup]), breaks=self.breaks)
 
   # ---- a restart -----------------------------------------------------------------
 

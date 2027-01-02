@@ -132,6 +132,18 @@ def test_a_doorway_counts_only_what_stands_up_through_it_never_the_floor_past_it
   assert not dp.doorway_counted(cam, K, np.full((dp.H, dp.W), np.nan), door, 0.0).any()  # nor sky
 
 
+def test_a_doorway_is_looked_through_at_the_depths_own_size():
+  # #817's probe draws 640 x 480; read at #816's 1280 x 720, the mask and the
+  # pixels it is anded with did not line up
+  h, w = 480, 640
+  f = (h / 2) / math.tan(math.radians(41.0) / 2)
+  K = {"fx": f, "fy": f, "cx": (w - 1) / 2, "cy": (h - 1) / 2}
+  cam, _ = _camera_facing_x()
+  door = [{"axis": 1, "c": 3.0, "lo": -0.5, "hi": 0.5, "top": 2.4}]
+  counted = dp.doorway_counted(cam, K, np.full((h, w), 6.0), door, 0.0)
+  assert counted.shape == (h, w) and counted[h // 2, w // 2] and not counted[h // 2, 0]
+
+
 def test_a_cached_band_is_used_as_is_and_a_model_missing_from_the_cache_is_laid_from_its_depth(tmp_path):
   cam, K = _camera_facing_x()
   p = {"name": "a_000", "views": {"nav_ahead": cam}, "floorZ": 0.0, "yaw": 0.0}

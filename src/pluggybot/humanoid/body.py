@@ -504,6 +504,19 @@ class HumanoidBody(Body):
 
   falls = property(lambda self: self.mission.falls)
   draw_ins = property(lambda self: self.mission.draw_ins)
+  hand_eased = property(lambda self: self.mission.hand_eased)
+  trunk_waits = property(lambda self: self.mission.trunk_waits)
+  toe_stops = property(lambda self: self.mission.toe_stops)
+  rise_stops = property(lambda self: self.mission.rise_stops)
+  solves_again = property(lambda self: self.mission.solves_again)
+  face_turns = property(lambda self: self.mission.face_turns)
+  press_stops = property(lambda self: self.mission.press_stops)
+  eased_arrivals = property(lambda self: self.mission.eased_arrivals)
+
+  @property
+  def homes_turned(self) -> dict:
+    kept = self.reach.homes_turned
+    return {**kept, "ways": [dict(w) for w in kept["ways"]]} if kept["read"] else {}
 
   @property
   def _station(self) -> RackPose | None:
@@ -632,7 +645,8 @@ class HumanoidBody(Body):
   @property
   def working(self) -> bool:
     """A hand out (#559): its move is a routine's, which no file holds, so
-    a restart's save waits it out (`continuation.Keeper.busy`) -- but not
+    a restart's save waits it out (`continuation.Keeper.busy`; one left out
+    once its program is over, `HAND_OUT_S` at most) -- but not
     one carried at its side (#682), held there as a hanging arm is, its
     pose and its carry kept (`Reach.KEPT`): a carry lasts until a reach or a
     let-go, and saves held through it, a crash rolled the world back -- nor
@@ -660,31 +674,13 @@ class HumanoidBody(Body):
 
   @property
   def stance(self) -> tuple[float, float, float]:
-    """Where it believes its stance is, (x, y, heading): its pelvis where it
-    believes it, less where its legs' encoders put the pelvis over its feet
-    (its odometry's model of itself, posed every tick)."""
-    x, y, yaw = self.mission.pose
-    sm = self.mission.odo.sm
-    rot = np.zeros(9)
-    mujoco.mju_quat2Mat(rot, sm.d.qpos[3:7])
-    syaw = yaw - _yaw(rot.reshape(3, 3))
-    c, s = math.cos(syaw), math.sin(syaw)
-    px, py = float(sm.d.qpos[0]), float(sm.d.qpos[1])
-    return x - (c * px - s * py), y - (s * px + c * py), syaw
+    """Where it believes its stance is (`HumanoidMission.stance`)."""
+    return self.mission.stance
 
   @property
   def reckoned(self) -> tuple[float, float, float]:
-    """Its stance by its legs' own reckoning (#746): `stance` less every
-    correction from outside it -- a scan match, a station's look -- summed
-    (`StanceOdometry.corrected`), as a step's walk is measured (`_by_legs`).
-    ⚠ NEVER THE PELVIS'S PLACE OVER THE FEET TURNED BY THE SUMMED TURN: the
-    odometry moves the pelvis in the believed heading, and so turned, a bow
-    read as the feet moving. A turn corrected while a verb runs leaves that
-    place turned by it, at most the place times the turn (mm). Off the
-    odometry's state as it last ticked: nothing read afresh."""
-    x, y, yaw = self.stance
-    c = self.mission.odo.corrected
-    return x - float(c[0]), y - float(c[1]), yaw - float(c[2])
+    """Its stance by its legs' own reckoning (`HumanoidMission.reckoned`)."""
+    return self.mission.reckoned
 
   @property
   def unplanted(self) -> int:
@@ -1090,9 +1086,10 @@ class HumanoidBody(Body):
       self.reach.keep_out = []
     if self.mission.falls == falls:
       yield from self.mission.to_stand_routine(getup=False)
-    for _ in range(int(round(STAND_BACK_S / self._m.opt.timestep))):
-      if self.mission.falls != falls or (self.stand.settled and self.reach._posture_held()):
-        break
+    left = int(round(STAND_BACK_S / self._m.opt.timestep))
+    while left > 0 and self.mission.falls == falls and not (
+        self.stand.settled and self.reach._posture_held()):
+      left -= not self.reach.trunk_held          # (`reach.TRUNK_HELD_S`)
       yield STILL
     if self.mission.falls != falls:
       return "fell"
@@ -1199,7 +1196,9 @@ class HumanoidBody(Body):
     (#525) -- ⚠ and no deeper than leaves its head clear of what stands in
     front of it (#717, `bow_room`). Returns None where it bowed as asked,
     else how it was held: the bow `asked` and the one taken (`bow`, rad),
-    and how far in front of its head, upright, that thing stands (`m`)."""
+    how far in front of its head, upright, that thing stands (`m`, `bow`
+    then the one it leaves), and `pressed` where an arm the bow carried into
+    something ended it."""
     yield from self.mission.to_stand_routine()
     if any(p != "rest" for p in self.reach.phase.values()):
       return None
@@ -1214,8 +1213,17 @@ class HumanoidBody(Body):
     self.reach.hold_posture(height, bow)
     waited = 0.0
     while not self.reach._posture_held() and waited < GAZE_WAIT_S:
+      before = self.reach._held_down
       yield from self.hold_routine(GRIP_READ_S)
-      waited += GRIP_READ_S
+      # ...less what its ramps stood still for a held trunk (`reach.TRUNK_HELD_S`)
+      waited += GRIP_READ_S - max(0.0, self.reach._held_down - before)
+    if self.reach.press_ended is not None:
+      # ...ended where an arm pressed (`Reach._press_stops`): the bow it took --
+      # ⚠ but the room's own where that held it already (`m`): the robot is told
+      # the room's reason, and reads this bow as what the room left it
+      took = {} if held and "m" in held else {
+        "bow": round(max(0.0, float(self.reach.posture[1])), 4)}
+      held = {**(held or {"asked": round(want, 4)}), **took, "pressed": True}
     return held
 
   def bow_room(self, down: float) -> tuple[float, float]:
@@ -1847,6 +1855,9 @@ class HumanoidBody(Body):
 
   def face_routine(self, heading):
     return self.mission.face_routine(heading)
+
+  def verb_face_routine(self, heading):
+    return self.mission.verb_face_routine(heading)
 
   def look_around_routine(self):
     return self.mission._spin_routine()
